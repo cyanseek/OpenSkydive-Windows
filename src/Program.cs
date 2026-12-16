@@ -13,8 +13,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("OpenSkydive")]
 [assembly: AssemblyDescription("Voice and text desktop guidance for Windows")]
 [assembly: AssemblyProduct("OpenSkydive")]
-[assembly: AssemblyVersion("0.6.0.0")]
-[assembly: AssemblyFileVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.6.1.0")]
+[assembly: AssemblyFileVersion("0.6.1.0")]
 
 namespace DeskPilot
 {
@@ -407,8 +407,8 @@ namespace DeskPilot
                 !model && IsOffice ? (Ui.Zh ? new[]{"把图表改成柱状图，图例放右边","再改到底部","切换成折线图","把图例移到底部","图例放右边","改成条形图"} :
                     new[]{"Make it a column chart and move the legend to the right","Actually, put it below","Switch to line chart","Move the legend to the bottom","Put the legend on the right","Make it a bar chart"}) :
                 target!=null && target.Arm ? (Ui.Zh ? new[]{"机械臂全部分拣","机械臂把红色方块放到左边","机械臂停止","机械臂重置"} : new[]{"Arm sort the blocks","Arm pick up the coral block","Arm stop","Arm reset"}) :
-                Ui.Zh ? new[]{"打开微信","打开QQ","读取窗口文字","打开记事本","打开计算器","圈出文件","点击文件","输入你好，世界","标注下一步","向下滚动"} :
-                new[]{"Open WeChat","Open QQ","Read window text","Open Notepad","Open Calculator","Circle File","Click File","Type Hello, world","Note Next step","Scroll down"};
+                Ui.Zh ? new[]{"打开微信","打开QQ","查看微信群名","查看 QQ 群名","读取窗口文字","打开记事本","打开计算器","圈出文件","点击文件","输入你好，世界","标注下一步","向下滚动"} :
+                new[]{"Open WeChat","Open QQ","Read WeChat group names","Read QQ group names","Read window text","Open Notepad","Open Calculator","Circle File","Click File","Type Hello, world","Note Next step","Scroll down"};
             if (target!=null && !model) examples=examples.Concat(new[]{T("Click here","点击这里")}).ToArray();
             var menu=new ContextMenu { PlacementTarget=Button("Guide"), Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom };
             foreach (string sample in examples) {

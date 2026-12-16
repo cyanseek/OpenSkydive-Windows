@@ -49,16 +49,23 @@ namespace DeskPilot
         {
             int index=Array.IndexOf(args,"--app"), at=Array.IndexOf(args,"--pid"), pid=0;
             string key=index>=0 && index+1<args.Length ? AppCatalog.Key(args[index+1]) : null;
+            bool read=args.Contains("--read"), group=args.Contains("--groups");
+            if (args.Count(x=>x=="--read" || x=="--groups")>1 ||
+                (group && key!=AppCatalog.QQ && key!=AppCatalog.WeChat)) {
+                Status=T("Use --read or --groups. Group names require WeChat or QQ.",
+                         "请选择 --read 或 --groups。群名筛选仅支持微信或 QQ。");
+                return Task.FromResult(false);
+            }
             if (key==null || args.Count(x=>x=="--app")!=1 || args.Count(x=>x=="--pid")>1 ||
                 (at>=0 && (at+1>=args.Length || !Int32.TryParse(args[at+1],out pid) || pid<=0))) {
                 Status=T("Choose an app in Apps. Use a positive process ID with --pid.",
                          "请在“应用”中选择。--pid 只接受正整数进程号。");
                 return Task.FromResult(false);
             }
-            return ShowApps(key,pid);
+            return ShowApps(key,pid,read || group,group);
         }
 
-        internal async Task ShowApps(string key=null,int pid=0)
+        internal async Task ShowApps(string key=null,int pid=0,bool read=false,bool groups=false)
         {
             Stop(false);
             Options.Visibility=Visibility.Collapsed;
@@ -67,8 +74,14 @@ namespace DeskPilot
             active=op;
             try {
                 await Launch(key,token,pid);
+                token.ThrowIfCancellationRequested();
+                if (read && target!=null && key!=null && AppCatalog.Matches(key,target.App) &&
+                    (pid==0 || target.Identity.Pid==pid)) await ReadText(groups,token);
             } catch (OperationCanceledException) {
-                if (active==op) Ready();
+                if (active==op) {
+                    if (target==null) Ready();
+                    else Status=T("Cancelled. Check the selected window.","已取消，请核对当前窗口。");
+                }
             } catch (Exception ex) {
                 if (active==op) Status=ex.GetBaseException().Message;
             } finally {
@@ -104,12 +117,26 @@ namespace DeskPilot
             var preferred=target;
             ForgetGuide(); CancelPreview();
             legendContext=null; lastMark=null; interruptedLocal=null;
+            Status=T("Looking for the window…","正在查找窗口…");
+            AppRow choice=null;
+            if (key==null) {
+                // Cancel keeps a valid selection, never a previous approval.
+                try {
+                    var options=await Task.Run(()=>AppCatalog.Windows(),token);
+                    choice=await PickWindow(options,true,token);
+                    token.ThrowIfCancellationRequested();
+                } catch (OperationCanceledException) {
+                    if (!token.IsCancellationRequested && target==preferred && preferred!=null &&
+                        !preferred.Identity.Same(true)) {
+                        target=null;
+                        ShowTarget();
+                    }
+                    throw;
+                }
+            }
             target=null;
             ShowTarget();
-            Status=T("Looking for the window…","正在查找窗口…");
-            if (key==null) {
-                var options=await Task.Run(()=>AppCatalog.Windows(),token);
-                var choice=await PickWindow(options,true,token);
+            if (choice!=null) {
                 if (choice.Frame!=null) { await BindWindow(choice.Frame,token); return; }
                 if (choice.Browse) { await BrowseInstalled(token); return; }
                 key=choice.Key;
@@ -147,17 +174,32 @@ namespace DeskPilot
                     var windows=await Task.Run(()=>AppCatalog.Find(key,0),token);
                     token.ThrowIfCancellationRequested();
                     if (windows.Count==0) continue;
-                    var shown=windows.Where(x=>Native.IsWindowVisible(x.Handle)).ToList();
-                    if (shown.Count==0) continue;
                     await Task.Delay(260,token);
-                    if (shown.Any(w=>!w.Same(true) || !w.Usable)) continue;
-                    var selected=shown.Count==1 ? shown[0] : (await PickWindow(shown,false,token)).Frame;
+                    var fresh=await Task.Run(()=>AppCatalog.Find(key,0),token);
+                    token.ThrowIfCancellationRequested();
+                    // Startup windows can disappear, change title or hand off
+                    // to another process. Never pick the first arrival.
+                    var stable=fresh.Where(f=>windows.Any(w=>w.Handle==f.Handle && w.Pid==f.Pid &&
+                        w.Same(true)) && (f.Usable || f.Sleeping)).ToList();
+                    if (stable.Count==0) continue;
+                    var first=stable[0];
+                    bool direct=StartupMatch(child.Id,child.HasExited,first.Pid,key,first.CalculatorFrame,
+                        fresh.Count);
+                    if (!direct && started.ElapsedMilliseconds<1400 && !child.HasExited) continue;
+                    var selected=direct ? first : (await PickWindow(stable,false,token)).Frame;
                     await BindWindow(selected,token);
                     return;
                 }
             }
             Status=T("Started the app. Its window is not ready. Select it in Apps.",
                      "应用已启动，窗口尚未就绪。稍后可以从“应用”选择。");
+        }
+
+        internal static bool StartupMatch(int child,bool exited,int pid,string key,bool calculatorFrame,int count)
+        {
+            // calc.exe activates a packaged app hosted by Windows. For any
+            // other hand-off, ask the user to identify the final window.
+            return count==1 && ((!exited && child==pid) || (key=="calc.exe" && calculatorFrame));
         }
 
         sealed class AppRow
@@ -190,7 +232,9 @@ namespace DeskPilot
             ((TextBlock)panel.FindName("Caption")).Text=includeApps ?
                 T("Select a window to restore it. App names also work before launch. This list stays on this PC.",
                   "选窗口可以恢复它，选应用也可以直接启动。列表只在本机显示。") :
-                T("Several windows match. Select by title and process ID.","找到多个窗口，请按窗口标题和进程号选择。");
+                frames.Count>1 ? T("Several windows match. Select by title and process ID.","找到多个窗口，请按窗口标题和进程号选择。") :
+                T("Confirm the window opened by the launcher. Check the title and process ID.",
+                  "请确认启动器打开的窗口，核对标题和进程号。");
             hint.Text=T("Search by name, window title or PID","搜索应用、窗口标题或进程号");
             System.Windows.Automation.AutomationProperties.SetName(filter,hint.Text);
             accept.Content=T("Open","打开");

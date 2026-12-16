@@ -235,6 +235,23 @@ namespace DeskPilot
                 host.Approve(false);
                 await denied;
                 Assert(!local.Pending() && host.Get<Image>("ReviewImage").Source==null,"Decline clears both previews and sends no data");
+                foreach (bool cropped in new[]{false,true}) {
+                    if (cropped) host.Attach(patch);
+                    var wait=host.Run("Describe this window");
+                    await Pending(host,wait);
+                    Assert((host.Get<Image>("ReviewImage").Source!=null)==cropped,"Expected preview before minimizing");
+                    host.practice.Window.WindowState=WindowState.Minimized;
+                    await Task.Delay(400);
+                    Assert(host.review==null && wait.IsCompleted && !local.Pending(),
+                        (cropped?"Region":"Window")+" permission withdrawn on minimize");
+                    host.practice.Window.WindowState=WindowState.Normal;
+                    await Task.Delay(340);
+                    host.Bar.Activate();
+                    host.Approve(true);
+                    await wait;
+                    Assert(!local.Pending() && host.Get<Image>("ReviewImage").Source==null,
+                        "No upload after restoring and approving a stale request");
+                }
                 const string done="{\"kind\":\"done\",\"text\":\"region-complete\"}";
                 const string click="{\"kind\":\"click\",\"x\":500,\"y\":500}";
                 patch=await PickRegion(host,folder,false,true);

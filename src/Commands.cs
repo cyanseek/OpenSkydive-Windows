@@ -41,7 +41,8 @@ namespace DeskPilot
         internal static readonly string[] SpeechEn = {
             "stop", "clear", "open demo", "show me the legend", "circle dark mode", "turn on dark mode",
             "make it a bar chart", "switch to line chart", "move the legend to the right", "put the legend below",
-            "click it", "read window text", "open WeChat", "open QQ", "restore WeChat", "restore QQ", "restore calculator", "restore notepad",
+            "click it", "read window text", "read group names", "read QQ group names", "read WeChat group names",
+            "read calculator text", "read notepad text", "open WeChat", "open QQ", "restore WeChat", "restore QQ", "restore calculator", "restore notepad",
             "open Excel", "open PowerPoint", "open Word", "open Edge", "open Chrome", "open notepad", "open calculator", "scroll down", "scroll up", "open arm", "sort the blocks",
             "show me where dark mode is", "point to the bar chart", "switch to dark mode", "turn off dark mode",
             "where do I turn on dark mode", "how do I change the chart type", "can you turn it on for me",
@@ -51,7 +52,8 @@ namespace DeskPilot
         };
         internal static readonly string[] SpeechZh = {
             "停止", "清除", "打开演示", "指出图例", "圈出深色模式", "打开深色模式", "切换成柱状图",
-            "切换成折线图", "图例移到右边", "图例放下面", "点击它", "读取窗口文字", "打开微信", "打开QQ", "恢复微信", "恢复QQ", "打开 Q Q", "恢复 Q Q", "打开扣扣", "恢复扣扣",
+            "切换成折线图", "图例移到右边", "图例放下面", "点击它", "读取窗口文字", "查看群名", "查看微信群名", "查看扣扣群名",
+            "读取微信窗口文字", "读取扣扣窗口文字", "读取计算器文字", "读取记事本窗口文字", "打开微信", "打开QQ", "恢复微信", "恢复QQ", "打开 Q Q", "恢复 Q Q", "打开扣扣", "恢复扣扣",
             "打开腾讯QQ", "打开 Excel", "打开 PowerPoint", "打开 Word", "打开谷歌浏览器", "恢复计算器", "恢复记事本", "打开记事本", "打开计算器", "向下滚动", "向上滚动", "打开机械臂", "全部分拣",
             "深色模式在哪里", "改成柱状图", "改成折线图", "圈出柱状图", "关闭深色模式", "不，右边", "改到下面", "停一下", "停下", "取消", "关闭麦克风",
             "在哪里打开深色模式", "怎么改图表类型", "帮我打开它",

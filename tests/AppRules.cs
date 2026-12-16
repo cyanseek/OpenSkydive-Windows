@@ -15,15 +15,24 @@ namespace DeskPilot
 
         static void AppRules()
         {
-            foreach (var sample in new[]{"打开微信","请帮我恢复微信窗口","切换到 WeChat","Open Weixin","restore WeChat"})
+            foreach (var sample in new[]{"打开微信","请帮我恢复微信窗口","把微信打开","恢复最小化的微信","打开微信的窗口","切换到 WeChat","Open Weixin","restore WeChat"})
                 Assert(Parse(sample).text==AppCatalog.WeChat,"WeChat launch · "+sample);
             foreach (var sample in new[]{"打开QQ","打开 Q Q","调出腾讯 QQ","启动扣扣","switch to QQ"})
                 Assert(Parse(sample).text==AppCatalog.QQ,"QQ launch · "+sample);
             foreach (var sample in new[]{"Don't open QQ","不要打开微信","open QQ.exe","open qq --url example",
-                "Open WeChat and type hello","请解释打开微信","打开微信并发送消息","show me Excel","打开cmd","open powershell"})
+                "Open WeChat and type hello","请解释打开微信","打开微信并发送消息","把微信打开并提交","把别人的微信打开","打开QQ的窗口并发送","show me Excel","打开cmd","open powershell"})
                 Assert(Commands.Parse(sample,false,false).All(x=>x.kind!="launch"),"No launch · "+sample);
             foreach (var key in AppCatalog.Names)
                 Assert(AppCatalog.Key(AppCatalog.Name(key))==key,"App name maps to its key · "+key);
+            Assert(Session.StartupMatch(53,false,53,"mspaint.exe",false,1) &&
+                Session.StartupMatch(53,true,111,"calc.exe",true,1),
+                "A single launched process or the Calculator package can bind");
+            Assert(!Session.StartupMatch(53,false,72,"mspaint.exe",false,1) &&
+                !Session.StartupMatch(53,true,53,"notepad.exe",false,1) &&
+                !Session.StartupMatch(53,false,53,"notepad.exe",false,2) &&
+                !Session.StartupMatch(53,true,111,"calc.exe",false,1) &&
+                !Session.StartupMatch(53,true,111,"calc.exe",true,2),
+                "Ask when startup sees another instance, a hand-off or multiple frames");
             Assert(AppCatalog.Matches("calc.exe","CalculatorApp") && !AppCatalog.Matches("calc.exe","ApplicationFrameHost"),
                 "Require a calculator identity behind a hosted window");
             Assert(AppCatalog.Matches("wechat.exe","Weixin") && AppCatalog.Matches("qq.exe","QQNT") &&
@@ -42,6 +51,27 @@ namespace DeskPilot
             Assert(LocalText.Requested("读取窗口文字") && LocalText.Requested("Read visible text") &&
                 LocalText.Requested("查看群名") && !LocalText.Requested("do not read window text") &&
                 !LocalText.Requested("输入读取群名"),"Explicit local reading only");
+            string app; bool group;
+            foreach (var sample in new[]{"查看 QQ 群名","请帮我查看扣扣的群聊名称","读取腾讯 QQ 群名","打开QQ，然后查看群名",
+                "Read QQ group names","Show QQ group chat names","Open QQ and then read group names"})
+                Assert(LocalText.TryParse(sample,out app,out group) && app==AppCatalog.QQ && group,
+                    "Read QQ groups locally · "+sample);
+            foreach (var sample in new[]{"查看微信群名","识别微信的群聊名称","打开微信并查看群名","read WeChat group names"})
+                Assert(LocalText.TryParse(sample,out app,out group) && app==AppCatalog.WeChat && group,
+                    "Read WeChat groups locally · "+sample);
+            foreach (var sample in new[]{"读取计算器文字","打开计算器，读取窗口文字","Open Calculator and read window text",
+                "Read Calculator text","Read text from calculator"})
+                Assert(LocalText.TryParse(sample,out app,out group) && app=="calc.exe" && !group,
+                    "One named window · "+sample);
+            foreach (var sample in new[]{"不要读取 QQ 群名","输入查看微信群名","打开微信并查看群名然后发送",
+                "read text in PowerShell","打开微信并读取QQ文字","QQ.exe","打开陌生应用并读取窗口文字",
+                "read QQ text and click it","open QQ and read WeChat group names","打开QQ，查看群名并复制",
+                "查看计算器群名","打开Excel查看群名","查看微信\n群名","open cmd and read group names",
+                "read group names from account 1","Read group names in powershell"})
+                Assert(!LocalText.TryParse(sample,out app,out group) && app==null && !group,
+                    "No app read · "+sample.Replace("\n"," "));
+            Assert(LocalText.TryParse("Read group names",out app,out group) && app==null && group,
+                "Unnamed local request keeps the selected window");
             Assert(LocalText.Clean("窗 口 文 字 45")=="窗口文字 45","Remove OCR spacing between Chinese characters");
             Assert(LocalText.GroupQuery("查看群名") && LocalText.Candidate("测试小组（23）") &&
                 LocalText.Candidate("Project (7)") && !LocalText.Candidate("12:45") &&
@@ -86,6 +116,18 @@ namespace DeskPilot
                     Assert(frame!=null && frame.Handle==w && !Native.IsIconic(w),"Menu restores the selected external window");
                     host.Bar.Activate();
                     await Task.Delay(150);
+                    var cancel=host.ShowApps();
+                    panel=null;
+                    for (int i=0;i<100 && !cancel.IsCompleted && panel==null;i++) {
+                        await Task.Delay(75);
+                        panel=host.Bar.OwnedWindows.Cast<Window>().FirstOrDefault(x=>x.IsVisible && x.FindName("Choices")!=null);
+                    }
+                    Assert(panel!=null,"Reopen Apps");
+                    ((Button)panel.FindName("Cancel")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await cancel;
+                    Assert(host.target==frame && host.review==null,"Dismissing Apps keeps the original target");
+                    host.Bar.Activate();
+                    await Task.Delay(140);
                     var decline=host.Run("Read window text");
                     await Pending(host,decline);
                     host.Approve(false); await decline;
@@ -105,8 +147,27 @@ namespace DeskPilot
                         host.Stop(true);
                         Assert(host.textView==null && text.Text.Length==0,"Stop clears the result");
                     }
+                    await host.StartApp(new[]{"--app","QQ","--pid",fixture.Id.ToString(),"--groups"});
+                    Assert(host.review==null && host.textView==null && host.target==null,
+                        "A failed group lookup never reads the last window");
                     await host.StartApp(new[]{"--app","QQ","--pid",fixture.Id.ToString()});
                     Assert(host.target==null && host.active==null,"A mismatched process never opens a new instance");
+                    var chooseForRead=host.Run("Read window text");
+                    panel=null;
+                    for (int i=0;i<100 && !chooseForRead.IsCompleted && panel==null;i++) {
+                        await Task.Delay(75);
+                        panel=host.Bar.OwnedWindows.Cast<Window>().FirstOrDefault(x=>x.IsVisible && x.FindName("Choices")!=null);
+                    }
+                    Assert(panel!=null && host.review==null,"Unbound read opens the picker before approval");
+                    ((TextBox)panel.FindName("Filter")).Text="PID "+fixture.Id;
+                    Assert(((ListBox)panel.FindName("Choices")).Items.Count==1,"Only the test fixture matches");
+                    ((Button)panel.FindName("Use")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await Pending(host,chooseForRead);
+                    Assert(host.target!=null && host.target.Handle==w && host.textView==null,
+                        "Bind a specific window before reviewing a single read");
+                    host.Approve(false);
+                    await chooseForRead;
+                    Assert(host.review==null && host.textView==null,"Decline one-step local read");
                     Assert(Native.Title(w)=="OpenSkydive test fixture","No changes to the fixture");
                 } finally {
                     host.Stop(false);

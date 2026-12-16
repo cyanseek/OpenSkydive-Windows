@@ -31,7 +31,11 @@ From the extracted directory in PowerShell, use one command. The last example us
 
 ### Read visible text on this PC
 
-Type **Read window text** in the bar. Confirm the app and window title. Windows OCR reads one image of that window in memory, even in the offline build. It can include private messages. Filter lines locally or try **Read group names** to find possible labels. The filter relies on words and trailing counts. It can include message snippets and miss names. It does not open chats, scroll or export contacts.
+Try **Read Calculator text** even when Calculator is closed. For a client in the system tray, try **Read WeChat group names** or **Read QQ group names**. If several windows match, choose the right one. A launcher that opens another process may also require a selection.
+
+With a specific instance, try `OpenSkydive.exe --app qq --pid 1234 --groups` and replace 1234 with its process ID. Use `--read` for all visible text or `--groups` for likely group names in QQ or WeChat. Both wait for your confirmation. A group search with no matches stays empty unless you turn off the filter.
+
+To read the selected window, type **Read window text** in the bar. If nothing is selected, the window picker opens. Confirm the app and window title. Windows OCR reads one image of that window in memory, even in the offline build. It can include private messages. Filter lines locally or try **Read group names** to find possible labels. The filter relies on words and trailing counts. It can include message snippets and miss names. It does not open chats, scroll or export contacts.
 
 Install a Windows OCR language if necessary. Some protected, hardware-rendered or custom windows return an empty image. Check numbers and names against the original. Close the result or press **Stop** to clear it.
 

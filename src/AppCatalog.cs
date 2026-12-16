@@ -51,10 +51,10 @@ namespace DeskPilot
         internal static string Request(string normalized)
         {
             var m=Regex.Match(normalized,@"^(?:(?:open|launch|restore|bring back|switch to|show) (?:the )?|(?:打开|启动|切换到|恢复|唤起|调出|呼出)(?:一下)?\s*)(.+?)$");
+            if (!m.Success) m=Regex.Match(normalized,@"^把\s*(.+?)\s*(?:打开|恢复|唤起|调出)$");
             if (!m.Success) return null;
-            string name=m.Groups[1].Value;
-            if (name.EndsWith("窗口",StringComparison.Ordinal)) name=name.Substring(0,name.Length-2);
-            return Key(name);
+            string name=Regex.Replace(m.Groups[1].Value,@"^(?:最小化|隐藏|托盘里|已关闭)的\s*","");
+            return Key(Regex.Replace(name,@"(?:的)?窗口$",""));
         }
         internal static bool Matches(string key,string app)
         {

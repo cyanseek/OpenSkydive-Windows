@@ -37,7 +37,7 @@ Type **Make it a bar chart and move the legend right**. The sample chart changes
 
 Press **Ctrl + O** in the bar. Pick a window by name or process ID. Or type **Open WeChat**, **Open QQ** or **Open Calculator**. OpenSkydive checks for a matching window before starting the app. Once selected, a minimized window comes back when you give the next command.
 
-**Read window text** uses Windows OCR after you approve a single window capture. Filter the results on this PC. Nothing goes to a model. [Supported apps, tray behavior and command line](manual/windows.md#open-or-restore-an-app)
+Try **Read Calculator text** with Calculator closed. Check the window and allow one capture. Windows OCR reads it on this PC. **Read QQ group names** and **Read WeChat group names** find possible matches in the visible text. No image goes to a model. [Supported apps, tray behavior and command line](manual/windows.md#open-or-restore-an-app)
 
 ## Can I use voice control without sharing a screenshot?
 
@@ -80,6 +80,7 @@ Choose **Apps** or press **Ctrl + Alt + Space** inside an open window. Check the
 | `Open Notepad` | Opens the Windows text editor. |
 | `Open WeChat` | Restores a matching client or opens an installed copy. |
 | `Read window text` | Shows searchable text from the selected window after approval. |
+| `Read QQ group names` | Finds QQ, asks before reading and filters visible lines. Matches may include messages. |
 | `Type Hello, world` | Shows the text for approval before typing in the focused field. |
 | `Circle File` | Marks a visible control named File. Use the label shown in your app. |
 | `Click here` | Marks the button under the mouse cursor and asks for approval. Use Enter to submit a typed request without moving the pointer. |

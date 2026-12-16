@@ -85,7 +85,8 @@ namespace DeskPilot
                 }
             }
         }
-        async Task AskWindow(Target selected,Native.Box box,string detail,CancellationToken token)
+        async Task<bool> AskWindow(Target selected,Native.Box box,string detail,CancellationToken token,
+            string guide=null,bool followUp=false,System.Windows.Media.ImageSource preview=null)
         {
             // A window can disappear and return before someone presses Allow.
             // Invalidate the pending request as soon as that change is observed.
@@ -101,7 +102,12 @@ namespace DeskPilot
                 selected.CheckTitle();
                 if (target!=selected || !box.Equals(selected.Bounds())) throw new OperationCanceledException();
                 watch.Start();
-                await Ask(detail,token);
+                bool include=await Ask(detail,token,guide,followUp,preview);
+                token.ThrowIfCancellationRequested();
+                selected.CheckTitle();
+                if (target!=selected || !selected.Identity.Usable || !box.Equals(selected.Bounds()))
+                    throw new OperationCanceledException();
+                return include;
             } finally { watch.Stop(); }
         }
 
@@ -124,8 +130,17 @@ namespace DeskPilot
             active=task;
             try {
                 Status=T("Working…","正在执行…");
-                if (LocalText.Requested(goal)) {
-                    await ReadText(goal,token);
+                string readApp;
+                bool groups;
+                if (LocalText.TryParse(goal,out readApp,out groups)) {
+                    if (readApp!=null || target==null) {
+                        await Launch(readApp,token);
+                        token.ThrowIfCancellationRequested();
+                        if (target==null) return;
+                        if (readApp!=null && !AppCatalog.Matches(readApp,target.App))
+                            throw new OperationCanceledException();
+                    }
+                    await ReadText(groups,token);
                     return;
                 }
 #if VISION
@@ -427,7 +442,7 @@ namespace DeskPilot
             var guide=priorGuide;
             bool followUp=guide!=null && Commands.Parse(goal,false,false).Any(step=>step.kind=="again");
             string extra=attached==null ? "" : T("Plus one reference image, on the first request only","另附一张参考图，仅首个请求发送")+" · "+attached.Size+"\n";
-            bool include=await Ask(extra+T("Share up to 8 images of this window with ","仅本次任务，最多发送 8 张窗口图像至 ")+provider+
+            bool include=await AskWindow(target,target.Bounds(),extra+T("Share up to 8 images of this window with ","仅本次任务，最多发送 8 张窗口图像至 ")+provider+
                 "\n"+target.App+"  ·  "+target.Title+"\n"+T("Also shared: task, custom instructions and step history. Keep private data out of view. Each action needs approval.",
                 "同时发送任务、自定义指令和操作历史。请移开私人信息。每个操作另行确认。"),token,
                 guide==null ? null : guide.Summary,followUp,attached==null ? null : attached.Preview);

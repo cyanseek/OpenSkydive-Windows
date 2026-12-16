@@ -91,7 +91,7 @@ namespace DeskPilot
             lastMark=null;
             previousGoal="";
             CheckRegion(area,token);
-            await Ask(T("Share this region once with ","仅将此选区发送一次至 ")+area.Provider+
+            await AskWindow(area.Selected,area.Window,T("Share this region once with ","仅将此选区发送一次至 ")+area.Provider+
                 "\n"+image.Size+T(" pixels and your request. No other window pixels or history. A click requires separate approval.",
                 " 像素及本次问题。不发送选区外的画面或历史。点击操作需另行确认。")+"\n"+goal,token,null,false,image.Preview);
             CheckRegion(area,token);

@@ -15,13 +15,48 @@ namespace DeskPilot
     // Late binding keeps the offline build usable on PCs without a Windows OCR language.
     internal static class LocalText
     {
-        static readonly Regex request=new Regex(
-            @"^(?:read (?:visible |window |on.screen )?text|read group names|(?:本地)?(?:读取|识别|读出)(?:窗口|画面|屏幕|可见)?(?:文字|文本)|(?:查看|读取|识别)群名)$");
-        internal static bool Requested(string phrase) { return request.IsMatch(Commands.Normalize(phrase)); }
+        // Only an exact request with a known name can both open an app and
+        // request a local read. This grammar does not execute general chains.
+        static readonly Regex direct=new Regex(
+            @"^(?:read (?:visible |window |on[- ]screen )?text|read (?<group>group (?:chat )?names)|(?:本地)?(?:读取|识别|读出)(?:窗口|画面|屏幕|可见)?(?:文字|文本)|(?:查看|读取|识别)(?<group>群(?:聊)?名(?:称)?))$");
+        static readonly Regex named=new Regex(
+            @"^(?:(?:read|show) (?<name>.+?) (?:(?:visible |window )?text|(?<group>group (?:chat )?names))|read (?:window )?text (?:in|from) (?<name>.+?)|(?:查看|读取|识别|读出)\s*(?<name>.+?)\s*(?:的)?(?:(?:窗口|画面|可见)?(?:文字|文本)|(?<group>群(?:聊)?名(?:称)?)))$");
+        static readonly Regex pair=new Regex(
+            @"^(?<open>.+?)(?:\s*[,，]\s*(?:然后|再|then )?|\s+and (?:then )?|(?:并|然后|再))(?<read>.+)$");
+        internal static bool TryParse(string phrase,out string key,out bool group)
+        {
+            key=null;
+            group=false;
+            if (String.IsNullOrWhiteSpace(phrase) || phrase.Length>256 || phrase.Any(Char.IsControl)) return false;
+            string q=Commands.Normalize(phrase);
+            var m=direct.Match(q);
+            if (!m.Success) {
+                m=named.Match(q);
+                if (m.Success) {
+                    key=AppCatalog.Key(m.Groups["name"].Value);
+                } else {
+                    var p=pair.Match(q);
+                    if (!p.Success) return false;
+                    key=AppCatalog.Request(p.Groups["open"].Value);
+                    m=direct.Match(p.Groups["read"].Value);
+                }
+                if (key==null || !m.Success || (m.Groups["group"].Success && key!=AppCatalog.QQ && key!=AppCatalog.WeChat)) {
+                    key=null;
+                    return false;
+                }
+            }
+            group=m.Groups["group"].Success;
+            return true;
+        }
+        internal static bool Requested(string phrase)
+        {
+            string key; bool group;
+            return TryParse(phrase,out key,out group);
+        }
         internal static bool GroupQuery(string phrase)
         {
-            return Commands.Normalize(phrase).EndsWith("群名",StringComparison.Ordinal) ||
-                   Commands.Normalize(phrase)=="read group names";
+            string key; bool group;
+            return TryParse(phrase,out key,out group) && group;
         }
         internal static bool Candidate(string line)
         {
@@ -97,7 +132,7 @@ namespace DeskPilot
         {
             if (textView!=null) textView.Close();
         }
-        async Task ReadText(string goal,CancellationToken token)
+        async Task ReadText(bool group,CancellationToken token)
         {
             var selected=target;
             if (selected==null) {
@@ -151,7 +186,7 @@ namespace DeskPilot
                         Status=T("No readable text in this window.","该窗口中没有识别到文字。");
                     } else {
                         voice.Dispose(); UpdateVoice();
-                        ShowText(lines,LocalText.GroupQuery(goal));
+                        ShowText(lines,group);
                         Status=T("Local text ready. Close it to clear the view.","已在本机识别，关闭窗口即可清除结果。");
                     }
                 } catch (OperationCanceledException) { throw; }
@@ -177,7 +212,7 @@ namespace DeskPilot
             var close=(Button)panel.FindName("Dismiss");
             var candidates=(CheckBox)panel.FindName("Candidates");
             candidates.Content=T("Possible group names only","只看可能的群名");
-            candidates.IsChecked=group && lines.Any(LocalText.Candidate);
+            candidates.IsChecked=group;
             ((TextBlock)panel.FindName("Heading")).Text=T("Window text","窗口文字");
             ((TextBlock)panel.FindName("Info")).Text=T(
                 "Windows OCR · On this PC only. Check the original before using names or numbers. Only visible text is included.",
@@ -198,8 +233,8 @@ namespace DeskPilot
             if (group) ((TextBlock)panel.FindName("Info")).Text=lines.Any(LocalText.Candidate) ?
                 T("Possible matches contain a group label or a trailing count. Check them against the visible window.",
                   "仅依据“群”字或末尾括号人数等线索筛选，可能包括消息片段，需核对原窗口。") :
-                T("No group label or count found. Showing all visible lines on this PC.",
-                  "未识别到群名或人数线索。下方显示本机识别到的所有可见文字。");
+                T("No likely group names found. Uncheck the filter to show all visible lines.",
+                  "未找到可能的群名。取消勾选后可查看全部可见文字。");
             update();
             close.Click+=(s,e)=>panel.Close();
             panel.Loaded+=(s,e)=>search.Focus();

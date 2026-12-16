@@ -18,6 +18,7 @@ namespace DeskPilot
         readonly int thread;
         readonly long born;
         readonly string package;
+        internal bool CalculatorFrame { get { return package=="Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"; } }
         internal bool Detached { get { return package!=null && Pid==OwnerPid; } }
 
         delegate bool Visit(IntPtr hwnd,IntPtr unused);
@@ -82,7 +83,7 @@ namespace DeskPilot
                 App=process.ProcessName;
                 born=process.StartTime.ToUniversalTime().Ticks;
             }
-            if (Detached && package=="Microsoft.WindowsCalculator_8wekyb3d8bbwe!App") App="CalculatorApp";
+            if (Detached && CalculatorFrame) App="CalculatorApp";
             Title=Native.Title(Handle);
         }
         internal bool Same(bool title)
@@ -210,7 +211,7 @@ namespace DeskPilot
                     bool main=AppCatalog.ChatMain(item,style);
                     if ((!visible || (key!=null && AppCatalog.IsChat(app))) && !main) return true;
                     if (item.Class=="Progman" || item.Class=="WorkerW" || item.Class=="Shell_TrayWnd") return true;
-                    if (key==null && visible && Cloaked(w) && !main) return true;
+                    if (key==null && visible && Cloaked(w) && !main && !Native.IsIconic(w)) return true;
                     result.Add(item);
                 } catch (ArgumentException) { }
                 catch (OperationCanceledException) { }
