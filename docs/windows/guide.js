@@ -19,7 +19,7 @@
   const language = byId('language');
   const original = language.href;
   const languageLink = () => {
-    language.href = original + (['#speech', '#verify', '#apps', '#installed'].includes(location.hash) ? location.hash : '');
+    language.href = original + (['#speech', '#verify', '#apps', '#installed', '#store'].includes(location.hash) ? location.hash : '');
   };
   languageLink();
   window.addEventListener('hashchange', languageLink);
@@ -92,7 +92,7 @@
       if (serial !== attempt) return;
       status.dataset.matched = String(match);
       status.textContent = match
-        ? text('SHA-256 matches the v0.7.0 release.', 'SHA-256 一致，与 0.7.0 发行包相同。')
+        ? text('SHA-256 matches the v0.8.0 release.', 'SHA-256 一致，与 0.8.0 发行包相同。')
         : mismatch;
     } catch {
       if (serial === attempt) status.textContent = text('Could not read this file. Check manually.',

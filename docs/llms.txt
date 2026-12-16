@@ -4,6 +4,8 @@
 
 Try **Read Character Map window text** with the app closed. Pick Character Map from **Installed**, check the path and allow launch. Approve one local read after the window appears. [Watch Character Map start and return its title in 11 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/installed/)
 
+**Microsoft Store apps and shortcuts.** Say **Open Clock** or press **Ctrl + O**. Choose the matching **Windows app** and check the publisher if it needs to start. For a local shortcut, select **Other app** and check the underlying program path. [Supported entries and command line](https://cyanseek.github.io/OpenSkydive-Windows/windows/#store). For a registered Windows app, `OpenSkydive.exe --app "Clock" --read` prefills the app name. Select a matching entry and approve a single local OCR capture. A simple .lnk file can supply a verified local desktop program through the file picker. Shortcut arguments are excluded.
+
 Use **Apps** (Ctrl+O) for a minimized or hidden window. OpenSkydive can restore the selected window for a new request. Type Open WeChat, Open QQ or Open Calculator to open or start the app. Select by PID for multiple instances. Read window text asks once and uses local Windows OCR. Try “Read Calculator text” or “Read WeChat group names” in one request. “Read QQ group names” only filters likely matches on screen. No automatic chat export or cloud upload. [Watch a minimized chart come back in 9 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/window/) · [Windows commands](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md#open-or-restore-an-app)
 
 [简体中文](https://cyanseek.github.io/OpenSkydive-Windows/zh/llms.txt) · [User guide](https://cyanseek.github.io/OpenSkydive-Windows/)

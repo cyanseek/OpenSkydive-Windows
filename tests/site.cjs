@@ -105,12 +105,15 @@ for (const zh of [false, true]) {
   assert(guide.includes('id="apps"') && guide.includes('--app qq --pid 1234'));
   assert(guide.includes(zh ? '打开微信' : 'Open WeChat'));
   assert(read(lang + 'index.html').includes('href="windows/#apps"'));
-  assert(prep.includes("'#apps'") && prep.includes('v0.7.0'));
+  assert(guide.includes('id="store"') && prep.includes("'#store'"));
+  assert(guide.includes(zh ? '把时钟打开' : 'Open Clock'));
+  assert(guide.includes(zh ? '快捷方式' : 'shortcut'));
+  assert(prep.includes("'#apps'") && prep.includes('v0.8.0'));
   assert(guide.includes('clips/cursor.' + (zh ? 'zh' : 'en') + '.mp4'));
   assert.equal(guide.includes('id="listen"'), zh);
   assert(guide.includes('hreflang="' + (zh ? 'en' : 'zh-CN') + '" href="' + root + other + 'windows/"'));
-  assert(guide.includes('v0.7.0/OpenSkydive-Windows.zip.sha256'));
-  assert.match(guide, /data-bytes="3062898">6f66c2df1f95126425b922964abb7a2c587a362fbf6e4d3a62d536a89848b991</);
+  assert(guide.includes('v0.8.0/OpenSkydive-Windows.zip.sha256'));
+  assert.match(guide, /data-bytes="3075484">c50e5346359a0c4ac765cde2fe11e6e768f79588334e416dc54266cbbeab3c73</);
   assert(!guide.includes('<form') && !guide.includes(' autoplay'));
   if (!zh) assert.doesNotMatch(guide.replace('简体中文', ''), /\p{Script=Han}/u);
   assert(prep.includes("const sourceHash = '" + checksum + "'"));

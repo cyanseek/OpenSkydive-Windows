@@ -20,9 +20,9 @@
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/windows/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="../site.css?v=7">
-  <link rel="stylesheet" href="../windows/guide.css?v=2">
+  <link rel="stylesheet" href="../windows/guide.css?v=3">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Can I use Skydive on Windows?","description":"See which Windows 10 and 11 features work locally. Check for desktop speech recognition, verify the portable OpenSkydive ZIP, then try a button or an Excel chart.","inLanguage":"en","url":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","mainEntityOfPage":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","dateModified":"2026-12-17","image":"https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.en-cover.jpg","about":{"@type":"SoftwareApplication","name":"OpenSkydive for Windows","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","url":"https://cyanseek.github.io/OpenSkydive-Windows/","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"},"citation":["https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac","https://learn.microsoft.com/en-us/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed"]}</script>
-  <script src="../windows/guide.js?v=70" defer></script>
+  <script src="../windows/guide.js?v=80" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -48,7 +48,7 @@
           <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip">Download ZIP<span aria-hidden="true">↓</span></a>
           <a class="action" href="#speech">Check voice support</a>
         </div>
-        <p class="meta">Portable · Unsigned · .NET Framework 4.8 · <a href="#apps">Open apps</a> · <a href="#installed">Closed apps</a> · <a href="#verify">Verify the ZIP</a></p>
+        <p class="meta">Portable · Unsigned · .NET Framework 4.8 · <a href="#apps">Open apps</a> · <a href="#installed">Closed apps</a> · <a href="#store">Store apps</a> · <a href="#verify">Verify the ZIP</a></p>
       </div>
       <figure>
         <video id="button-test" width="1440" height="1296" muted playsinline controls preload="metadata" poster="../clips/cursor.en-cover.jpg" aria-label="Two Preview buttons. The mark remains on South while the cursor moves to North.">
@@ -88,7 +88,7 @@
         <h2>Can I read an app before I open it?</h2>
         <p>Try <strong>Read Character Map window text</strong>. This recording starts with Character Map closed. OpenSkydive finds the app, then a local search picks out the title from 19 lines.</p>
         <p>Or press <kbd>Ctrl + O</kbd> and pick an <strong>Installed</strong> entry. OpenSkydive tries an existing window first. Check the path before launch and approve the read separately.</p>
-        <p class="fine">When you turn on the mic, Windows can use simple app names to improve recognition. The list and paths stay on your PC. Open Store-only apps, launchers with arguments or unverified entries yourself and select their window.</p>
+        <p class="fine">With the mic on, Windows can use simple app names to help recognition. The list and paths stay on this PC. If verification fails, open the app yourself and select the window.</p>
         <p><a class="textlink" href="../watch/installed/?t=8.25">Jump to the result ↗</a></p>
       </div>
       <figure>
@@ -99,6 +99,20 @@
         </video>
         <figcaption><span>11s · Synthetic Mandarin · Scripted approvals and search. Some symbols are misread. <a class="textlink" href="../watch/installed/">View steps ↗</a></span></figcaption>
       </figure>
+    </section>
+    <section id="store" class="tools">
+      <div>
+        <p class="eyebrow">Microsoft Store · Windows 10 version 1709 or later</p>
+        <h2>Can I open a Store app by name?</h2>
+        <p>Try <strong>Open Clock</strong>. Select <strong>Windows app</strong>. If the window is minimized, OpenSkydive restores it. If the app needs to start, check the registered name, app ID and publisher.</p>
+        <p>In the extracted folder, run <code>.\OpenSkydive.exe --app "Clock" --read</code> in PowerShell. Choose the matching entry and approve a local read separately.</p>
+      </div>
+      <div>
+        <p class="eyebrow">Other app · Local files</p>
+        <h2>What if I only have a shortcut?</h2>
+        <p>Press <kbd>Ctrl + O</kbd>, choose <strong>Other app</strong> and select a trusted desktop shortcut. Check the actual program path. OpenSkydive reads the destination and starts the program directly.</p>
+        <p class="fine">Only simple local links to a single verified program are supported. Shortcuts with arguments, custom icons or network targets require manual selection of the app itself. If another dialog needs attention, finish it first.</p>
+      </div>
     </section>
     <section id="speech" class="tools">
       <div>
@@ -131,10 +145,10 @@
     </section>
     <section id="verify" class="tools">
       <div>
-        <p class="eyebrow">OpenSkydive · v0.7.0</p>
+        <p class="eyebrow">OpenSkydive · v0.8.0</p>
         <h2>Does your ZIP match the release?</h2>
-        <p>Select the original ZIP to compare its SHA-256 with the published value for version 0.7.0. The browser reads the file locally and does not upload it. A match checks the bytes. The executable remains unsigned.</p>
-        <p><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.7.0/OpenSkydive-Windows.zip">Download v0.7.0</a> · <a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.7.0/OpenSkydive-Windows.zip.sha256">Published checksum</a></p>
+        <p>Select the original ZIP to compare its SHA-256 with the published value for version 0.8.0. The browser reads the file locally and does not upload it. A match checks the bytes. The executable remains unsigned.</p>
+        <p><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.8.0/OpenSkydive-Windows.zip">Download v0.8.0</a> · <a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.8.0/OpenSkydive-Windows.zip.sha256">Published checksum</a></p>
         <p class="fine"><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases">For other versions, use that release’s checksum.</a></p>
       </div>
       <div class="result">
@@ -144,7 +158,7 @@
           <p id="status" role="status">Select OpenSkydive-Windows.zip</p>
         </div>
         <p class="fine">Expected SHA-256</p>
-        <code class="hash" id="expected" data-bytes="3062898">6f66c2df1f95126425b922964abb7a2c587a362fbf6e4d3a62d536a89848b991</code>
+        <code class="hash" id="expected" data-bytes="3075484">c50e5346359a0c4ac765cde2fe11e6e768f79588334e416dc54266cbbeab3c73</code>
       </div>
     </section>
     <section class="next">

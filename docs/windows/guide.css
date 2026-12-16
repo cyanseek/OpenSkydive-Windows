@@ -17,6 +17,7 @@ button:hover, input::file-selector-button:hover { background: #edfff6 }
 .start h2, #verify h2 { margin-top: 16px }
 .start ol { margin-top: 30px }
 .tools > *, .answer > * { min-width: 0 }
+#store code { overflow-wrap: anywhere }
 .tools h2, .next h2, .start h2 { font-size: clamp(32px,3.6vw,48px); line-height: 1.14; letter-spacing: -.045em }
 .tools h3 { margin-top: 26px }
 .tools p { margin-top: 14px }
