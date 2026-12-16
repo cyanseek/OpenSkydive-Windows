@@ -78,7 +78,7 @@ cd OpenSkydive-Windows
 
 ## 测试与贡献
 
-[Agent skill](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md) · [llms.txt](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt) · [构建与测试](manual/testing.md)
+[Agent skill](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md) · [llms.txt](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt) · [构建与测试](manual/testing.md) · [小丑牌鼠标实测](manual/balatro.md#中文记录)
 
 运行 `.\build.ps1 -Test` 执行离线检查。反馈问题时，请附上 Windows 版本、应用、显示缩放比例、指令和实际点击位置。请勿上传私人截图或密钥。
 
