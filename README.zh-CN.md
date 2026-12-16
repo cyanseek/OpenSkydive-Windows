@@ -1,5 +1,7 @@
 # OpenSkydive for Windows
 
+**[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · **[在线玩 RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)** · [中文主页](https://cyanseek.github.io/OpenSkydive-Windows/zh/) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest)
+
 **“圈出深色模式。” → “点击它。”**
 
 OpenSkydive 是面向 Windows 的开源 OpenAI Skydive 替代工具。在悬浮条里说话或打字，找到控件、圈出位置，确认后让它点击或输入文字。
@@ -9,6 +11,10 @@ OpenSkydive 是面向 Windows 的开源 OpenAI Skydive 替代工具。在悬浮�
 ![OpenSkydive 在 Windows 练习图表上圈出深色模式](docs/desktop.png)
 
 ## 快速开始
+
+[下载免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)，全部解压，双击 **OpenSkydive.exe**，选择 **图表练习**。请保留旁边的 **arm** 文件夹。程序未签名。[Windows 指南](manual/windows.zh-CN.md)
+
+### 从源码构建
 
 使用装有 .NET Framework 4.8 的 Windows 10 或 11，在 PowerShell 里运行以下命令。程序用 Windows 自带的 C# 编译器构建。本地指令无需安装额外依赖、注册账号或填写 API 密钥。
 

@@ -1,5 +1,7 @@
 # OpenSkydive for Windows
 
+**[Download for Windows](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · **[Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)** · [Website](https://cyanseek.github.io/OpenSkydive-Windows/) · [Release notes](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest)
+
 **“Circle dark mode.” → “Click it.”**
 
 An open-source alternative to OpenAI Skydive for Windows. Speak or type into a floating bar to find controls, mark up a window and approve clicks or typing.
@@ -9,6 +11,10 @@ An open-source alternative to OpenAI Skydive for Windows. Speak or type into a f
 ![OpenSkydive on Windows with Dark mode circled in the built-in practice chart](docs/desktop.png)
 
 ## Quick start
+
+[Download the portable ZIP](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip), extract all files, then open **OpenSkydive.exe** and choose **Practice**. Keep the **arm** folder next to the app. The executable is unsigned. [Windows guide](manual/windows.md)
+
+### Build from source
 
 Windows 10 or 11 with .NET Framework 4.8. Run in PowerShell. The build uses the Windows C# compiler. No package install, account or API key is needed for local commands.
 

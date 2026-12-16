@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfcf9">
+  <title>OpenSkydive for Windows — Open-source alternative to OpenAI Skydive</title>
+  <meta name="description" content="Control Windows by voice or text. Find a button, highlight it and click it. Download the portable app or try a 3D robot arm in your browser. No API key needed for local commands.">
+  <link rel="canonical" href="https://cyanseek.github.io/OpenSkydive-Windows/">
+  <link rel="alternate" hreflang="en" href="https://cyanseek.github.io/OpenSkydive-Windows/">
+  <link rel="alternate" hreflang="zh-CN" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://cyanseek.github.io/OpenSkydive-Windows/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="OpenSkydive for Windows — Open-source alternative to OpenAI Skydive">
+  <meta property="og:description" content="Control Windows by voice or text. Find a button, highlight it and click it. Download the portable app or try a 3D robot arm in your browser. No API key needed for local commands.">
+  <meta property="og:image" content="https://cyanseek.github.io/OpenSkydive-Windows/desktop.png">
+  <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="./site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OpenSkydive for Windows","url":"https://cyanseek.github.io/OpenSkydive-Windows/","description":"Control Windows by voice or text. Find a button, highlight it and click it. Download the portable app or try a 3D robot arm in your browser. No API key needed for local commands.","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip","image":"https://cyanseek.github.io/OpenSkydive-Windows/desktop.png","license":"https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE","inLanguage":["en","zh-CN"],"softwareRequirements":".NET Framework 4.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./">
+      <svg viewBox="0 0 21 19" aria-hidden="true"><path d="M1 3 10 10 20 1 13 16 9 17Z M1 10 7 17 4 17Z"/></svg>
+      OpenSkydive
+    </a>
+    <nav aria-label="Main">
+      <a href="#try">Get started</a>
+      <a href="#sim">RoboDive Sim</a>
+      <a href="#faq">FAQ</a>
+      <a href="./zh/" lang="zh-CN">中文</a>
+      <a class="gh" href="https://github.com/cyanseek/OpenSkydive-Windows" aria-label="GitHub"><span>GitHub</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <div class="eyebrow">OpenSkydive for Windows</div>
+        <h1>Tell Windows <br>what to click.</h1>
+        <p class="lead">Speak or type to find a button, circle it and click it. OpenSkydive is an independent, open-source alternative to OpenAI Skydive for Windows.</p>
+        <div class="cta">
+          <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M0 0h8v8H0zM10 0h8v8h-8zM0 10h8v8H0zM10 10h8v8h-8z"/></svg>Download for Windows</a>
+          <a class="action" href="./arm/?lang=en">Try the robot arm <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="meta">Portable ZIP · Local commands need no API key · <a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest">Release notes</a></div>
+      </div>
+      <figure id="demo">
+        <img src="./desktop.png" width="1880" height="1372" fetchpriority="high" alt="OpenSkydive highlights Dark mode below a bar chart in its Windows practice workspace.">
+      </figure>
+    </section>
+    <section id="try">
+      <h2>Try it on a chart.</h2>
+      <ol>
+        <li><span class="step">01</span><h3>Open Practice</h3><p>Extract the ZIP, run <code>OpenSkydive.exe</code> and select <strong>Practice</strong>. The chart uses sample data.</p></li>
+        <li><span class="step">02</span><h3>“Make it a bar chart.”</h3><p>Say it or type it. Then try “Move the legend to the right” and “Put the legend below.”</p></li>
+        <li><span class="step">03</span><h3>“Circle dark mode.”</h3><p>Check the ring on the screen. Follow up with “Click it” to see the chart switch themes.</p></li>
+      </ol>
+      <div class="keyline"><span><kbd>Ctrl + Alt + Space</kbd> Select a window</span><span><kbd>Ctrl + D</kbd> Toggle voice</span><span><kbd>Esc</kbd><kbd>Esc</kbd> Stop a task</span></div>
+    </section>
+    <section id="sim" class="sim">
+      <a href="./arm/?lang=en"><img src="./arm-view.png" loading="lazy" alt="A simulated arm holding the red block above two trays."></a>
+      <div>
+        <div class="eyebrow">RoboDive Sim</div>
+        <h2>Change your mind mid-move.</h2>
+        <p class="lead">Tell the simulated arm “Red left.” While it carries the block, say “Actually, right.” The 3D scene runs in your browser, with no desktop access or physical robot.</p>
+        <div class="cta"><a href="./arm/?lang=en" class="action primary">Open simulator <span aria-hidden="true">↗</span></a><a class="action" href="./arm/?lang=en#run=1.0-R1.57-R2.c2-R1Y1B2">Try a replay</a></div>
+      </div>
+    </section>
+    <section id="faq">
+      <h2>Questions</h2>
+      <div><details open><summary>Can I use ChatGPT Skydive on Windows?</summary><p>As of December 16, 2026, <a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI lists Skydive for Mac only</a>. OpenSkydive is an independent Windows app. It uses Windows controls and optional vision models. It does not unlock the ChatGPT feature or use your ChatGPT plan.</p></details>
+      <details><summary>What works without an API key?</summary><p>Local mode handles built-in commands, including the practice chart, opening Notepad and finding named controls in compatible apps. It uses Windows UI Automation. A custom-drawn button with no accessible name may be invisible to it.</p></details>
+      <details><summary>What do I need for voice control?</summary><p>Run the app on Windows with .NET Framework 4.8 and an installed English or Chinese Windows speech recognizer. Select the matching language in Settings. With the bar focused, press Ctrl+D to toggle the microphone. Typing works without a microphone.</p></details>
+      <details><summary>When does a screenshot leave my PC?</summary><p>Local commands do not upload screenshots. In optional Vision mode, review what is visible before approving. The selected window image, request, preferences and recent actions go to your chosen provider. Cloud API fees and retention policies may apply. Browser speech in RoboDive Sim is separate and may use a remote service.</p></details></div>
+    </section>
+  </main>
+  <footer>
+    <span>Independent project. Unaffiliated with OpenAI.</span>
+    <div><a href="https://github.com/cyanseek/OpenSkydive-Windows">Source</a><a href="https://github.com/cyanseek/OpenSkydive-Windows/issues">Report an issue</a><a href="https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE">License</a></div>
+  </footer>
+</div>
+</body>
+</html>
