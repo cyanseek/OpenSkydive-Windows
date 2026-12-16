@@ -35,6 +35,8 @@ Type **Make it a bar chart and move the legend right**. The sample chart changes
 
 ## Can it open a closed app or restore a minimized window?
 
+[See both recordings and copy app commands](https://cyanseek.github.io/OpenSkydive-Windows/apps/) · [Calculator](https://cyanseek.github.io/OpenSkydive-Windows/apps/#calculator) · [WeChat](https://cyanseek.github.io/OpenSkydive-Windows/apps/#wechat) · [QQ](https://cyanseek.github.io/OpenSkydive-Windows/apps/#qq)
+
 Press **Ctrl + O** in the bar. Pick a window by name or process ID. Or type **Open WeChat**, **Open QQ** or **Open Calculator**. OpenSkydive checks for a matching window before starting the app. Once selected, a minimized window comes back when you give the next command.
 
 Try **Read Character Map window text** with the app closed. Pick Character Map from **Installed**, check the path and allow launch. Approve one local read after the window appears. [Watch Character Map start and return its title in 11 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/installed/)

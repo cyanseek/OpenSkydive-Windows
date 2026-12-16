@@ -2,6 +2,8 @@
 
 > OpenSkydive is an open-source Windows screen assistant and an independent alternative to OpenAI Skydive. It can find a button by its accessibility name, mark it and offer to click it. Speak or type. Requires Windows 10 or 11 and .NET Framework 4.8.
 
+[See both recordings and copy app commands](https://cyanseek.github.io/OpenSkydive-Windows/apps/) · [Calculator](https://cyanseek.github.io/OpenSkydive-Windows/apps/#calculator) · [WeChat](https://cyanseek.github.io/OpenSkydive-Windows/apps/#wechat) · [QQ](https://cyanseek.github.io/OpenSkydive-Windows/apps/#qq)
+
 Try **Read Character Map window text** with the app closed. Pick Character Map from **Installed**, check the path and allow launch. Approve one local read after the window appears. [Watch Character Map start and return its title in 11 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/installed/)
 
 **Microsoft Store apps and shortcuts.** Say **Open Clock** or press **Ctrl + O**. Choose the matching **Windows app** and check the publisher if it needs to start. For a local shortcut, select **Other app** and check the underlying program path. [Supported entries and command line](https://cyanseek.github.io/OpenSkydive-Windows/windows/#store). For a registered Windows app, `OpenSkydive.exe --app "Clock" --read` prefills the app name. Select a matching entry and approve a single local OCR capture. A simple .lnk file can supply a verified local desktop program through the file picker. Shortcut arguments are excluded.

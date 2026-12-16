@@ -94,6 +94,35 @@ for (const zh of [false, true]) {
   const other = zh ? '' : 'zh/';
   const guideUrl = root + lang + 'windows/';
   const guide = read(lang + 'windows/index.html');
+  // Keep both recordings, their results and all seven plain-text commands
+  // accessible without scripts. Only the copy buttons depend on JavaScript.
+  const commandsPage = read(lang + 'apps/index.html');
+  const appsUrl = root + lang + 'apps/';
+  assert(seen.has(appsUrl));
+  assert(read(lang + 'index.html').includes('href="apps/"'));
+  assert(guide.includes('href="../apps/"'));
+  for (const route of [source, routes[2]]) {
+    assert(route.includes('](' + appsUrl + ')'));
+    for (const name of ['calculator', 'wechat', 'qq']) {
+      assert(route.includes('](' + appsUrl + '#' + name + ')'));
+      assert(commandsPage.includes('id="' + name + '"'));
+    }
+  }
+  const commandsMeta = JSON.parse(commandsPage.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
+  assert.equal(commandsMeta.url, appsUrl);
+  assert.deepEqual(commandsMeta.hasPart.map(part => part.url), ['window','installed'].map(id => root + lang + 'watch/' + id + '/'));
+  assert(commandsPage.includes('hreflang="' + (zh ? 'en' : 'zh-CN') + '" href="' + root + other + 'apps/"'));
+  assert(commandsPage.includes('href="../watch/window/?t=7"'));
+  assert(commandsPage.includes('href="../watch/installed/?t=8.25"'));
+  assert.equal((commandsPage.match(/playsinline controls muted/g) || []).length, 2);
+  assert(commandsPage.includes("connect-src 'none'"));
+  const phrases = Array.from(commandsPage.matchAll(/<code>([^<>]+)<\/code><button class="copy-line" type="button" hidden/g), m => m[1]);
+  assert.deepEqual(phrases, zh ?
+    ['读取窗口文字','读取字符映射表窗口文字','读取计算器文字','查看微信群名','查看 QQ 群名','把时钟打开','打开应用列表'] :
+    ['Read window text','Read Character Map window text','Read Calculator text','Read WeChat group names','Read QQ group names','Open Clock','Show apps']);
+  const copyScript = read('apps/apps.js');
+  assert(copyScript.includes('clipboard.writeText(command.textContent)'));
+  assert(!copyScript.includes('clipboard.read'));
   const prep = read('windows/guide.js');
   const snippet = fs.readFileSync(path.join(docs, 'windows/speech.txt'));
   const checksum = crypto.createHash('sha256').update(snippet).digest('hex');

@@ -35,6 +35,8 @@ cd OpenSkydive-Windows
 
 ## 窗口最小化了，或者软件还没打开怎么办？
 
+[看两段实录，复制窗口指令](https://cyanseek.github.io/OpenSkydive-Windows/zh/apps/) · [微信](https://cyanseek.github.io/OpenSkydive-Windows/zh/apps/#wechat) · [QQ](https://cyanseek.github.io/OpenSkydive-Windows/zh/apps/#qq) · [计算器](https://cyanseek.github.io/OpenSkydive-Windows/zh/apps/#calculator)
+
 在悬浮条按 **Ctrl + O**，按窗口名或进程号选择。也可以直接输入 **打开微信**、**打开QQ** 或 **打开计算器**。有匹配窗口就恢复，没启动就打开。选过的窗口最小化后，直接说下一条指令即可。普通话可以试试“打开扣扣”。
 
 **软件没开，也能直接问。** 试试 **读取字符映射表窗口文字**。选中「已安装」的字符映射表，核对路径并允许启动。看到窗口后，再允许本机读取。[看 11 秒实录，从没启动到读出标题](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/installed/)
