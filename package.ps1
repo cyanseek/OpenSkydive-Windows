@@ -28,6 +28,11 @@ Copy-Item -LiteralPath "$src\manual" -Destination $stage -Recurse
 New-Item -ItemType Directory -Path "$stage\docs" | Out-Null
 Get-ChildItem -LiteralPath "$src\docs" -File -Filter "*.png" | Copy-Item -Destination "$stage\docs"
 Copy-Item -LiteralPath "$src\docs\voice-cover.jpg" -Destination "$stage\docs"
+Copy-Item -LiteralPath "$src\docs\samples" -Destination "$stage\docs" -Recurse
+New-Item -ItemType Directory -Path "$stage\docs\clips" | Out-Null
+foreach ($clip in "guide.gif","guide.zh.gif","guide-cover.jpg","guide.zh-cover.jpg") {
+    Copy-Item -LiteralPath "$src\docs\clips\$clip" -Destination "$stage\docs\clips"
+}
 foreach ($name in "README.md","README.zh-CN.md") {
     Copy-Item -LiteralPath "$src\$name" -Destination $stage
 }
@@ -35,10 +40,27 @@ Get-ChildItem -LiteralPath $stage -Filter "*.md" -Recurse -File | ForEach-Object
     $text = [IO.File]::ReadAllText($_.FullName)
     # Keep the portable ZIP small and readable without network access.
     $text = $text.Replace('docs/voice-preview.gif','docs/voice-cover.jpg').Replace('docs/clips/blue-rescue.webp','docs/arm-view.png')
+    $prefix = if ($_.DirectoryName -eq $stage) { "docs/samples/" } else { "../docs/samples/" }
+    $text = $text.Replace('https://cyanseek.github.io/OpenSkydive-Windows/samples/',$prefix)
+    $text = $text.Replace('`docs/arm/index.html`','`arm/index.html`')
     $text = $text.Replace('](docs/arm/','](arm/').Replace('](../docs/arm/','](../arm/')
     $text = $text.Replace('](../src/',"](https://github.com/cyanseek/OpenSkydive-Windows/blob/$sha/src/")
     $text = $text.Replace('](../tests/',"](https://github.com/cyanseek/OpenSkydive-Windows/blob/$sha/tests/")
     [IO.File]::WriteAllText($_.FullName,$text,$utf)
+}
+# A new README image or sample must work from an extracted copy, too.
+foreach ($entry in "README.md","README.zh-CN.md","manual\windows.md","manual\windows.zh-CN.md") {
+    $file = Get-Item -LiteralPath (Join-Path $stage $entry)
+    $body = [IO.File]::ReadAllText($file.FullName)
+    foreach ($match in [regex]::Matches($body,'(?:\]\(|src="|srcset=")([^)"#?]+)')) {
+        $rel = $match.Groups[1].Value
+        if ($rel -match '^https?://') { continue }
+        $target = [IO.Path]::GetFullPath((Join-Path $file.DirectoryName $rel))
+        if (!$target.StartsWith($stage + '\',[StringComparison]::OrdinalIgnoreCase) -or
+            !(Test-Path -LiteralPath $target -PathType Leaf)) {
+            throw "Missing portable link in $entry -> $rel"
+        }
+    }
 }
 [IO.File]::WriteAllText("$stage\SOURCE.txt",$sha + [Environment]::NewLine,$utf)
 Compress-Archive -Path "$stage\*" -DestinationPath $zip -CompressionLevel Optimal

@@ -1,0 +1,21 @@
+# OpenSkydive for Windows 中文指南
+
+> Windows 10 和 11 上的开源桌面助手。可用中文语音或文字完成屏幕标注、点击按钮和修改 Office 图表。它是独立社区项目，与 OpenAI 官方 Skydive 分开维护。
+
+## 下载和使用
+
+- [中文首页](https://cyanseek.github.io/OpenSkydive-Windows/zh/) · [代码和中文说明](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/README.zh-CN.md) · [OpenAI 官方说明](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)。
+- [Windows 免安装版](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) · [版本和校验值](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest)。需要 .NET Framework 4.8。程序未签名。解压后打开 OpenSkydive.exe，保留旁边的 arm 文件夹。点「图表练习」即可试用。
+- [语音和文字指令](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md) · [一页速查表](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.zh-CN.pdf)。本地模式无需 API 密钥。使用中文语音需安装匹配的 Windows 桌面语音识别器。麦克风默认关闭，在指令栏按 Ctrl + D 开关。连按两次 Esc 可停止当前任务。
+
+## 看实际效果
+
+- [中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/)。16 秒演示使用合成普通话和 Windows 本地识别器，目标是内置练习图表。
+- [圈出按钮再点击](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/)。脚本在练习窗口输入“圈出深色模式”和“点击它”。对其他应用执行点击前需要确认。
+- [用语音或文字修改 Excel 和 PowerPoint 图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/)。下载 [Excel 工作簿](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.xlsx) 或 [PowerPoint 幻灯片](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.pptx)。桌面版 Office 中选中原生图表边框，按 Ctrl + Alt + Space，输入“把图表改成柱状图，图例放右边”，确认后再说“再改到底部”。两次操作都需要核对。页面展示 Office 原生导出。验证时分别输入文字和已识别的文本，语音识别单独测试。
+- [RoboDive 机械臂仿真](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)。浏览器需要 WebGL 2。无需安装 Windows 程序或连接真机。可选的浏览器语音识别可能使用外部服务。
+
+## 隐私和验证
+
+- 本地模式通过系统控件定位。视觉模式需要另行配置模型，征求同意后才发送选定窗口截图和指令。每个任务最多八张窗口截图，首轮可附一张参考图。没有全屏持续推流。
+- [测试步骤](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md) · [英文索引](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt) · [MIT 许可](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE)。

@@ -53,6 +53,29 @@ namespace DeskPilot
             Assert(Parse("Actually, circle the legend").text=="legend","Spoken replacement");
             Assert(Commands.Parse("Where do I turn on dark mode?",true,false).Single().kind=="point","A how-to question cannot toggle a setting");
             Assert(Commands.Parse("怎么修改图表类型？",true,false).Single().kind=="point","Chinese guidance question");
+            foreach(var q in new[]{"Don't change the bar chart","Never switch to dark mode",
+                    "Does this bar chart show weekly traffic?", "等一下，图例是什么？",
+                    "No, do not move the legend right","别碰深色模式","我没有打算改成折线图","暂时不要改成柱状图","他说“图例放下面”"}) {
+                Assert(Commands.Parse(q,true,false).Count==0 && Commands.PreviewLabel(q,true)==null,"Leave Practice unchanged · "+q);
+            }
+            foreach(var q in new[]{"Highlight where the legend goes","Point out the legend without clicking",
+                    "图例藏在哪儿了","请帮我圈出图例的位置，先别点"}) {
+                var hint=Commands.Parse(q,true,false).Single();
+                Assert((hint.kind=="circle" || hint.kind=="point") && hint.text==Ui.T("Legend","图例"),"Guide by control name · "+q);
+            }
+            Assert(Commands.Parse("Title it Where is dark mode?",true,false).Single().text=="title:Where is dark mode?",
+                "A chart title is literal text");
+            Assert(Commands.Parse("Do not circle dark mode",true,false).Count==0,"Decline a negated mark");
+            Assert(Commands.Parse("Legend to the right",true,false).Single().text=="right" &&
+                Commands.Parse("图例移到底部",true,false).Single().text=="below","Short legend requests");
+            Assert(Commands.Parse("Turn dark mode off",true,false).Single().text=="light" &&
+                Commands.Parse("切换为夜间模式",true,false).Single().text=="dark","Explicit theme requests");
+            Assert(Commands.Parse("The legend looks good right now",true,false).Count==0,
+                "Mentioning a control is not an edit");
+            Assert(Commands.Parse("Change a line chart into a bar chart",true,false).Single().text=="bars" &&
+                Commands.Parse("把柱状图改为折线图",true,false).Single().text=="line","Apply only the destination chart type");
+            Assert(Commands.Parse("Switch to a line chart or a bar chart",true,false).Count==0 &&
+                Commands.Parse("Use a bar chart and a line chart",true,false).Count==0,"Avoid ambiguous chart edits");
             Assert(Parse("Can you turn it on for me?").kind=="again","Conversational follow-up");
             Assert(Commands.Parse("Turn off dark mode",true,false).Single().text=="light","Turn off the dark theme");
             Assert(Commands.IsStop("先停一下！") && Commands.IsStop("Stop listening.") && !Commands.IsStop("Type Stop"),"Stop phrases and literal text");
@@ -147,6 +170,10 @@ namespace DeskPilot
             host.ReceiveSpeech("More",true);
             Assert(prompt.Text=="Turn on dark mode More" && !host.practice.Dark,"A new transcript preserves a typed draft");
             prompt.Clear();
+            await host.Run("Highlight the dark mode setting");
+            await host.Run("Actually, don't turn on dark mode");
+            await host.Run("Click it");
+            Assert(!host.practice.Dark,"A withdrawn request cannot leave a clickable practice mark");
             await host.Run("Circle dark mode");
             Assert(host.Status.Contains("Found"),"Draw topmost guide ["+host.Status+"]");
             await Frame(host,folder,"04-guide");

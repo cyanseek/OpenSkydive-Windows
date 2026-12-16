@@ -106,6 +106,11 @@ namespace DeskPilot
                 CheckGuide();
                 var actions=Commands.Parse(goal,IsDemo,target!=null && target.Arm);
                 string correction=Commands.Correction(goal);
+                if (!model && IsDemo && actions.Count==0 && Commands.DeclinesPracticeAction(Commands.Normalize(correction ?? goal))) {
+                    lastMark=null;
+                    Status=T("Practice unchanged. Point to a control to start again.","练习图表未改动。请重新指定控件。");
+                    return;
+                }
                 if (!model && previous!=null && actions.Count==0 && correction!=null &&
                     (previous.kind=="point" || previous.kind=="circle" || previous.kind=="click" || previous.kind=="type"))
                     actions.Add(new Step(previous.kind,correction));

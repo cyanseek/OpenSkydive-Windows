@@ -2,6 +2,8 @@
 
 > Independent open-source Windows alternative to OpenAI Skydive. It can find a button by its accessibility name, mark it and offer to click it. Speak or type. Requires Windows 10 or 11 and .NET Framework 4.8.
 
+[简体中文](https://cyanseek.github.io/OpenSkydive-Windows/zh/llms.txt) · [User guide](https://cyanseek.github.io/OpenSkydive-Windows/)
+
 ## Watch a task
 
 - [Windows voice commands](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [中文语音修改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/). Four synthetic Mandarin commands recognized locally. A sample chart, 16 seconds.
@@ -20,7 +22,8 @@
 - [Build and tests](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md). PowerShell build with the Windows compiler. Offline-only build is available.
 
 - [16-second voice recording](https://cyanseek.github.io/OpenSkydive-Windows/voice.mp4). Windows local recognition of synthetic speech. Try Practice → Voice demo without microphone input.
-- [Excel and PowerPoint examples](https://cyanseek.github.io/OpenSkydive-Windows/#office). Select an embedded chart and change the chart type or legend position. Each Office edit requires approval.
+- [Edit an Excel or PowerPoint chart by voice or text](https://cyanseek.github.io/OpenSkydive-Windows/office/). Select the chart border in desktop Office, press Ctrl + Alt + Space and ask “Make it a column chart and move the legend to the right.” Each edit needs approval. The sample images are native exports. A typed command and a final speech transcript were tested separately from speech recognition.
+- Files to try locally include an [Excel workbook](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.xlsx), [PowerPoint slide](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.pptx) and [command sheet](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.pdf). All three are included in the portable ZIP.
 - OpenSkydive for Windows 中文 · [下载和上手](https://cyanseek.github.io/OpenSkydive-Windows/zh/). 本地语音、参考图与窗口截图、桌面版 Excel 和 PowerPoint 图表编辑。
 
 ## RoboDive Sim

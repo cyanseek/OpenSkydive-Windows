@@ -31,6 +31,10 @@ Supported keys are `enter`, `tab`, `escape`, `backspace`, `up`, `down`, `left`, 
 
 ## PowerPoint and Excel charts
 
+Try an editable [Excel workbook](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.xlsx) or [PowerPoint slide](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.pptx), or [compare the original and edited charts](https://cyanseek.github.io/OpenSkydive-Windows/office/).
+
+Use a copy of the sample. The [one-page command sheet (PDF)](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.pdf) includes the shortcuts and exact phrases.
+
 In **Local** mode, click the edge of one editable native chart in a slide or an embedded chart in an Excel worksheet. With that window active press **Ctrl + Alt + Space**. The bar offers chart commands in **Examples**. This feature uses the installed Windows desktop app. No model, screenshot, add-in or macro is needed.
 
 1. Say or type **Make it a column chart and move the legend to the right**. Check the document, slide or sheet, chart and proposed changes, then choose **Allow once**.

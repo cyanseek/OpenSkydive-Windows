@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbfcf9">
   <title>OpenSkydive for Windows · 开源的 OpenAI Skydive Windows 替代方案</title>
-  <meta name="description" content="用语音或键盘改 Excel、PowerPoint 图表，圈出按钮，确认后点击。开源的 OpenAI Skydive Windows 替代方案，本地指令免 API 密钥。">
+  <meta name="description" content="在 Windows 上用中文语音控制电脑、做屏幕标注、点击按钮，或改 Excel 和 PowerPoint 图表。下载开源的 OpenAI Skydive 替代方案，本地指令免 API 密钥。">
   <link rel="canonical" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
   <link rel="alternate" hreflang="en" href="https://cyanseek.github.io/OpenSkydive-Windows/">
   <link rel="alternate" hreflang="zh-CN" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
   <link rel="alternate" hreflang="x-default" href="https://cyanseek.github.io/OpenSkydive-Windows/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="OpenSkydive for Windows · 开源的 OpenAI Skydive Windows 替代方案">
-  <meta property="og:description" content="用语音或键盘改 Excel、PowerPoint 图表，圈出按钮，确认后点击。开源的 OpenAI Skydive Windows 替代方案，本地指令免 API 密钥。">
+  <meta property="og:description" content="在 Windows 上用中文语音控制电脑、做屏幕标注、点击按钮，或改 Excel 和 PowerPoint 图表。下载开源的 OpenAI Skydive 替代方案，本地指令免 API 密钥。">
   <meta property="og:image" content="https://cyanseek.github.io/OpenSkydive-Windows/desktop.png">
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
   <meta property="og:locale" content="zh_CN">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../site.css?v=5">
+  <link rel="stylesheet" href="../site.css?v=6">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OpenSkydive for Windows","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/","description":"用语音或文字在 Windows 上定位、标注和点击控件。下载免安装桌面程序，或在浏览器里试玩 3D 机械臂。本地指令无需 API 密钥。","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip","image":"https://cyanseek.github.io/OpenSkydive-Windows/desktop.png","license":"https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE","inLanguage":["en","zh-CN"],"softwareRequirements":".NET Framework 4.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <script src="../demo.js?v=5" defer></script>
 </head>
@@ -76,7 +76,7 @@
         <li><span class="step">02</span><h3>“切换成柱状图。”</h3><p>说出或输入指令，再试试「图例移到右边」。想改主意，接着说「图例放下面」。</p></li>
         <li><span class="step">03</span><h3>“圈出深色模式。”</h3><p>看清屏幕上圈出的位置后，接着说「点击它」，图表就会切换主题。</p></li>
       </ol>
-      <div class="keyline"><span><kbd>Ctrl + Alt + Space</kbd> 选择目标窗口</span><span><kbd>Ctrl + D</kbd> 开关语音</span><span><kbd>Esc</kbd><kbd>Esc</kbd> 停止任务</span></div>
+      <div class="keyline"><span><kbd>Ctrl + Alt + Space</kbd> 选择目标窗口</span><span><kbd>Ctrl + D</kbd> 开关语音</span><span><kbd>Esc</kbd><kbd>Esc</kbd> 停止任务</span><a class="textlink" href="../samples/commands.zh-CN.pdf">指令速查表（PDF）</a></div>
     </section>
     <section id="guide" class="walkthrough">
       <div>
@@ -98,6 +98,7 @@
       <div class="eyebrow">Excel + PowerPoint</div>
       <h2>在 Office 里改图表。</h2>
       <p class="office-intro">在桌面版 Excel 或 PowerPoint 中选中图表边缘，按 Ctrl + Alt + Space。说“把图表改成柱状图，图例放右边”，核对文档和图表再确认。接着说“再改到底部”，只移动图例。</p>
+      <p class="sample-links"><a href="office/">对照两次修改的实际结果</a> · <a href="../samples/practice.zh-CN.xlsx" download>Excel 练习文件 (.xlsx)</a> · <a href="../samples/practice.zh-CN.pptx" download>PowerPoint 练习文件 (.pptx)</a></p>
       <h3>Excel</h3>
       <div class="examples"><figure><a href="../excel-before.png"><img loading="lazy" src="../excel-before.png" alt="Excel · 原图"></a><figcaption>原图</figcaption></figure><figure><a href="../excel-right.png"><img loading="lazy" src="../excel-right.png" alt="Excel · 柱状图 · 右侧图例"></a><figcaption>柱状图 · 右侧图例</figcaption></figure><figure><a href="../excel-bottom.png"><img loading="lazy" src="../excel-bottom.png" alt="Excel · 图例移到底部"></a><figcaption>图例移到底部</figcaption></figure></div>
       <details><summary>看 PowerPoint 的效果</summary><div class="examples"><figure><a href="../powerpoint-before.png"><img loading="lazy" src="../powerpoint-before.png" alt="Powerpoint · 原图"></a><figcaption>原图</figcaption></figure><figure><a href="../powerpoint-right.png"><img loading="lazy" src="../powerpoint-right.png" alt="Powerpoint · 柱状图 · 右侧图例"></a><figcaption>柱状图 · 右侧图例</figcaption></figure><figure><a href="../powerpoint-bottom.png"><img loading="lazy" src="../powerpoint-bottom.png" alt="Powerpoint · 图例移到底部"></a><figcaption>图例移到底部</figcaption></figure></div></details>

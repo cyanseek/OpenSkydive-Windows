@@ -218,3 +218,5 @@ button.copy:hover{background:#ccf3de}
   button.copy,#hear,#speak,#short{padding:7px}
   #speak span{margin-right:3px}
 }
+.sample-links{margin-top:16px;line-height:1.9;font-weight:550}
+.sample-links a{display:inline-block}

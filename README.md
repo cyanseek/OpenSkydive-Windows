@@ -10,7 +10,7 @@ OpenSkydive is an open-source alternative to OpenAI Skydive for Windows 10 and 1
 
 The same command clicks two different buttons. This silent demo uses scripted input in **Practice**. You approve clicks in other apps.
 
-[Hear four voice commands in 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [See the Office edits](https://cyanseek.github.io/OpenSkydive-Windows/#office) · [Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)
+[Hear four voice commands in 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [See the Office edits](https://cyanseek.github.io/OpenSkydive-Windows/office/) · [Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)
 
 ## Quick start
 
@@ -18,7 +18,7 @@ The same command clicks two different buttons. This silent demo uses scripted in
 2. Open **OpenSkydive.exe** and choose **Practice**. Type **Circle dark mode**, then **Click it**. Choose **Reset** to start over.
 3. Select **Voice demo** to hear four synthetic commands. This uses Windows speech recognition and a matching installed voice. The microphone stays off.
 
-[Windows guide](manual/windows.md) · [Try a command](#try-a-command) · [Privacy](#what-leaves-my-pc)
+[Windows guide](manual/windows.md) · [Command cheat sheet (PDF)](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.pdf) · [Try a command](#try-a-command) · [Privacy](#what-leaves-my-pc)
 
 ### Build from source
 
@@ -35,7 +35,9 @@ Type **Make it a bar chart and move the legend right**. The sample chart changes
 
 ## Edit an Excel or PowerPoint chart
 
-Select the border of an editable chart in desktop Excel or PowerPoint. Press **Ctrl + Alt + Space** and say “Make it a column chart and move the legend to the right.” Check the file and chart, then choose **Allow once**. Say “Actually, put it below” to move just the legend. This works with native charts in a worksheet or slide. [See both examples](https://cyanseek.github.io/OpenSkydive-Windows/#office)
+Try an editable [Excel workbook](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.xlsx) or [PowerPoint slide](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.pptx), or [compare the original and edited charts](https://cyanseek.github.io/OpenSkydive-Windows/office/).
+
+Select the border of an editable chart in desktop Excel or PowerPoint. Press **Ctrl + Alt + Space** and say “Make it a column chart and move the legend to the right.” Check the file and chart, then choose **Allow once**. Say “Actually, put it below” to move just the legend. This works with native charts in a worksheet or slide.
 
 ## Use a reference image
 
@@ -70,7 +72,7 @@ If Windows provides partial speech results, a blue dashed outline previews a mat
 | --- | --- | --- |
 | Voice control | [Change the chart](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) | Four synthetic Mandarin commands recognized by Windows. [Time from speech end to screen change](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv) was 1.08 to 1.49 seconds in this recording. |
 | Point and click | [Circle a button, then say “Click it”](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/) | Scripted text exercises the Practice controls. Desktop clicks require approval. |
-| Edit Office | [Compare native Excel and PowerPoint exports](https://cyanseek.github.io/OpenSkydive-Windows/#office) | Select an embedded chart, request a change and check the document before approving. |
+| Edit Office | [Compare native Excel and PowerPoint exports](https://cyanseek.github.io/OpenSkydive-Windows/office/) | Select an embedded chart, request a change and check the document before approving. |
 
 Vision uses approved window screenshots, up to eight per task. It does not stream your entire desktop. [Read the setup guide as plain text](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.md) · [Agent skill](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
 

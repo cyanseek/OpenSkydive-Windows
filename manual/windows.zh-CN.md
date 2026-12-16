@@ -31,6 +31,10 @@
 
 ## PowerPoint 和 Excel 图表
 
+下载带有可编辑图表的 [Excel 工作簿](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.xlsx) 或 [PowerPoint 幻灯片](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.pptx)，也可以直接[查看修改前后的对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/)。
+
+[一页指令速查表（PDF）](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.zh-CN.pdf)包含快捷键和可以直接照读的例句。先在练习副本中试用。
+
 在 **本地** 模式下，点击 PowerPoint 幻灯片里一个可编辑的原生图表，或 Excel 工作表里一个嵌入式图表的边框。保持该窗口在前台，按 **Ctrl + Alt + Space**，可在 **示例** 中查看图表指令。这项功能直接使用本机 Windows 桌面版 Office，无需模型、截图、加载项或宏。
 
 1. 说出或输入 **把图表改成柱状图，图例放右边**。核对文档、幻灯片或工作表、图表名称和拟修改内容，点击 **仅允许本次**。

@@ -1,6 +1,9 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
 *.png binary
+*.pdf binary
+*.xlsx binary
+*.pptx binary
 *.webp binary
 *.jpg binary
 *.mp4 binary

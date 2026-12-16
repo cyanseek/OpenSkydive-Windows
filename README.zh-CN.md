@@ -10,7 +10,7 @@ OpenSkydive 是 OpenAI Skydive 在 Windows 10 和 11 上的开源替代方案。
 
 同一句“点击它”，两次点中了不同的按钮。这段无声演示使用脚本在内置的「图表练习」里输入文字。点击其他应用里的按钮前，程序会请你确认。
 
-[听 16 秒中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) · [看 Office 修改前后对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/#office) · [在线玩 RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)
+[听 16 秒中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) · [看 Office 修改前后对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) · [在线玩 RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)
 
 ## 快速开始
 
@@ -18,7 +18,7 @@ OpenSkydive 是 OpenAI Skydive 在 Windows 10 和 11 上的开源替代方案。
 2. 双击 **OpenSkydive.exe**，选择「图表练习」。输入“圈出深色模式”，再输入“点击它”。点「重置」即可重新开始。
 3. 点「语音演示」，听四句合成指令，看图表随之变化。需要对应语言的 Windows 桌面语音识别器和合成音色，麦克风保持关闭。
 
-[Windows 指南](manual/windows.zh-CN.md) · [试几条指令](#试几条指令) · [隐私](#哪些数据会离开电脑)
+[Windows 指南](manual/windows.zh-CN.md) · [一页指令速查表 (PDF)](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.zh-CN.pdf) · [试几条指令](#试几条指令) · [隐私](#哪些数据会离开电脑)
 
 ### 从源码构建
 
@@ -35,7 +35,9 @@ cd OpenSkydive-Windows
 
 ## 编辑 Excel 或 PowerPoint 图表
 
-在桌面版 Excel 或 PowerPoint 里，选中工作表或幻灯片内可编辑的原生图表边框。按 **Ctrl + Alt + Space**，说“把图表改成柱状图，图例放右边”。核对文档和图表后确认。接着说“再改到底部”，只移动图例。 [看两种应用的前后对照](https://cyanseek.github.io/OpenSkydive-Windows/zh/#office)
+下载带有可编辑图表的 [Excel 工作簿](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.xlsx) 或 [PowerPoint 幻灯片](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.pptx)，也可以直接[查看修改前后的对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/)。
+
+在桌面版 Excel 或 PowerPoint 里，选中工作表或幻灯片内可编辑的原生图表边框。按 **Ctrl + Alt + Space**，说“把图表改成柱状图，图例放右边”。核对文档和图表后确认。接着说“再改到底部”，只移动图例。
 
 ## 使用参考图
 
@@ -70,7 +72,7 @@ cd OpenSkydive-Windows
 | --- | --- | --- |
 | 语音控制电脑 | [四句话改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) | Windows 本地识别合成普通话。本次录制从语音结束到画面变化为 [1.08 至 1.49 秒](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv)。 |
 | 点屏幕上的按钮 | [圈出深色模式，再说“点击它”](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/) | 脚本输入驱动内置练习控件。点击外部控件需要确认。 |
-| 编辑 Office | [Excel 和 PowerPoint 原生导出对照](https://cyanseek.github.io/OpenSkydive-Windows/zh/#office) | 先选中嵌入图表，提出修改，核对文档再确认。 |
+| 编辑 Office | [Excel 和 PowerPoint 原生导出对照](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) | 先选中嵌入图表，提出修改，核对文档再确认。 |
 
 视觉模式接收你批准的窗口截图，每个任务最多八帧，不持续传输整个桌面。[纯文本指南](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.zh-CN.md) · [Agent 技能](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
 

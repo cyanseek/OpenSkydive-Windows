@@ -2,6 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const path = require('node:path');
 const docs = path.join(__dirname, '..', 'docs');
 const root = 'https://cyanseek.github.io/OpenSkydive-Windows/';
@@ -13,6 +14,10 @@ const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), m => m[1]);
 for (const url of urls) {
   assert(url.startsWith(root) && !seen.has(url), url);
   seen.add(url);
+  if (url.endsWith('.pdf')) {
+    assert.equal(fs.readFileSync(path.join(docs, url.slice(root.length))).subarray(0, 5).toString(), '%PDF-');
+    continue;
+  }
   const file = url.slice(root.length) + 'index.html';
   const page = read(file);
   assert(page.includes('<link rel="canonical" href="' + url + '">'), file);
@@ -62,6 +67,26 @@ for (const zh of [false, true]) {
   if (!zh) assert.doesNotMatch(source.replace(toggle, ''), /\p{Script=Han}/u, file);
   const lang = zh ? 'zh/' : '';
   const clip = zh ? 'guide.zh' : 'guide';
+  const suffix = zh ? '.zh-CN' : '';
+  const office = read(lang + 'office/index.html');
+  const routes = [source, read('../manual/windows' + suffix + '.md'), read(lang + 'llms.txt')];
+  assert(seen.has(root + lang + 'office/'));
+  assert(read(lang + 'index.html').includes('href="office/"'));
+  assert(source.includes(root + lang + 'office/'));
+  assert.equal((office.match(/<figure data-frame=/g) || []).length, 6);
+  assert.equal(JSON.parse(office.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]).mainEntityOfPage,
+    root + lang + 'office/');
+  for (const app of ['excel', 'powerpoint']) {
+    for (const state of ['before', 'right', 'bottom']) {
+      assert(office.includes('office/' + (zh ? 'zh' : 'en') + '/' + app + '-' + state + '.png'));
+    }
+  }
+  for (const part of ['practice' + suffix + '.xlsx', 'practice' + suffix + '.pptx', 'commands' + suffix + '.pdf']) {
+    const fileLink = 'samples/' + part;
+    if (part.endsWith('.pdf')) assert(seen.has(root + fileLink));
+    assert(office.includes(fileLink) && read(lang + 'index.html').includes(fileLink));
+    for (const route of routes) assert(route.includes(root + fileLink), fileLink);
+  }
   assert(source.includes(root + lang + 'watch/point/'));
   assert(source.includes(root + lang + 'watch/voice/'));
   for (const asset of [clip + '.gif', clip + '-cover.jpg']) {
@@ -71,4 +96,16 @@ for (const zh of [false, true]) {
   }
   assert(source.includes('/releases/latest/download/OpenSkydive-Windows.zip'));
 }
-console.log('Verified ' + seen.size + ' public pages, bilingual video metadata, clips and captions.');
+// The published chart comparisons correspond to these reviewed, macro-free files.
+// Recheck native exports and metadata when deliberately replacing a sample.
+const samples = {
+  'practice.xlsx': 'a119c4434ccc101e4051630cee6d95c986b3eaa67c426958d8f60e5e76f2e58e',
+  'practice.zh-CN.xlsx': 'ca3e1dc98d7c27baab698c299c2271241e1a097170f819ae1693b4b41f5c61bb',
+  'practice.pptx': '6f9d7c63f9b06c3fc2926a4302e450f6a46d06d9f0e2cadb38f48a1303c175b0',
+  'practice.zh-CN.pptx': 'b812712ff0c39c77bed5fa657e53d1f9a86940443923514a32f8929c8fd2bca8',
+};
+for (const [name, digest] of Object.entries(samples)) {
+  const bytes = fs.readFileSync(path.join(docs, 'samples', name));
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), digest, name);
+}
+console.log('Verified ' + seen.size + ' public URLs, bilingual video metadata, clips and captions.');
