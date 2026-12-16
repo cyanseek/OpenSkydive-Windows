@@ -1,14 +1,14 @@
 # OpenSkydive for Windows
 
-**[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [快速开始](#快速开始) · [中文演示](https://cyanseek.github.io/OpenSkydive-Windows/zh/) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [English](README.md)
+**[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [快速开始](#快速开始) · [直接看三种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [English](README.md)
 
-OpenSkydive 是一款支持中文语音控制的 Windows 屏幕助手，也是 OpenAI Skydive 在 Windows 10 和 11 上的独立开源替代方案。说句话或打字，就能圈出按钮、点击它，或修改 Excel 和 PowerPoint 图表。本地指令无需 API 密钥。
+OpenSkydive 是一款开源的 Windows 屏幕助手。想用中文语音控制电脑，把鼠标停在按钮上，说“点击这里”，核对标记后再确认。也可以打字、修改 Excel 和 PowerPoint 图表，或框选一张截图问 AI。它是 Windows 10 和 11 上独立开发的 OpenAI Skydive 替代方案。
 
 **“圈出深色模式。” → “点击它。” → “柱状图在哪里？” → “点击它。”**
 
 <a href="https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/clips/guide.zh-cover.jpg"><img src="docs/clips/guide.zh.gif" alt="第一次点击切换到深色模式，第二次点击将折线图改成柱状图。" width="620"></picture></a>
 
-同一句“点击它”，两次点中了不同的按钮。这段无声演示使用脚本在内置的「图表练习」里输入文字。点击其他应用里的按钮前，程序会请你确认。
+“点击它”沿用上一次标记，“点击这里”看鼠标指向。上面的无声演示用脚本在内置的「图表练习」中输入文字。点击其他应用里的按钮前，程序会请你确认。
 
 [听 16 秒中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) · [指着按钮说“点击这里”](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/cursor/) · [框选区域，用语音提问](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/) · [看 Office 修改前后对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) · [在线玩 RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)
 
@@ -32,6 +32,10 @@ cd OpenSkydive-Windows
 ```
 
 输入 **改成柱状图，图例移到右边**，示例图表会当场更新。
+
+## 可以用中文语音控制电脑，又不上传截图吗？
+
+可以。在设置里选择中文，安装对应的 Windows 桌面语音识别器。选定窗口，在悬浮条按 **Ctrl + D**，用鼠标指向按钮说“点击这里”。「本地」模式通过 Windows 读取按钮名称，无需 API 密钥，也不截图。需要 AI 看截图时，切到「视觉」模式。
 
 ## 指着按钮说“点击这里”
 

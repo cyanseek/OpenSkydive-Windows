@@ -54,6 +54,16 @@ for (const lang of ['', 'zh/']) {
     assert(home.includes('href="watch/' + name + '/"'));
     assert(seen.has(root + lang + 'watch/' + name + '/'));
   }
+  // Without JavaScript each choice still opens a real video page.
+  const choices = Array.from(home.matchAll(/<a href="watch\/(\w+)\/" data-demo="(\w+)"/g), m => [m[1], m[2]]);
+  assert.deepEqual(choices, [['voice','chart'], ['cursor','cursor'], ['region','region']]);
+  assert(home.includes('id="alternative"'));
+  assert.equal(home.includes('id="alt-sound"'), !!lang);
+  const schema = JSON.parse(home.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
+  assert.equal(schema.url, root + lang);
+  assert.equal(schema.image, root + 'clips/' + (lang ? 'cursor.zh-cover.jpg' : 'quick.en-cover.jpg'));
+  assert(home.includes('property="og:image" content="' + schema.image + '"'));
+  assert(home.includes('name="description" content="' + schema.description + '"'));
   assert(home.includes('href="timing/"'));
   assert(seen.has(root + lang + 'timing/'));
   const timing = read(lang + 'timing/index.html');
@@ -79,6 +89,8 @@ for (const zh of [false, true]) {
   const suffix = zh ? '.zh-CN' : '';
   const office = read(lang + 'office/index.html');
   const routes = [source, read('../manual/windows' + suffix + '.md'), read(lang + 'llms.txt')];
+  for (const route of [source, routes[2]]) assert(route.includes(root + lang + '?demo=cursor'));
+  assert(source.includes(zh ? '中文语音控制电脑' : 'voice control without sharing a screenshot'));
   const region = read(lang + 'watch/region/index.html');
   const tag = zh ? 'zh' : 'en';
   for (const route of routes) assert(route.includes(root + lang + 'watch/region/'));

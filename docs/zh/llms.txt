@@ -4,6 +4,8 @@
 
 ## 下载和使用
 
+- [怎么用中文语音控制电脑](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor)。解压免安装包，选「图表练习 → 语音演示」可先听合成语音。自己说话时需匹配的 Windows 桌面语音识别器。按 Ctrl + D，指向按钮说“点击这里”。本地模式通过 Windows 读取名称，无需截图。[要让模型看截图时，框选后确认发送](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=region)。
+
 - [中文首页](https://cyanseek.github.io/OpenSkydive-Windows/zh/) · [代码和中文说明](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/README.zh-CN.md) · [OpenAI 官方说明](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)。
 - [Windows 免安装版](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) · [版本和校验值](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest)。需要 .NET Framework 4.8。程序未签名。解压后打开 OpenSkydive.exe，保留旁边的 arm 文件夹。点「图表练习」即可试用。
 - [语音和文字指令](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md) · [一页速查表](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.zh-CN.pdf)。本地模式无需 API 密钥。使用中文语音需安装匹配的 Windows 桌面语音识别器。麦克风默认关闭，在指令栏按 Ctrl + D 开关。连按两次 Esc 可停止当前任务。

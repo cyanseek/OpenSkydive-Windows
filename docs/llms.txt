@@ -6,6 +6,8 @@
 
 ## Watch a task
 
+- [Can I use voice control without sending a screenshot?](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) Yes. In Local mode the desktop agent reads button names from Windows. English and Mandarin Chinese need a matching Windows speech recognizer. Practice → Voice demo uses synthesized speech with the mic off. [Select a screen region](https://cyanseek.github.io/OpenSkydive-Windows/?demo=region) only if you want a model to see the crop.
+
 - [Windows voice commands](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/). Four synthetic Mandarin commands recognized locally. A sample chart, 16 seconds.
 - [Circle and click](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/). Scripted text in the desktop practice UI, 9.5 seconds.
 - [Point and speak on Windows](https://cyanseek.github.io/OpenSkydive-Windows/watch/cursor/). In Local mode, hover the mouse cursor over a named button and say “Click here.” After the marker appears, move to the bar and approve. For a typed command, press Enter while pointing. No screenshot or model is used. Only enabled buttons with accessible names are eligible. This 8-second desktop test uses typed English and one actual click in a test window.

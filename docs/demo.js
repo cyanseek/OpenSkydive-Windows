@@ -140,4 +140,105 @@
     play(quick);
     speak.focus({preventScroll:true});
   });
+
+  // These are ordinary links without JavaScript. On the homepage visitors
+  // can switch tasks without opening another page or granting any permission.
+  const alternate = document.getElementById('alternative');
+  const choices = Array.from(document.querySelectorAll('#demo [data-demo]'));
+  if (!alternate || !choices.length) return;
+  const note = document.querySelector('#demo .alt-note');
+  const details = document.querySelector('#demo figcaption .textlink');
+  const share = document.querySelector('#demo [data-copy]');
+  const sound = document.getElementById('alt-sound');
+  const title = document.querySelector('.hero h1');
+  const lead = document.querySelector('.hero .lead');
+  const locale = document.querySelector('header nav a[lang]');
+  const other = locale.getAttribute('href');
+  const chart = {
+    heading: title.cloneNode(true), lead: lead.textContent,
+    link: details.getAttribute('href'), label: details.textContent, share: share.dataset.copy
+  };
+  const zh = document.documentElement.lang.startsWith('zh');
+  const demos = zh ? {
+    cursor: ['点击这里。', '两个按钮都叫“预览”。鼠标停在南区，说“点击这里”。标记出现后移到北区，再确认。结果只有南区收到点击。', '8 秒 · 合成普通话 · 真实点击', '看确认步骤'],
+    region: ['指出图例。', '框选一张图，核对后只发送选区和这句提问。看看指针落在哪里。需要配置视觉模型，点击还要单独确认。', '7.5 秒 · 合成普通话 · 模型答复回放', '看框选步骤']
+  } : {
+    cursor: ['Click here.', 'Two buttons say “Preview.” Press Enter with the mouse over South, then move to North. Only South gets the click after approval.', '8s · Typed input · One real click', 'See how it works'],
+    region: ['Show me the legend.', 'Select a chart and review the image before sharing it with a vision model. See where the pointer lands. A click needs a separate approval.', '7.5s · Typed input · Recorded reply', 'See the replay']
+  };
+  const base = new URL('.', document.querySelector('#point source').src);
+  const home = document.querySelector('link[rel="canonical"]').href;
+  function choose(link, user) {
+    const id = link.dataset.demo;
+    const isChart = id === 'chart';
+    for (const el of choices) {
+      if (el === link) el.setAttribute('aria-current','true');
+      else el.removeAttribute('aria-current');
+    }
+    for (const v of [voice, quick, alternate]) v.pause();
+    quick.hidden = !isChart;
+    alternate.hidden = isChart;
+    voice.hidden = true;
+    cue.hidden = !isChart;
+    note.hidden = isChart;
+    speak.hidden = !isChart;
+    short.hidden = true;
+    if (sound) sound.hidden = id !== 'cursor';
+    const suffix = isChart ? '' : '?demo=' + id;
+    locale.setAttribute('href', other + suffix);
+    if (isChart) {
+      title.replaceChildren(...chart.heading.cloneNode(true).childNodes);
+      lead.textContent = chart.lead;
+      details.textContent = chart.label;
+      details.setAttribute('href', chart.link);
+      share.dataset.copy = chart.share;
+      quick.currentTime = 0;
+      cue.removeAttribute('data-index');
+      sync(quick);
+    } else {
+      const [heading, text, caption, call] = demos[id];
+      title.textContent = heading;
+      lead.textContent = text;
+      note.textContent = caption;
+      details.textContent = call;
+      details.setAttribute('href', link.getAttribute('href'));
+      share.dataset.copy = new URL(link.getAttribute('href'), home).href;
+      const stem = new URL(id + (zh ? '.zh' : '.en'), base).href;
+      alternate.muted = true;
+      alternate.loop = true;
+      alternate.setAttribute('aria-label', text);
+      alternate.poster = stem + '-cover.jpg';
+      const track = document.createElement('track');
+      track.kind = sound && id === 'cursor' ? 'captions' : 'descriptions';
+      track.srclang = zh ? 'zh' : 'en';
+      track.label = zh ? '简体中文' : 'English';
+      track.src = stem + '.vtt';
+      alternate.replaceChildren(track);
+      alternate.src = stem + '.mp4';
+    }
+    if (user && location.protocol !== 'file:') history.replaceState(null, '', location.pathname + suffix);
+    if (user || !conserve) play(isChart ? quick : alternate);
+  }
+  if (sound) sound.addEventListener('click', () => {
+    alternate.loop = false;
+    alternate.muted = false;
+    alternate.currentTime = 0;
+    play(alternate);
+  });
+  motion.addEventListener('change', e => { if (e.matches) alternate.pause(); });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting && !alternate.hidden && alternate.muted) alternate.pause();
+      }
+    }).observe(alternate);
+  }
+  for (const link of choices) link.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    e.preventDefault();
+    choose(link, true);
+  });
+  const requested = new URLSearchParams(location.search).get('demo');
+  const initial = choices.find(link => link.dataset.demo === requested);
+  if (initial && requested !== 'chart') choose(initial, false);
 })();
