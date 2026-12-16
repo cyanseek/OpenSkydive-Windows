@@ -33,6 +33,12 @@ cd OpenSkydive-Windows
 
 Type **Make it a bar chart and move the legend right**. The sample chart changes in place.
 
+## Can it open a closed app or restore a minimized window?
+
+Press **Ctrl + O** in the bar. Pick a window by name or process ID. Or type **Open WeChat**, **Open QQ** or **Open Calculator**. OpenSkydive checks for a matching window before starting the app. Once selected, a minimized window comes back when you give the next command.
+
+**Read window text** uses Windows OCR after you approve a single window capture. Filter the results on this PC. Nothing goes to a model. [Supported apps, tray behavior and command line](manual/windows.md#open-or-restore-an-app)
+
 ## Can I use voice control without sharing a screenshot?
 
 Yes. Use **Local** mode with an English or Mandarin Chinese Windows desktop speech recognizer. Select a window, press **Ctrl + D** in the bar and point at a named button. The desktop agent uses Windows accessibility information for local commands. No screenshot or API key is needed. Switch to **Vision** when you want a model to see part of the screen.
@@ -67,11 +73,13 @@ Choose a window and switch to **Vision**. Attach a PNG or JPEG. Describe what sh
 
 ## Try a command
 
-Click inside the app you want to use. Press **Ctrl + Alt + Space** to select its window. Check the name in the bar. In the bar, type a request or press **Ctrl + D** to toggle Windows speech recognition.
+Choose **Apps** or press **Ctrl + Alt + Space** inside an open window. Check the name in the bar. In the bar, type a request or press **Ctrl + D** to toggle Windows speech recognition.
 
 | Say or type | What happens |
 | --- | --- |
 | `Open Notepad` | Opens the Windows text editor. |
+| `Open WeChat` | Restores a matching client or opens an installed copy. |
+| `Read window text` | Shows searchable text from the selected window after approval. |
 | `Type Hello, world` | Shows the text for approval before typing in the focused field. |
 | `Circle File` | Marks a visible control named File. Use the label shown in your app. |
 | `Click here` | Marks the button under the mouse cursor and asks for approval. Use Enter to submit a typed request without moving the pointer. |
@@ -105,6 +113,7 @@ Vision shares still images after approval. Choose a single crop or a full-window
 
 - **Local** uses Windows UI Automation and the installed desktop speech recognizer. The microphone starts off. English and Mandarin voice commands need a matching recognizer.
 - **Vision with Region** previews the window locally. On approval it sends one cropped image and the question to your chosen model. It leaves out other window pixels, speech audio, custom instructions, references and history. Select a new region for each question.
+- **Apps** lists titles and process IDs locally when you open it. **Read window text** uses a single approved image in memory. OpenSkydive does not save the recognized text or send it to a provider. Close the result to clear the view.
 - **Full-window Vision** can send up to eight screenshots of the selected window, your request, custom instructions and action history after approval. One optional reference can accompany the first screenshot. Review each proposed action. Keep sensitive content out of view. Provider fees and data policies apply to both Vision modes.
 - API keys stay in memory for the session. Saved preferences, including custom instructions, are kept on this PC.
 

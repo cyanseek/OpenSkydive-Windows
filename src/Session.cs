@@ -39,6 +39,7 @@ namespace DeskPilot
         }
         void CancelTask()
         {
+            CloseText();
             CancelChoice();
             CancelPreview();
             var current=active;
@@ -84,6 +85,26 @@ namespace DeskPilot
                 }
             }
         }
+        async Task AskWindow(Target selected,Native.Box box,string detail,CancellationToken token)
+        {
+            // A window can disappear and return before someone presses Allow.
+            // Invalidate the pending request as soon as that change is observed.
+            var watch=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(90) };
+            watch.Tick+=(s,e)=>{
+                if (token.IsCancellationRequested || review==null) return;
+                try {
+                    if (target!=selected || !selected.Identity.Usable || !selected.Identity.Same(true) ||
+                        !box.Equals(selected.Bounds())) Approve(false);
+                } catch (InvalidOperationException) { Approve(false); }
+            };
+            try {
+                selected.CheckTitle();
+                if (target!=selected || !box.Equals(selected.Bounds())) throw new OperationCanceledException();
+                watch.Start();
+                await Ask(detail,token);
+            } finally { watch.Stop(); }
+        }
+
         internal async void Start(string goal) { await Run(goal); }
         internal async Task Run(string goal)
         {
@@ -103,6 +124,10 @@ namespace DeskPilot
             active=task;
             try {
                 Status=T("Working…","正在执行…");
+                if (LocalText.Requested(goal)) {
+                    await ReadText(goal,token);
+                    return;
+                }
 #if VISION
                 if (attached!=null && attached.Area!=null) {
                     if (Commands.IsStop(goal)) { Stop(true); return; }
@@ -111,6 +136,12 @@ namespace DeskPilot
                 }
 #endif
                 if (!model && CursorButton.Requested(goal)) {
+                    if (target!=null && target.Identity.Sleeping) {
+                        await RestoreSelected(target,token);
+                        Status=T("Restored the window. Point at a button and say “Click here” again.",
+                                 "窗口已恢复。请指向按钮，再说一次“点击这里”。");
+                        return;
+                    }
                     await ClickHere(token);
                     return;
                 }
@@ -142,6 +173,10 @@ namespace DeskPilot
                     Status=T("Choose a window above, press ","点上方选择窗口，或在目标应用里按 ")+Shortcut+T(" in an app, or try Practice.","。也可以试试图表练习。");
                     return;
                 }
+                // A new request may restore the same window. Approvals, previews,
+                // captured regions and model steps never perform a restore.
+                if (model || actions.Count!=0 || (IsOffice && ChartRequest.Parse(goal)!=null))
+                    await RestoreSelected(target,token);
                 target.CheckTitle();
                 if (model) {
 #if VISION
@@ -224,32 +259,6 @@ namespace DeskPilot
             }
         }
 
-        async Task Launch(string file,CancellationToken token)
-        {
-            string[] permitted={"notepad.exe","calc.exe","mspaint.exe"};
-            if (!permitted.Contains(file)) throw new InvalidOperationException(Ui.T("Unknown app.","暂不支持打开该应用。"));
-            string path=Path.Combine(Environment.SystemDirectory,file);
-            using (var proc=Process.Start(new ProcessStartInfo(path) { UseShellExecute=false })) {
-                string name=Path.GetFileNameWithoutExtension(file);
-                for (int i=0;i<28;i++) {
-                    await Task.Delay(100,token);
-                    var w=Native.GetForegroundWindow();
-                    int pid;
-                    if (w==Ui.Handle(Bar) || Native.GetWindowThreadProcessId(w,out pid)==0) continue;
-                    try {
-                        using (var opened=Process.GetProcessById(pid)) {
-                            string actual=opened.ProcessName.ToLowerInvariant();
-                            if (actual!=name && !(name=="calc" && actual=="calculatorapp")) continue;
-                            Select(w);
-                            Bar.Activate(); Prompt.Focus();
-                            return;
-                        }
-                    } catch (ArgumentException) { }
-                }
-            }
-            target=null;
-            ShowTarget(); Ready();
-        }
         void OpenArm()
         {
             Stop(false);
@@ -299,7 +308,7 @@ namespace DeskPilot
                     T("Check the destination and any side effects before allowing.","请确认目标位置和执行后果。");
                 if (pinned) caution=T("Check the marked button. Moving the mouse to approve does not change the target.",
                     "请核对标记的按钮。移开鼠标去确认不会更换目标。");
-                await Ask(detail+"\n"+caution,token);
+                await AskWindow(selected,box,detail+"\n"+caution,token);
             } finally {
                 if (pendingLocal==step) pendingLocal=null;
                 if (!token.IsCancellationRequested) ink.Clear();
@@ -331,6 +340,7 @@ namespace DeskPilot
                 token.ThrowIfCancellationRequested();
                 selected.EnsureActive(box);
                 if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
+                selected.CheckTitle();
                 if (step.kind=="key") Native.Press(step.text);
                 else if (step.kind=="type") Native.TypeText(step.text);
             }

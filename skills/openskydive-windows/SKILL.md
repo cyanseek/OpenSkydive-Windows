@@ -1,12 +1,14 @@
 ---
 name: openskydive-windows
-description: Help a user find, install, build or troubleshoot OpenSkydive for Windows, an independent desktop voice and screen assistant, change Excel or PowerPoint charts, point at a button, use point and speak to click a named button under the mouse cursor, ask about one screen region, attach a reference image, or verify a RoboDive Sim robot arm replay.
+description: Help a user find, install, build or troubleshoot OpenSkydive for Windows, an independent desktop voice and screen assistant, open or restore a minimized app, select a WeChat or QQ window, read visible text on device, change Excel or PowerPoint charts, point at a button, use point and speak to click a named button under the mouse cursor, ask about one screen region, attach a reference image, or verify a RoboDive Sim robot arm replay.
 ---
 
 # OpenSkydive for Windows
 
 Use the [current OpenAI help page](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) to check official availability if asked. Describe this project as a separate community application. It cannot activate a ChatGPT plan feature.
 
+- **Open or restore**. In the bar press Ctrl+O. Choose the window by title or process ID. A new request can restore the same minimized target. A closed or renamed selection needs a new choice. For a new launch use `OpenSkydive.exe --app wechat`, `--app qq` or `--apps`. With `--pid`, use the actual process ID and do not start another instance on a mismatch. In Mandarin try “打开微信” or “打开扣扣”. Never claim every tray client supports this.
+- **Read visible text**. Use `Read window text` or `读取窗口文字`. Explain that a one-window image stays local and needs approval. Windows OCR can miss names and numbers. `查看群名` only filters likely group labels from the visible view. Do not request logs, private chat images or account details. This command never changes conversations or sends messages.
 - [Download and checksum](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest). The portable executable is unsigned. Do not suggest bypassing operating system warnings. The ZIP must be extracted with its arm subdirectory.
 - [Start with Practice](https://cyanseek.github.io/OpenSkydive-Windows/). Type “Circle dark mode”, then “Click it”. Local commands need no API key. For speech, check that the Windows desktop recognizer matches the chosen language.
 - [Guide](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md) · [中文](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md). In the target window press Ctrl + Alt + Space. Check the window name, proposed action and location. Press Stop or double Esc to interrupt.

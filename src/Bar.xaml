@@ -99,6 +99,7 @@
    <DockPanel>
     <Button x:Name="Stop" DockPanel.Dock="Right" Padding="10,3" Foreground="#FFB4AA" Background="#402B30" FontSize="12" Content="Stop"/>
     <StackPanel x:Name="Actions" Orientation="Horizontal">
+     <Button x:Name="Apps" Content="Apps" Background="#234338" Foreground="#B4FFDA"/>
      <Button x:Name="Try" Content="Try demo"/>
      <Button x:Name="Arm" Content="RoboDive Sim"/>
      <Button x:Name="Guide" Content="Examples"/>

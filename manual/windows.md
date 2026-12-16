@@ -13,6 +13,28 @@ Press **Stop** to cancel a desktop task, mute the microphone and clear marks. **
 
 Settings let you pick a different shortcut, choose English or Chinese, change the pace of actions, and write instructions for Vision. The settings file is `%LOCALAPPDATA%\OpenSkydive\preferences.json`. Avoid including secrets in instructions.
 
+## Open or restore an app
+
+Press **Ctrl + O** or click **Apps**. Search by title, app name or PID. Select the exact window if several accounts or documents are open. **Other app** lets you choose a trusted local desktop executable. Check its full path before allowing the launch. Text, speech and model replies cannot supply a program path.
+
+- **Already selected**. Minimize the window and give a fresh command. The bar restores that window before locating the control. Moving to another window, changing the title or minimizing during a pending click can stop the request. A pointer reference needs a new point after restoration.
+- **In the tray**. Try `Open WeChat` or `Open QQ`. For a single supported hidden WeChat client, OpenSkydive asks its verified installation to show the same window. Some clients keep only a background service or a sign-in panel. Unlock the app yourself. The tool cannot bypass a login, look inside a closed conversation or switch accounts.
+- **Closed**. Supported names include WeChat, QQ, Notepad, Calculator, Paint, Excel, PowerPoint, Word, Edge and Chrome. The app must already be installed. The launcher checks Windows system paths or an installed application and its signature. If a program opens through a launcher and hands off to a different process, select its window in **Apps**.
+
+From the extracted directory in PowerShell, use one command. The last example uses a placeholder process ID. With `--pid`, a mismatch never starts a new instance.
+
+```powershell
+.\OpenSkydive.exe --apps
+.\OpenSkydive.exe --app wechat
+.\OpenSkydive.exe --app qq --pid 1234
+```
+
+### Read visible text on this PC
+
+Type **Read window text** in the bar. Confirm the app and window title. Windows OCR reads one image of that window in memory, even in the offline build. It can include private messages. Filter lines locally or try **Read group names** to find possible labels. The filter relies on words and trailing counts. It can include message snippets and miss names. It does not open chats, scroll or export contacts.
+
+Install a Windows OCR language if necessary. Some protected, hardware-rendered or custom windows return an empty image. Check numbers and names against the original. Close the result or press **Stop** to clear it.
+
 ## Local commands
 
 Use the exact wording visible in the target app for a control name. A language setting changes the bar and speech recognizer. It does not translate another app’s controls.

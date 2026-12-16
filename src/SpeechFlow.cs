@@ -88,7 +88,11 @@ namespace DeskPilot
             UpdateVoice();
             // A transcript may arrive after a user edited a draft. Never overwrite
             // those edits, and never dispatch unconfirmed dictated text.
-            string separator=draft && !Ui.Zh && !Char.IsWhiteSpace(Prompt.Text[Prompt.Text.Length-1]) ? " " : "";
+            // Preserve English word boundaries even when the bar is in Chinese.
+            char tail=draft ? Prompt.Text[Prompt.Text.Length-1] : ' ';
+            bool words=tail<128 && phrase[0]<128 && Char.IsLetterOrDigit(tail) && Char.IsLetterOrDigit(phrase[0]);
+            string separator=draft && (!Ui.Zh || words) && !Char.IsWhiteSpace(tail) &&
+                !Char.IsWhiteSpace(phrase[0]) ? " " : "";
             string suffix=separator+phrase;
             if (Prompt.Text.Length+suffix.Length>Prompt.MaxLength) {
                 Status=T("The transcript is too long. Your draft was kept.","识别结果过长，已保留原有草稿。");

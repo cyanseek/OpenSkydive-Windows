@@ -133,6 +133,7 @@ namespace DeskPilot
             }
             if (!GetCursorPos(out cursor) || cursor!=start || Held || IsCovered(target.Handle,start))
                 throw new OperationCanceledException();
+            target.CheckTitle();
             if (step.kind=="scroll") Send(MouseInput(0x800, step.text=="up" ? 360 : -360));
             else if (step.kind=="rightclick") Send(MouseInput(8),MouseInput(16));
             else if (step.kind=="doubleclick") Send(MouseInput(2),MouseInput(4),MouseInput(2),MouseInput(4));
@@ -160,6 +161,7 @@ namespace DeskPilot
         internal readonly IntPtr Handle;
         internal readonly string App, Title;
         readonly int pid;
+        internal readonly WindowIdentity Identity;
         internal bool Arm { get { return Title.StartsWith("Arm Desk", StringComparison.OrdinalIgnoreCase) &&
             new [] {"chrome","msedge","firefox","brave","opera","vivaldi","thorium"}.Contains(App.ToLowerInvariant()); } }
         internal Target(IntPtr handle)
@@ -167,10 +169,10 @@ namespace DeskPilot
             Handle = handle;
             Native.GetWindowThreadProcessId(handle, out pid);
             if (pid<=0) throw new InvalidOperationException(Ui.T("Choose an app first.","请先选择目标窗口。"));
-            using (var process=Process.GetProcessById(pid)) App=process.ProcessName;
-            Title=Native.Title(handle);
-            if (new [] { "cmd", "powershell", "pwsh", "windowsterminal", "conhost", "mintty", "consent",
-                "credentialuibroker","logonui","keepass","keepassxc","1password","bitwarden","wsl","bash" }.Contains(App.ToLowerInvariant()))
+            Identity=new WindowIdentity(handle);
+            App=Identity.App;
+            Title=Identity.Title;
+            if (WindowIdentity.Excluded(App))
                 throw new InvalidOperationException(Ui.T("Choose a regular app outside terminals and password tools.","请选择普通应用，不支持操作终端或密码工具。"));
             Bounds();
         }
@@ -178,19 +180,21 @@ namespace DeskPilot
         {
             Native.Box b;
             int id;
-            if (!Native.IsWindowVisible(Handle) || Native.IsIconic(Handle) ||
+            // Keep this check passive. An old approval must never wake a window.
+            if (!Identity.OnScreen ||
                 Native.GetWindowThreadProcessId(Handle,out id)==0 || id!=pid ||
                 !Native.GetWindowRect(Handle,out b) || b.Width<32 || b.Height<32 || b.Width>16384 || b.Height>16384)
-                throw new InvalidOperationException(Ui.T("Re-select a visible app with the shortcut.","请重新选择一个可见的应用窗口。"));
+                throw new InvalidOperationException(Ui.T("The window changed. Choose it again in Apps or retry.","窗口状态已变，请从“应用”重新选择或重试。"));
             return b;
         }
         internal void EnsureActive(Native.Box b)
         {
-            if (Native.GetForegroundWindow()!=Handle || !b.Equals(Bounds())) throw new OperationCanceledException();
+            if (Native.GetForegroundWindow()!=Handle || !WindowIdentity.IsWindowEnabled(Handle) ||
+                !b.Equals(Bounds())) throw new OperationCanceledException();
         }
         internal void CheckTitle()
         {
-            if (Native.Title(Handle)!=Title) throw new InvalidOperationException(Ui.T("Window changed. Select it again.","目标窗口已变化，请重新选择。"));
+            if (!Identity.Same(true)) throw new InvalidOperationException(Ui.T("Window changed. Select it again.","目标窗口已变化，请重新选择。"));
         }
 
         internal byte[] Capture(Native.Box box, bool originalSize=false)

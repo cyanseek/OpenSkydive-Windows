@@ -41,7 +41,8 @@ namespace DeskPilot
         internal static readonly string[] SpeechEn = {
             "stop", "clear", "open demo", "show me the legend", "circle dark mode", "turn on dark mode",
             "make it a bar chart", "switch to line chart", "move the legend to the right", "put the legend below",
-            "click it", "open notepad", "open calculator", "scroll down", "scroll up", "open arm", "sort the blocks",
+            "click it", "read window text", "open WeChat", "open QQ", "restore WeChat", "restore QQ", "restore calculator", "restore notepad",
+            "open Excel", "open PowerPoint", "open Word", "open Edge", "open Chrome", "open notepad", "open calculator", "scroll down", "scroll up", "open arm", "sort the blocks",
             "show me where dark mode is", "point to the bar chart", "switch to dark mode", "turn off dark mode",
             "where do I turn on dark mode", "how do I change the chart type", "can you turn it on for me",
             "actually put it on the right", "actually put it below", "cancel", "never mind", "hold on", "stop listening",
@@ -50,7 +51,8 @@ namespace DeskPilot
         };
         internal static readonly string[] SpeechZh = {
             "停止", "清除", "打开演示", "指出图例", "圈出深色模式", "打开深色模式", "切换成柱状图",
-            "切换成折线图", "图例移到右边", "图例放下面", "点击它", "打开记事本", "打开计算器", "向下滚动", "向上滚动", "打开机械臂", "全部分拣",
+            "切换成折线图", "图例移到右边", "图例放下面", "点击它", "读取窗口文字", "打开微信", "打开QQ", "恢复微信", "恢复QQ", "打开 Q Q", "恢复 Q Q", "打开扣扣", "恢复扣扣",
+            "打开腾讯QQ", "打开 Excel", "打开 PowerPoint", "打开 Word", "打开谷歌浏览器", "恢复计算器", "恢复记事本", "打开记事本", "打开计算器", "向下滚动", "向上滚动", "打开机械臂", "全部分拣",
             "深色模式在哪里", "改成柱状图", "改成折线图", "圈出柱状图", "关闭深色模式", "不，右边", "改到下面", "停一下", "停下", "取消", "关闭麦克风",
             "在哪里打开深色模式", "怎么改图表类型", "帮我打开它",
             "把图表改成柱状图", "图例放右边", "图例放到底部", "再改到底部", "改到底部",
@@ -176,9 +178,7 @@ namespace DeskPilot
             else if (Regex.IsMatch(q, "^(clear|clear (the )?(drawing|pointer|note|marks|annotations)|清除|清除标注|清空标注)$")) steps.Add(new Step("clear"));
             else if (Regex.IsMatch(q, "^(demo|open demo|try demo|open practice|打开演示|演示|打开练习|练习)$")) steps.Add(new Step("demo"));
             else if (Regex.IsMatch(q, "^(open (the )?(robot|arm|arm desk)|打开机械臂|打开仿真)$")) steps.Add(new Step("openarm"));
-            else if (Regex.IsMatch(q, "^(open notepad|打开记事本)$")) steps.Add(new Step("launch", "notepad.exe"));
-            else if (Regex.IsMatch(q, "^(open calculator|打开计算器)$")) steps.Add(new Step("launch", "calc.exe"));
-            else if (Regex.IsMatch(q, "^(open paint|打开画图)$")) steps.Add(new Step("launch", "mspaint.exe"));
+            else if ((arg=AppCatalog.Request(q))!=null) steps.Add(new Step("launch",arg));
             else if ((arg = Tail(s, @"(?:(?:can you |could you |would you |please )?(?:type|write|insert) |(?:请帮我|请|帮我)?(?:输入|写入))")) != null) steps.Add(new Step("type", arg));
             else if ((arg = Tail(s, @"(?:note|annotate) |标注|备注")) != null) steps.Add(new Step("note", arg) { x = 500, y = 320 });
             else if ((arg = Tail(s, @"(?:arm|robot)(?:,\s*| )|机械臂[，, ]*")) != null) steps.Add(new Step("arm", arg));

@@ -105,7 +105,7 @@ namespace DeskPilot
                     host.PreviewSpeech("Type text");
                     Assert(!HasPreview(),"Discard the mark when the spoken target changes");
                     await host.Run("Circle Toggle chart");
-                    Assert(host.Status.StartsWith("Found"),"Find an external window control ["+host.Status+"]");
+                    Assert(host.Status.StartsWith(Ui.T("Found","找到了")),"Find an external window control ["+host.Status+"]");
                     var denied=host.Run("Type Nobody");
                     await Pending(host,denied); host.Approve(false); await denied;
                     Assert(Native.Title(w)=="OpenSkydive test fixture","Decline prevents input");
@@ -130,7 +130,7 @@ namespace DeskPilot
                     host.Bar.Activate(); await Task.Delay(140);
                     var password=host.Run("Type blocked");
                     await Pending(host,password); host.Approve(true); await password;
-                    Assert(host.Status.Contains("password"),"Reject a password field ["+host.Status+"]");
+                    Assert(host.Status.Contains(Ui.T("password","密码框")),"Reject a password field ["+host.Status+"]");
                 } finally {
                     if (!fixture.HasExited) {
                         fixture.CloseMainWindow();

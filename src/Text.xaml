@@ -1,0 +1,22 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="OpenSkydive"
+        Width="496" Height="530" MinWidth="320" MinHeight="310" WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False" Background="#171B23" Foreground="#EAF2F8" FontSize="14" FontFamily="Segoe UI, Microsoft YaHei UI">
+ <DockPanel Margin="20,16">
+  <DockPanel DockPanel.Dock="Top">
+   <TextBlock x:Name="Count" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9CF4D3"/>
+   <TextBlock x:Name="Heading" FontSize="21" FontWeight="SemiBold"/>
+  </DockPanel>
+  <TextBlock DockPanel.Dock="Top" x:Name="Info" Foreground="#BAC7D7" FontSize="13" Margin="0,6,0,12" TextWrapping="Wrap"/>
+  <CheckBox x:Name="Candidates" DockPanel.Dock="Top" Foreground="#99F1CA" Margin="0,0,0,10"/>
+  <Border DockPanel.Dock="Top" CornerRadius="7" Background="#262D39" Padding="10,7">
+   <Grid>
+    <TextBlock x:Name="Hint" Foreground="#9DAABB" VerticalAlignment="Center"/>
+    <TextBox x:Name="Search" MaxLength="120" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" IsUndoEnabled="False"/>
+   </Grid>
+  </Border>
+  <Button DockPanel.Dock="Bottom" x:Name="Dismiss" Padding="22,6" HorizontalAlignment="Right" Background="#99F1CA" Foreground="#102921" BorderThickness="0"/>
+  <TextBox x:Name="Result" TextWrapping="Wrap" Foreground="#F0F6FC" Background="Transparent" FontSize="16" IsReadOnly="True" IsUndoEnabled="False" BorderThickness="0"
+           VerticalScrollBarVisibility="Auto" Margin="0,12" TextBlock.LineHeight="26"/>
+ </DockPanel>
+</Window>

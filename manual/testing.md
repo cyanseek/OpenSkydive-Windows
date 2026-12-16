@@ -19,6 +19,9 @@ These optional tests create visible windows. Use an unlocked Windows session. Ke
 
 | Command | What it exercises |
 | --- | --- |
+| `.\dist\Checks.exe --windows` | Minimizes and hides an owned WPF window with a same-title sibling. Checks exact targeting, rejecting stale approvals, title changes and closure. |
+| `.\dist\Checks.exe --apps` | Creates a separate test app and restores it by PID through the local window list. Cancels the OCR prompt. Existing window titles are visible in the picker. |
+| `.\dist\Checks.exe --apps --ocr --zh` | Also reads an owned test form with an installed Windows OCR language, filters text and clears the view. Omit `--zh` for English. |
 | `.\dist\Checks.exe --desktop` | Opens the chart, changes it, marks a control, follows up, stops a task and replaces another task. |
 | `.\dist\Checks.exe --render .\dist\frames` | Runs the same flow and renders the app's own WPF visuals into PNG files. This does not capture the rest of the desktop. |
 | `.\dist\Checks.exe --cursor` | Points to one of two identically named buttons. It tests keyboard input, consent, controls that disappear or move, a late approval and a single real click. It also clicks a button in a separate WinForms process and checks Practice. Use `--cursor --zh` for Mandarin. A missing voice or recognizer is reported and the test uses Enter. Both the normal and offline builds support this check. |

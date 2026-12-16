@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace DeskPilot
+{
+    internal sealed partial class Session
+    {
+        async Task RestoreSelected(Target selected,CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (target!=selected || selected==null) throw new OperationCanceledException();
+            selected.CheckTitle();
+            if (!selected.Identity.Sleeping) return;
+            ForgetGuide();
+            Status=T("Restoring ","正在恢复 ")+selected.App;
+            await selected.Identity.Wake(token);
+            token.ThrowIfCancellationRequested();
+            if (target!=selected) throw new OperationCanceledException();
+            selected.CheckTitle();
+            selected.Bounds();
+            // Keep approvals and drafts on the bar. Never follow an unrelated foreground window.
+            var front=Native.GetForegroundWindow();
+            if (front==selected.Handle) await FocusBar(selected.Handle,token);
+        }
+        async Task FocusBar(IntPtr w,CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            var bar=Ui.Handle(Bar);
+            if (WindowIdentity.Cloaked(bar)) {
+                if (!DesktopFollow.Align(bar,w)) throw new OperationCanceledException();
+                for (int i=0;i<16 && WindowIdentity.Cloaked(bar);i++) await Task.Delay(50,token);
+                if (WindowIdentity.Cloaked(bar)) throw new OperationCanceledException();
+            }
+            if (Native.GetForegroundWindow()==w || Native.GetForegroundWindow()==bar) {
+                Bar.Activate(); Prompt.Focus();
+            }
+        }
+
+        async void OpenMenu() { await ShowApps(); }
+
+        internal Task StartApp(string[] args)
+        {
+            int index=Array.IndexOf(args,"--app"), at=Array.IndexOf(args,"--pid"), pid=0;
+            string key=index>=0 && index+1<args.Length ? AppCatalog.Key(args[index+1]) : null;
+            if (key==null || args.Count(x=>x=="--app")!=1 || args.Count(x=>x=="--pid")>1 ||
+                (at>=0 && (at+1>=args.Length || !Int32.TryParse(args[at+1],out pid) || pid<=0))) {
+                Status=T("Choose an app in Apps. Use a positive process ID with --pid.",
+                         "请在“应用”中选择。--pid 只接受正整数进程号。");
+                return Task.FromResult(false);
+            }
+            return ShowApps(key,pid);
+        }
+
+        internal async Task ShowApps(string key=null,int pid=0)
+        {
+            Stop(false);
+            Options.Visibility=Visibility.Collapsed;
+            var op=new CancellationTokenSource();
+            var token=op.Token;
+            active=op;
+            try {
+                await Launch(key,token,pid);
+            } catch (OperationCanceledException) {
+                if (active==op) Ready();
+            } catch (Exception ex) {
+                if (active==op) Status=ex.GetBaseException().Message;
+            } finally {
+                if (active==op) active=null;
+                op.Dispose();
+            }
+        }
+        async Task BindWindow(WindowIdentity w,CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Status=T("Switching to ","正在打开 ")+w.App;
+            await w.Wake(token);
+            token.ThrowIfCancellationRequested();
+            w.Verify();
+            if (!w.Usable || WindowIdentity.Excluded(w.App)) throw new OperationCanceledException();
+            Native.SetForegroundWindow(w.Handle);
+            await Task.Delay(140,token);
+            w.Verify();
+            if (!w.Usable) throw new OperationCanceledException();
+            Select(w.Handle);
+            if (target==null) return;
+            if ((!w.Detached && target.Identity.Pid!=w.Pid) || !w.Same(true) || !w.Usable) {
+                target=null;
+                ShowTarget();
+                throw new OperationCanceledException();
+            }
+            await FocusBar(w.Handle,token);
+        }
+
+        async Task Launch(string key,CancellationToken token,int pid=0)
+        {
+            if (key!=null && !AppCatalog.Names.Contains(key)) throw new InvalidOperationException(T("Unknown app.","不支持的应用名称。"));
+            var preferred=target;
+            ForgetGuide(); CancelPreview();
+            legendContext=null; lastMark=null; interruptedLocal=null;
+            target=null;
+            ShowTarget();
+            Status=T("Looking for the window…","正在查找窗口…");
+            if (key==null) {
+                var options=await Task.Run(()=>AppCatalog.Windows(),token);
+                var choice=await PickWindow(options,true,token);
+                if (choice.Frame!=null) { await BindWindow(choice.Frame,token); return; }
+                if (choice.Browse) { await BrowseInstalled(token); return; }
+                key=choice.Key;
+            }
+            var frames=await Task.Run(()=>AppCatalog.Find(key,pid),token);
+            token.ThrowIfCancellationRequested();
+            if (frames.Count>0) {
+                WindowIdentity w=preferred==null ? null : frames.FirstOrDefault(x=>
+                    x.Handle==preferred.Handle && preferred.Identity.Same(true));
+                if (w==null) w=frames.Count==1 ? frames[0] : (await PickWindow(frames,false,token)).Frame;
+                await BindWindow(w,token);
+                return;
+            }
+            if (pid!=0) throw new InvalidOperationException(T(
+                "No matching window in this process. No new instance was started.",
+                "该进程没有匹配的窗口，未启动新实例。"));
+            string path=await Task.Run(()=>AppCatalog.Installed(key),token);
+            token.ThrowIfCancellationRequested();
+            if (path==null) throw new InvalidOperationException(T(
+                "No verified installation found. Open the app once and select its window.",
+                "未找到能核验的安装。可先启动应用，再点选其窗口。"));
+            // Recheck after reading the installation. Avoid a duplicate during startup.
+            var late=await Task.Run(()=>AppCatalog.Find(key,0),token);
+            token.ThrowIfCancellationRequested();
+            if (late.Count>0) {
+                await BindWindow(late.Count==1 ? late[0] : (await PickWindow(late,false,token)).Frame,token);
+                return;
+            }
+            Status=T("Starting ","正在启动 ")+AppCatalog.Name(key);
+            using (var child=Process.Start(new ProcessStartInfo(path) { UseShellExecute=false,
+                        WorkingDirectory=System.IO.Path.GetDirectoryName(path) })) {
+                var started=Stopwatch.StartNew();
+                while (started.ElapsedMilliseconds<12000) {
+                    await Task.Delay(175,token);
+                    var windows=await Task.Run(()=>AppCatalog.Find(key,0),token);
+                    token.ThrowIfCancellationRequested();
+                    if (windows.Count==0) continue;
+                    var shown=windows.Where(x=>Native.IsWindowVisible(x.Handle)).ToList();
+                    if (shown.Count==0) continue;
+                    await Task.Delay(260,token);
+                    if (shown.Any(w=>!w.Same(true) || !w.Usable)) continue;
+                    var selected=shown.Count==1 ? shown[0] : (await PickWindow(shown,false,token)).Frame;
+                    await BindWindow(selected,token);
+                    return;
+                }
+            }
+            Status=T("Started the app. Its window is not ready. Select it in Apps.",
+                     "应用已启动，窗口尚未就绪。稍后可以从“应用”选择。");
+        }
+
+        sealed class AppRow
+        {
+            internal WindowIdentity Frame;
+            internal string Key;
+            internal bool Browse;
+            public string Label { get;set; }
+            public string Detail { get;set; }
+            public string State { get;set; }
+            public override string ToString() { return Label+" "+Detail+" "+State; }
+        }
+        async Task<AppRow> PickWindow(List<WindowIdentity> frames,bool includeApps,CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            var panel=Ui.Load("Apps.xaml");
+            panel.Owner=Bar;
+            panel.Title=T("Apps · OpenSkydive","应用 · OpenSkydive");
+            var accept=(Button)panel.FindName("Use");
+            var cancel=(Button)panel.FindName("Cancel");
+            var browse=(Button)panel.FindName("Browse");
+            browse.Visibility=includeApps ? Visibility.Visible : Visibility.Collapsed;
+            browse.Content=T("Other app…","其他应用…");
+            var choices=(ListBox)panel.FindName("Choices");
+            var filter=(TextBox)panel.FindName("Filter");
+            var hint=(TextBlock)panel.FindName("Hint");
+            var count=(TextBlock)panel.FindName("Count");
+            ((TextBlock)panel.FindName("Heading")).Text=includeApps ? T("Open an app or window","打开应用或窗口") :
+                T("Which window?","选择一个窗口");
+            ((TextBlock)panel.FindName("Caption")).Text=includeApps ?
+                T("Select a window to restore it. App names also work before launch. This list stays on this PC.",
+                  "选窗口可以恢复它，选应用也可以直接启动。列表只在本机显示。") :
+                T("Several windows match. Select by title and process ID.","找到多个窗口，请按窗口标题和进程号选择。");
+            hint.Text=T("Search by name, window title or PID","搜索应用、窗口标题或进程号");
+            System.Windows.Automation.AutomationProperties.SetName(filter,hint.Text);
+            accept.Content=T("Open","打开");
+            cancel.Content=T("Cancel","取消");
+            var rows=new List<AppRow>();
+            foreach (var f in frames.OrderByDescending(x=>x.Sleeping)) {
+                Native.Box box;
+                Native.GetWindowRect(f.Handle,out box);
+                bool minimized=Native.IsIconic(f.Handle);
+                string size=minimized ? "" : "  ·  "+box.Width+" × "+box.Height;
+                rows.Add(new AppRow { Frame=f, Label=f.Title, Detail=f.App+(f.Detached ? T("  ·  Sleeping","  ·  已挂起") : "  ·  PID "+f.Pid)+size,
+                    State=minimized ? T("Minimized","最小化") :
+                        !Native.IsWindowVisible(f.Handle) ? T("Hidden","已隐藏") :
+                        WindowIdentity.Cloaked(f.Handle) ? T("Other desktop","其他桌面") : T("Window","窗口") });
+            }
+            if (includeApps) {
+                int offset=0;
+                foreach (string key in AppCatalog.Names) {
+                    if (frames.Any(x=>AppCatalog.Matches(key,x.App) && (!AppCatalog.IsChat(x.App) ||
+                        AppCatalog.ChatMain(x,Native.GetWindowLong(x.Handle,-16))))) continue;
+                    rows.Insert(offset++,new AppRow { Key=key,Label=AppCatalog.Name(key),
+                        Detail=(key==AppCatalog.WeChat ? "WeChat  ·  Weixin" : key),
+                        State=T("Open app","打开应用") });
+                }
+            }
+            Action refresh=()=>{
+                string query=filter.Text.Trim();
+                var items=rows.Where(x=>x.ToString().IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+                choices.ItemsSource=items;
+                hint.Visibility=filter.Text.Length==0 ? Visibility.Visible : Visibility.Collapsed;
+                count.Text=items.Count+T(" matches"," 项");
+                if (items.Count==1) choices.SelectedIndex=0;
+                accept.IsEnabled=choices.SelectedItem!=null;
+            };
+            choices.SelectionChanged+=(s,e)=>accept.IsEnabled=choices.SelectedItem!=null;
+            filter.TextChanged+=(s,e)=>refresh();
+            refresh();
+            AppRow pick=null;
+            Action choose=()=>{
+                if (choices.SelectedItem==null) return;
+                pick=(AppRow)choices.SelectedItem;
+                panel.Close();
+            };
+            choices.MouseDoubleClick+=(s,e)=>{
+                if (e.OriginalSource is DependencyObject &&
+                    ItemsControl.ContainerFromElement(choices,(DependencyObject)e.OriginalSource) is ListBoxItem) choose();
+            };
+            accept.Click+=(s,e)=>choose();
+            browse.Click+=(s,e)=>{
+                pick=new AppRow { Browse=true };
+                panel.Close();
+            };
+            panel.PreviewKeyDown+=(s,e)=>{ if (e.Key==Key.Escape) { e.Handled=true; panel.Close(); } };
+            cancel.Click+=(s,e)=>panel.Close();
+            filter.PreviewKeyDown+=(s,e)=>{
+                if (e.Key!=Key.Down || choices.Items.Count==0) return;
+                e.Handled=true;
+                choices.SelectedIndex=0;
+                choices.Focus();
+                var row=choices.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem;
+                if (row!=null) row.Focus();
+            };
+            panel.Loaded+=(s,e)=>filter.Focus();
+            var done=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            panel.Closed+=(s,e)=>done.TrySetResult(true);
+            using (token.Register(()=>panel.Dispatcher.BeginInvoke(new Action(()=>{ if (panel.IsVisible) panel.Close(); })))) {
+                panel.Show();
+                await done.Task;
+            }
+            token.ThrowIfCancellationRequested();
+            if (pick==null) throw new OperationCanceledException();
+            return pick;
+        }
+    }
+}

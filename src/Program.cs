@@ -13,8 +13,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("OpenSkydive")]
 [assembly: AssemblyDescription("Voice and text desktop guidance for Windows")]
 [assembly: AssemblyProduct("OpenSkydive")]
-[assembly: AssemblyVersion("0.5.1.0")]
-[assembly: AssemblyFileVersion("0.5.1.0")]
+[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyFileVersion("0.6.0.0")]
 
 namespace DeskPilot
 {
@@ -31,7 +31,11 @@ namespace DeskPilot
                 Ui.Zh=pref.Language=="zh";
                 var host=new Session(pref);
                 app.MainWindow=host.Bar;
-                host.Bar.Loaded+=(s,e)=>{ if (args.Contains("--demo")) host.ShowPractice(); };
+                host.Bar.Loaded+=async (s,e)=>{
+                    if (args.Contains("--demo")) host.ShowPractice();
+                    else if (args.Contains("--apps")) await host.ShowApps();
+                    else if (args.Contains("--app")) await host.StartApp(args);
+                };
                 app.Run(host.Bar);
             } catch (Exception ex) {
                 MessageBox.Show(ex.GetBaseException().Message,"OpenSkydive",MessageBoxButton.OK,MessageBoxImage.Error);
@@ -129,6 +133,7 @@ namespace DeskPilot
                 CancelPreview(); ink.Clear(); lastMark=null; Status=T("Annotations cleared.","已清除标注。");
             };
             Button("Choose").Click+=async (s,e)=>await ChooseWindow();
+            Button("Apps").Click+=async (s,e)=>await ShowApps();
             Button("Try").Click+=(s,e)=>ShowPractice();
             Button("Arm").Click+=(s,e)=>OpenArm();
             Button("Guide").Click+=(s,e)=>Examples();
@@ -158,6 +163,10 @@ namespace DeskPilot
                 else if (e.Key==Key.Up && String.IsNullOrEmpty(Prompt.Text)) { Prompt.Text=previousGoal; Prompt.CaretIndex=Prompt.Text.Length; e.Handled=true; }
             };
             Bar.PreviewKeyDown+=(s,e)=>{
+                if (Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.O) {
+                    e.Handled=true;
+                    if (!e.IsRepeat) OpenMenu();
+                }
                 if (Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.D) { e.Handled=true; ToggleVoice(); }
 #if VISION
                 if (Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.R && Button("SelectRegion").IsVisible) {
@@ -179,6 +188,8 @@ namespace DeskPilot
         }
         void Localize()
         {
+            Button("Apps").Content=T("Apps","应用");
+            Ui.Label(Button("Apps"),T("Restore a window or start an app (Ctrl+O)","恢复窗口或启动应用（Ctrl+O）"));
             Button("Try").Content=T("Practice","图表练习");
             Button("Arm").Content=T("RoboDive Sim","机械臂仿真");
             Button("Guide").Content=T("Examples","示例");
@@ -347,6 +358,7 @@ namespace DeskPilot
         }
         internal void Select(IntPtr hwnd)
         {
+            CloseText();
             if (sample!=null || preparing!=null) Stop(false);
 #if VISION
             TakeReference();
@@ -395,8 +407,8 @@ namespace DeskPilot
                 !model && IsOffice ? (Ui.Zh ? new[]{"把图表改成柱状图，图例放右边","再改到底部","切换成折线图","把图例移到底部","图例放右边","改成条形图"} :
                     new[]{"Make it a column chart and move the legend to the right","Actually, put it below","Switch to line chart","Move the legend to the bottom","Put the legend on the right","Make it a bar chart"}) :
                 target!=null && target.Arm ? (Ui.Zh ? new[]{"机械臂全部分拣","机械臂把红色方块放到左边","机械臂停止","机械臂重置"} : new[]{"Arm sort the blocks","Arm pick up the coral block","Arm stop","Arm reset"}) :
-                Ui.Zh ? new[]{"打开记事本","打开计算器","圈出文件","点击文件","输入你好，世界","标注下一步","向下滚动"} :
-                new[]{"Open Notepad","Open Calculator","Circle File","Click File","Type Hello, world","Note Next step","Scroll down"};
+                Ui.Zh ? new[]{"打开微信","打开QQ","读取窗口文字","打开记事本","打开计算器","圈出文件","点击文件","输入你好，世界","标注下一步","向下滚动"} :
+                new[]{"Open WeChat","Open QQ","Read window text","Open Notepad","Open Calculator","Circle File","Click File","Type Hello, world","Note Next step","Scroll down"};
             if (target!=null && !model) examples=examples.Concat(new[]{T("Click here","点击这里")}).ToArray();
             var menu=new ContextMenu { PlacementTarget=Button("Guide"), Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom };
             foreach (string sample in examples) {

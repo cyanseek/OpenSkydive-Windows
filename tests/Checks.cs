@@ -38,6 +38,7 @@ namespace DeskPilot
                 Assert(edit.kind=="chart" && edit.text=="below","Practice follows the spoken legend change · "+phrase);
             }
             ChartCommands();
+            AppRules();
 #if VISION
             VisionTests();
 #endif
@@ -211,7 +212,7 @@ namespace DeskPilot
             await host.Run("Click it");
             Assert(!host.practice.Dark,"A withdrawn request cannot leave a clickable practice mark");
             await host.Run("Circle dark mode");
-            Assert(host.Status.Contains("Found"),"Draw topmost guide ["+host.Status+"]");
+            Assert(host.Status.Contains(Ui.T("Found","找到了")),"Draw topmost guide ["+host.Status+"]");
             await Frame(host,folder,"04-guide");
             await host.Run("Click it");
             Assert(host.practice.Dark,"Follow-up on selected control");
@@ -253,13 +254,15 @@ namespace DeskPilot
                 if (cursor || sample || multimodal || references || regions) RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
                 var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
                 Core();
-                if (cursor || sample || references || regions || multimodal || args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model") || args.Contains("--listen") || args.Contains("--excel") || args.Contains("--powerpoint")) {
+                if (args.Contains("--apps") || args.Contains("--windows") || cursor || sample || references || regions || multimodal || args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model") || args.Contains("--listen") || args.Contains("--excel") || args.Contains("--powerpoint")) {
                     int result=0;
-                    if (regions || cursor) Ui.Zh=args.Contains("--zh");
+                    if (regions || cursor || args.Contains("--apps")) Ui.Zh=args.Contains("--zh");
                     var host=new Session(new Preferences {Speed=2},false);
                     app.MainWindow=host.Bar;
                     host.Bar.Loaded+=async (sender,e)=>{
                         try {
+                            if (args.Contains("--windows")) await WindowRestore(host);
+                            if (args.Contains("--apps")) await WindowMenu(host,args.Contains("--ocr"));
                             if (args.Contains("--desktop") || args.Contains("--render"))
                                 await Desktop(host,args.Contains("--render") ? args[Array.IndexOf(args,"--render")+1] : null);
                             if (cursor) await CursorFlow(host,args.Contains("--cursor-export") ? args[Array.IndexOf(args,"--cursor-export")+1] : null);

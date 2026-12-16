@@ -2,6 +2,8 @@
 
 > OpenSkydive is an open-source Windows screen assistant and an independent alternative to OpenAI Skydive. It can find a button by its accessibility name, mark it and offer to click it. Speak or type. Requires Windows 10 or 11 and .NET Framework 4.8.
 
+Use **Apps** (Ctrl+O) for a minimized or hidden window. OpenSkydive can restore the selected window for a new request. Type Open WeChat, Open QQ or Open Calculator to open or start the app. Select by PID for multiple instances. Read window text asks once and uses local Windows OCR. No automatic chat export or cloud upload. [Windows commands](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md#open-or-restore-an-app)
+
 [简体中文](https://cyanseek.github.io/OpenSkydive-Windows/zh/llms.txt) · [User guide](https://cyanseek.github.io/OpenSkydive-Windows/)
 
 - [Can I use Skydive on Windows?](https://cyanseek.github.io/OpenSkydive-Windows/windows/) Check official availability and download the independent Windows app. [Check installed voices and recognizers](https://cyanseek.github.io/OpenSkydive-Windows/windows/#speech) without using the microphone. [Verify the indicated ZIP version](https://cyanseek.github.io/OpenSkydive-Windows/windows/#verify) in the browser without uploading the file.

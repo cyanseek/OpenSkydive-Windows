@@ -29,6 +29,7 @@ namespace DeskPilot
                 }
                 var provider=Vision.Status;
                 if (String.IsNullOrWhiteSpace(provider)) throw new OperationCanceledException();
+                await RestoreSelected(selected,token);
                 var box=selected.Bounds();
                 selected.CheckTitle();
                 Status=T("Preparing a local preview…","正在生成本地预览…");
