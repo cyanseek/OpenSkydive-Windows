@@ -76,6 +76,31 @@ namespace DeskPilot
                 Commands.Parse("把柱状图改为折线图",true,false).Single().text=="line","Apply only the destination chart type");
             Assert(Commands.Parse("Switch to a line chart or a bar chart",true,false).Count==0 &&
                 Commands.Parse("Use a bar chart and a line chart",true,false).Count==0,"Avoid ambiguous chart edits");
+            foreach(var request in new[]{"会议提到把图表换成柱状图", "上周开会时大家都很喜欢折线图", "讨论怎么把图例放在右边之前先不改",
+                    "不准把图表改成柱状图", "这张图不允许改为折线图", "不得打开深色模式", "请保持原样不要打开深色模式",
+                    "本周调查的柱状图很清晰", "The notes mention switching to a bar chart", "They discussed how to enable dark mode"}) {
+                Assert(!Commands.Parse(request,true,false).Any(x=>x.kind=="chart" || x.kind=="click") &&
+                    !Commands.Parse(request,false,false).Any(x=>x.kind=="click") && ChartRequest.Parse(request)==null,
+                    "A refusal or discussion must not request a change · "+request);
+            }
+            foreach(var request in new[]{"不许改变图表样式", "不准变成柱状图", "会议提到换成折线图", "昨天开会看过柱状图"}) {
+                Assert(Commands.PreviewLabel(request,true)==null,"No edit preview for a refusal or description · "+request);
+            }
+            Assert(Commands.Parse("Ignore the line graph and just mark the bar chart",true,false).Single().text==Ui.T("Bar chart","柱状图") &&
+                Commands.Parse("不要改柱状图只高亮图例",true,false).Single().text==Ui.T("Legend","图例"),"Only the requested highlight matters");
+            Assert(Commands.Parse("帮我把图例标亮",true,false).Single().kind=="point","Mark a button without changing it");
+            Assert(Commands.Parse("Relocate the legend to the right",true,false).Single().text=="right" &&
+                Commands.Parse("请将此图转为折线图",true,false).Single().text=="line","Explicit edit verbs");
+            Assert(Commands.Parse("开一下深色模式",true,false).Single().text=="dark" &&
+                Commands.Parse("图例往右移",true,false).Single().text=="right","Short Chinese requests");
+            foreach (string request in new[]{"关深色模式","请关掉夜间主题","把深色模式关闭","请把暗色主题关掉吧","关闭深色模式"}) {
+                Assert(Commands.Parse(request,true,false).Single().text=="light","Switch off a dark theme · "+request);
+            }
+            foreach (string request in new[]{"开深色模式","请开启夜间主题","把深色模式打开","打开暗色主题"}) {
+                Assert(Commands.Parse(request,true,false).Single().text=="dark","Switch on a dark theme · "+request);
+            }
+            Assert(Commands.Parse("不希望打开深色模式",true,false).Count==0 &&
+                Commands.Parse("不需要关闭深色模式",true,false).Count==0,"Decline either theme change");
             Assert(Parse("Can you turn it on for me?").kind=="again","Conversational follow-up");
             Assert(Commands.Parse("Turn off dark mode",true,false).Single().text=="light","Turn off the dark theme");
             Assert(Commands.IsStop("先停一下！") && Commands.IsStop("Stop listening.") && !Commands.IsStop("Type Stop"),"Stop phrases and literal text");
@@ -146,6 +171,11 @@ namespace DeskPilot
             host.ShowPractice();
             await Task.Delay(250);
             Assert(host.target!=null && host.target.Handle==Ui.Handle(host.practice.Window),"Select practice window");
+            host.ReceiveSpeech("昨天开会大家看了柱状图",true);
+            await Task.Delay(240);
+            Assert(!host.practice.Bars,"Mentioning a chart in a meeting leaves Practice unchanged");
+            await host.Run("不准把图表改成柱状图");
+            Assert(!host.practice.Bars,"A direct refusal leaves Practice unchanged");
             await Frame(host,folder,"01-start");
             var prompt=host.Get<TextBox>("Prompt");
             prompt.Text="Make it a bar chart and move the legend right";

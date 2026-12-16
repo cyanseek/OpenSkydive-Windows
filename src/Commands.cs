@@ -86,13 +86,29 @@ namespace DeskPilot
         const string LineLabel=@"\bline (chart|graph|plot)s?\b|折线图";
         const string DarkLabel=@"\b(dark|night) (mode|theme)\b|(深色|暗黑|暗色|夜间)(模式|主题)";
 
+        const string DarkOff=@"(?:关(?:闭|掉)?(?:一下)?(?:这个|那个|当前的?)?(?:深色|夜间|暗黑|暗色)(?:模式|主题)|"
+            + @"(?:深色|夜间|暗黑|暗色)(?:模式|主题)(?:给我)?关(?:闭|掉)?(?:一下)?(?:吧|呗|了)?$)";
+
         // Resolve the named Practice control before considering an edit.
         // Word boundaries keep "highlight" from matching "light".
         static string PracticeGuide(string q)
         {
             if (!Regex.IsMatch(q,@"\b(where|whereabouts|which|how|find|locate|location|show me|point\w*|highlight\w*|circle|mark|outline|frame|box|ring|looking for)\b|"
-                + @"在哪|哪里|哪儿|哪个|哪一|什么地方|什么位置|怎么|如何|指[出向一给]|教我|找(?:一下|[找到不下])|圈|框|标[出一]|高亮|定位")) return null;
-            if (Regex.IsMatch(q,@"\b(don['’]t|do not|never) (point|mark|highlight|circle|show)\b|(?:不要|别|勿)(?:指|圈|标|高亮)")) return null;
+                + @"在哪|哪里|哪儿|哪个|哪一|什么地方|什么位置|怎么|如何|指[出向一给]|教我|找(?:一下|[找到不下])|圈|框|标[出一亮明]|高亮|定位")) return null;
+            if (Regex.IsMatch(q,@"\b(don['’]t|do not|never) (point|mark|highlight|circle|show)\b|(?:不要|别|勿|不准|不许|不得|不允许)(?:指|圈|标|高亮)")) return null;
+            // A request can mention a different control before the mark.
+            // Resolve the positive instruction first, e.g. "leave the line
+            // chart alone and just mark the bar chart".
+            var focus=Regex.Match(q,@"\b(?:mark|circle|highlight|point (?:out|to)|show me)\b|圈出|标[出亮明]|高亮|指出");
+            if (focus.Success && focus.Index>0) {
+                string requested=PracticeLabel(q.Substring(focus.Index));
+                if (requested!=null) return requested;
+            }
+            return PracticeLabel(q);
+        }
+
+        static string PracticeLabel(string q)
+        {
             if (Regex.IsMatch(q,@"\b(dark|night)\b|深色|暗黑|暗色|夜间")) return Ui.T("Dark mode","深色模式");
             if (Regex.IsMatch(q,@"\blight\b|浅色")) return Ui.T("Light mode","浅色模式");
             if (Regex.IsMatch(q,LegendLabel)) return Ui.T("Legend","图例");
@@ -104,16 +120,23 @@ namespace DeskPilot
 
         internal static bool DeclinesPracticeAction(string q)
         {
-            return Regex.IsMatch(q,@"\b(no|not|never|without|avoid|cancel|stop|wait|abort|ignore|skip|hold on|hands off|quot\w*|example|whether|what|why|does|did|should|question)\b|n['’]t\b|"
-                + @"^(is|are|would)\b|[“”""「」]|别|不要|不用|先不|不必|不能|不想|不打算|没(?:有)?(?:打算|想|要|准备)|禁止|勿|取消|停止|等等|等一下|引用|引述|转述|举例|示例|是否|要不要|什么|是不是|多少|为何");
+            return Regex.IsMatch(q,@"\b(no|not|never|without|avoid|cancel|stop|wait|abort|ignore|skip|hold on|hands off|quot\w*|example|whether|what|why|does|did|should|question|mention\w*|discuss\w*|describ\w*|forbid\w*)\b|n['’]t\b|"
+                + @"^(is|are|would)\b|[“”""「」]|别|不要|不用|先不|不必|不能|不想|不打算|不希望|不需要|不让|不准|不许|不得|不允许|不可|不该|不应|保持原样|维持原状|保持不变|没(?:有)?(?:打算|想|要|准备)|禁止|勿|取消|停止|等等|等一下|引用|引述|转述|提到|提及|讨论|谈论|谈到|听说|描述|举例|示例|是否|要不要|什么|是不是|多少|为何");
         }
 
         // A control name in a sentence is not sufficient to change the chart.
         // Keep standalone command names, compound edits and short corrections.
         static bool RequestsPracticeEdit(string q)
         {
-            return Regex.IsMatch(q,@"\b(turn|switch|set|put|place|show|move|shift|make|change|convert|swap|activate|enable|disable|use|apply|toggle|flip|display|dock|want)\b|"
-                + @"改|调|放|移|开|关闭|启用|切|换|设为|挪|使用|变成|转成|想要")
+            return Regex.IsMatch(q,@"\b(turn|switch|set|put|place|show|move|relocate|shift|make|change|convert|swap|activate|enable|disable|use|apply|toggle|flip|display|dock|want)\b|"
+                // A single character like 开 (also in 开会) or 调 (调查)
+                // is too weak. Require a verb, direction or adjacent control.
+                + @"打开|开启|开起来|关闭|启用|切换|使用|想要|"
+                + @"(?:改|调|放|移|挪|换|切|设|转|变)(?:整|动|换|放|置)?(?:一下)?(?:为|成|到|在|向|右|下|底)|"
+                + @"(?:往|向)(?:右|下)(?:边|侧|方)?(?:挪|移)|"
+                + @"(?:改|调|换|切|开)(?:一下)?(?=柱|条形|竖条|折线|深色|浅色|暗黑|暗色|夜间|图例)|"
+                + @"(?:模式|主题)(?:给我)?开(?:一下)?(?:吧|呗)?$")
+                || Regex.IsMatch(q,DarkOff)
                 || Regex.IsMatch(q,@"^(?:"+BarLabel+"|"+LineLabel+@") (?:in)?to ")
                 || Regex.IsMatch(q,@"^(?:(?:dark|night|light) mode (?:on|off)|legend (?:to |on )?(?:the )?(?:right|bottom|below))\b")
                 || Regex.IsMatch(q,@"^((dark|light) (mode|theme)|(bar|column|line) (chart|graph)|reset|"
@@ -190,7 +213,7 @@ namespace DeskPilot
                     if (Regex.IsMatch(q, @"\bright\b(?! now)|右")) steps.Add(new Step("chart","right"));
                     else if (Regex.IsMatch(q, "below|bottom|under|下面|下方|到底|底部|下$")) steps.Add(new Step("chart","below"));
                 }
-                if (Regex.IsMatch(q, "light mode|light theme|turn off (the )?(dark|night) (mode|theme)|disable (dark|night) mode|(dark|night) mode off|浅色模式|关闭(深色|夜间|暗黑|暗色)")) steps.Add(new Step("chart","light"));
+                if (Regex.IsMatch(q, "light mode|light theme|turn off (the )?(dark|night) (mode|theme)|disable (dark|night) mode|(dark|night) mode off|浅色模式") || Regex.IsMatch(q,DarkOff)) steps.Add(new Step("chart","light"));
                 else if (Regex.IsMatch(q,DarkLabel)) steps.Add(new Step("chart","dark"));
                 if (q == "reset" || q == "重置") steps.Add(new Step("chart","reset"));
             }

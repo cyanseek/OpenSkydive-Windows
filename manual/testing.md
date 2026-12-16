@@ -11,6 +11,8 @@ Run these commands in PowerShell from the repository root. The compiler and libr
 
 The first command builds `OpenSkydive.exe` and a separate console test host, then runs the command, validation, coordinate, XAML and chart checks. The second excludes the optional vision provider. Neither command sends requests to a provider or types into a desktop app.
 
+The Practice checks distinguish pointing, discussion, refusals and explicit edits. The desktop test also sends a final transcript about a meeting and a typed refusal to the sample chart. Both must leave the line chart unchanged. These are deterministic regression checks. The separate Office parser and desktop approval path have their own tests.
+
 ## Interactive checks
 
 These optional tests create visible windows. Use an unlocked Windows session. Keep other apps out of the way and avoid typing or moving the mouse. Focus changes and new input can cancel the test, just as they can cancel an approved action in the app.

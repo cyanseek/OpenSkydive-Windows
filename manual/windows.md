@@ -29,6 +29,8 @@ Use the exact wording visible in the target app for a control name. A language s
 
 Supported keys are `enter`, `tab`, `escape`, `backspace`, `up`, `down`, `left`, `right`, `home`, `end`, `ctrl+a` and `ctrl+z`. OpenSkydive may decline inputs to terminals, password fields, elevated apps and controls that Windows cannot identify. Confirmations do not guarantee that a command is safe. Check the content yourself, especially before pressing Enter.
 
+In **Practice**, use a direct instruction such as `Make it a bar chart` or `Move the legend to the right`. You can also ask the app to mark a button. For example, `Ignore the line graph and just mark the bar chart` should leave the chart unchanged. Practice uses a limited command grammar. If the result is unexpected, choose **Reset** and try a shorter phrase. Desktop Office edits use a separate grammar and require approval.
+
 ## Point and speak with the mouse cursor
 
 [Watch two buttons with the same name](https://cyanseek.github.io/OpenSkydive-Windows/watch/cursor/). The demo uses a test fixture. For a quick local example choose **Practice** and use the **Dark mode** button.
