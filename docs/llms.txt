@@ -2,6 +2,12 @@
 
 > Independent open-source Windows alternative to OpenAI Skydive. It can find a button by its accessibility name, mark it and offer to click it. Speak or type. Requires Windows 10 or 11 and .NET Framework 4.8.
 
+## Watch a task
+
+- [Windows voice commands](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [中文语音修改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/). Four synthetic Mandarin commands recognized locally. A sample chart, 16 seconds.
+- [Circle and click](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/) · [圈出按钮，再说点击它](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/). Scripted text in the desktop practice UI, 9.5 seconds.
+- [Redirect a moving arm](https://cyanseek.github.io/OpenSkydive-Windows/watch/robot/) · [机械臂改向](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/robot/). An 8.4-second WebGL simulation and a replay link.
+
 ## Quick answers
 
 - [Download the portable ZIP](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) and [check the release](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest). Unsigned. Extract all files. Run OpenSkydive.exe and choose Practice. No API key is needed for local commands.

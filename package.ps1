@@ -33,6 +33,8 @@ foreach ($name in "README.md","README.zh-CN.md") {
 }
 Get-ChildItem -LiteralPath $stage -Filter "*.md" -Recurse -File | ForEach-Object {
     $text = [IO.File]::ReadAllText($_.FullName)
+    # Keep the portable ZIP small and readable without network access.
+    $text = $text.Replace('docs/voice-preview.gif','docs/voice-cover.jpg').Replace('docs/clips/blue-rescue.webp','docs/arm-view.png')
     $text = $text.Replace('](docs/arm/','](arm/').Replace('](../docs/arm/','](../arm/')
     $text = $text.Replace('](../src/',"](https://github.com/cyanseek/OpenSkydive-Windows/blob/$sha/src/")
     $text = $text.Replace('](../tests/',"](https://github.com/cyanseek/OpenSkydive-Windows/blob/$sha/tests/")

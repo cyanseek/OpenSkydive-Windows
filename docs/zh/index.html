@@ -17,9 +17,9 @@
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
   <meta property="og:locale" content="zh_CN">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../site.css?v=3">
+  <link rel="stylesheet" href="../site.css?v=4">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OpenSkydive for Windows","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/","description":"用语音或文字在 Windows 上定位、标注和点击控件。下载免安装桌面程序，或在浏览器里试玩 3D 机械臂。本地指令无需 API 密钥。","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip","image":"https://cyanseek.github.io/OpenSkydive-Windows/desktop.png","license":"https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE","inLanguage":["en","zh-CN"],"softwareRequirements":".NET Framework 4.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-  <script src="../demo.js" defer></script>
+  <script src="../demo.js?v=4" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -29,6 +29,7 @@
       OpenSkydive
     </a>
     <nav aria-label="主导航">
+      <a href="#guide">看演示</a>
       <a href="#try">快速上手</a>
       <a href="#sim">RoboDive Sim</a>
       <a href="#faq">常见问题</a>
@@ -39,24 +40,33 @@
   <main>
     <section class="hero">
       <div>
-        <div class="eyebrow">OpenSkydive Windows 桌面版</div>
-        <h1>把图例<br>移到右边。</h1>
-        <p class="lead">在 Excel 或 PowerPoint 里选中图表，说出想改的地方。也可以圈出按钮，接着说“点击它”。OpenSkydive 是独立开发的开源 OpenAI Skydive Windows 替代方案。</p>
+        <div class="eyebrow">Windows 10 / 11 · 开源 Skydive 替代工具</div>
+        <h1>改成柱状图。</h1>
+        <p class="lead">用语音或文字修改 Excel、PowerPoint 图表。圈出按钮，接着说“点击它”。先用内置图表试一遍，无需打开自己的文件。</p>
         <div class="cta">
           <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M0 0h8v8H0zM10 0h8v8h-8zM0 10h8v8H0zM10 10h8v8h-8z"/></svg>下载 Windows 版</a>
-          <a class="action" href="../arm/?lang=zh">在线试玩机械臂 <span aria-hidden="true">↗</span></a>
+          <a class="action" href="../arm/?lang=zh">试玩机械臂 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="meta">免安装 ZIP · 本地指令无需 API 密钥 · <a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest">版本说明</a></div>
+        <div class="more"><a href="#guide">看圈选点击 ↘</a><a href="#sim">看机械臂改向 ↘</a></div>
       </div>
       <figure id="demo">
-        <video id="voice" poster="../voice-cover.jpg" width="1440" height="1296" muted playsinline controls preload="metadata" aria-label="Windows 语音控制练习图表">
-          <source src="../voice.mp4" type="video/mp4">
-          <track kind="captions" src="../voice.zh.vtt" srclang="zh" label="简体中文">
-          <track kind="subtitles" src="../voice.en.vtt" srclang="en" label="English">
-          <a href="../voice.mp4">从头听指令</a>
+        <video id="quick" data-preview muted loop playsinline controls preload="none" poster="../voice-intro.jpg" width="1040" height="936" aria-label="练习图表，7 秒静音剪辑">
+          <source src="../voice-quick.mp4" type="video/mp4">
+          <a href="../voice-quick.mp4">7 秒预览</a>
         </video>
-        <figcaption><button hidden id="speak" type="button"><span aria-hidden="true">▶</span> 从头听指令</button>
-        <a class="textlink" href="../voice.mp4">16 秒 · 合成语音 · 原速录屏</a></figcaption>
+        <video id="voice" hidden width="1440" height="1296" playsinline controls preload="none" poster="../voice-cover.jpg" aria-label="在 Windows 上用语音修改图表">
+          <source src="../voice.mp4" type="video/mp4">
+          <track kind="captions" src="../voice.zh.vtt" srclang="zh" label="简体中文"><track kind="subtitles" src="../voice.en.vtt" srclang="en" label="English">
+          <a href="../voice.mp4">16 秒 · Windows 语音识别</a>
+        </video>
+        <div class="cue" hidden aria-hidden="true"><span></span><strong></strong></div>
+        <figcaption>
+          <button hidden id="speak" type="button" aria-controls="voice"><span aria-hidden="true">▶</span>听完整 16 秒</button>
+          <button hidden id="short" type="button" aria-controls="quick">↻ 回到 7 秒剪辑</button>
+          <a class="textlink" href="watch/voice/">合成语音 · 看指令</a>
+          <noscript><a class="textlink" href="../voice.mp4">播放有声原片</a></noscript>
+        </figcaption>
       </figure>
     </section>
     <section id="try">
@@ -68,9 +78,25 @@
       </ol>
       <div class="keyline"><span><kbd>Ctrl + Alt + Space</kbd> 选择目标窗口</span><span><kbd>Ctrl + D</kbd> 开关语音</span><span><kbd>Esc</kbd><kbd>Esc</kbd> 停止任务</span></div>
     </section>
+    <section id="guide" class="walkthrough">
+      <div>
+        <div class="eyebrow">圈选与点击</div>
+        <h2>两次“点击它”。</h2>
+        <p class="lead">先圈出深色模式，说“点击它”，背景变暗。再问“柱状图在哪里”，同一句“点击它”，这回折线变成了柱子。</p>
+        <p class="meta">脚本输入驱动内置练习窗口和预览，未使用麦克风。</p>
+      </div>
+      <figure>
+        <video id="point" data-preview muted loop width="1440" height="1296" playsinline controls preload="none" poster="../clips/guide.zh-cover.jpg" aria-label="两次说“点击它”，点的是哪个按钮？">
+          <source src="../clips/guide.zh.mp4" type="video/mp4">
+          <track kind="descriptions" src="../clips/guide.zh.vtt" srclang="zh" label="简体中文">
+          <a href="../clips/guide.zh.mp4">9.5 秒 · 脚本输入</a>
+        </video>
+        <figcaption><a class="textlink" href="watch/point/">9.5 秒 · 查看四条指令 ↗</a></figcaption>
+      </figure>
+    </section>
     <section id="office">
       <div class="eyebrow">Excel + PowerPoint</div>
-      <h2>“把图表改成柱状图。”</h2>
+      <h2>在 Office 里改图表。</h2>
       <p class="office-intro">在桌面版 Excel 或 PowerPoint 中选中图表边缘，按 Ctrl + Alt + Space。说“把图表改成柱状图，图例放右边”，核对文档和图表再确认。接着说“再改到底部”，只移动图例。</p>
       <h3>Excel</h3>
       <div class="examples"><figure><a href="../excel-before.png"><img loading="lazy" src="../excel-before.png" alt="Excel · 原图"></a><figcaption>原图</figcaption></figure><figure><a href="../excel-right.png"><img loading="lazy" src="../excel-right.png" alt="Excel · 柱状图 · 右侧图例"></a><figcaption>柱状图 · 右侧图例</figcaption></figure><figure><a href="../excel-bottom.png"><img loading="lazy" src="../excel-bottom.png" alt="Excel · 图例移到底部"></a><figcaption>图例移到底部</figcaption></figure></div>
@@ -78,11 +104,18 @@
       <p class="meta">图片由桌面版 Office 导出。两份示例文档均未保存，修改由测试程序逐次确认。</p>
     </section>
     <section id="sim" class="sim">
-      <a href="../arm/?lang=zh"><img src="../arm-view.png" loading="lazy" alt="仿真机械臂在两个托盘间夹起红色方块。"></a>
+      <figure>
+        <video id="robot" data-preview muted loop width="1920" height="1080" playsinline controls preload="none" poster="../clips/blue-rescue.jpg" aria-label="蓝块放左边。等等，改到右边。">
+          <source src="../clips/blue-rescue.mp4" type="video/mp4">
+          <track kind="descriptions" src="../clips/blue-rescue.zh.vtt" srclang="zh" label="简体中文">
+          <a href="../clips/blue-rescue.mp4">8.4 秒 · 机械臂仿真</a>
+        </video>
+        <figcaption><a class="textlink" href="watch/robot/">8.4 秒 · 原速转 2.5 倍速</a><a class="textlink" href="../arm/?lang=zh&amp;task=blue-rescue-v1#run=1.0-B1.93-B2Y1R1">原速回放这条路线 ↗</a></figcaption>
+      </figure>
       <div>
         <div class="eyebrow">RoboDive Sim</div>
         <h2>抓起来，再改口。</h2>
-        <p class="lead">让机械臂「把红色放到左边」。在它搬运时改口说「不，改到右边」。3D 仿真直接在浏览器里运行，不控制桌面，也不连接实体机器人。</p>
+        <p class="lead">让机械臂「把蓝色放到左边」。在它搬运时改口说「不，改到右边」。3D 仿真直接在浏览器里运行，不控制桌面，也不连接实体机器人。</p>
         <div class="cta"><a href="../arm/?lang=zh" class="action primary">打开仿真 <span aria-hidden="true">↗</span></a><a class="action" href="../arm/?lang=zh#run=1.0-R1.57-R2.c2-R1Y1B2">体验回放</a></div>
         <p class="meta"><a class="textlink" href="../arm/?lang=zh&amp;task=blue-rescue-v1">蓝块急转挑战</a> · 在蓝块落下前改口。 <a class="textlink" href="../arm/?lang=zh&amp;task=blue-rescue-v1#run=1.0-B1.7s-B2Y1R1">看 321 厘米回放</a> · <a class="textlink" href="../arm/?lang=zh&amp;task=blue-rescue-v1#run=1.0-B1.6e-B2Y1.fq-GY1R1.rn-GR1">脚本 284 厘米</a></p>
       </div>

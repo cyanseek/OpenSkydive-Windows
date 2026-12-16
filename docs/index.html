@@ -17,9 +17,9 @@
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="./site.css?v=3">
+  <link rel="stylesheet" href="./site.css?v=4">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OpenSkydive for Windows","url":"https://cyanseek.github.io/OpenSkydive-Windows/","description":"Control Windows by voice or text. Find a button, highlight it and click it. Download the portable app or try a 3D robot arm in your browser. No API key needed for local commands.","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip","image":"https://cyanseek.github.io/OpenSkydive-Windows/desktop.png","license":"https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE","inLanguage":["en","zh-CN"],"softwareRequirements":".NET Framework 4.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-  <script src="./demo.js" defer></script>
+  <script src="./demo.js?v=4" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -29,6 +29,7 @@
       OpenSkydive
     </a>
     <nav aria-label="Main">
+      <a href="#guide">Demos</a>
       <a href="#try">Get started</a>
       <a href="#sim">RoboDive Sim</a>
       <a href="#faq">FAQ</a>
@@ -39,24 +40,33 @@
   <main>
     <section class="hero">
       <div>
-        <div class="eyebrow">OpenSkydive for Windows</div>
-        <h1>Move the legend to the right.</h1>
-        <p class="lead">Talk to Excel or PowerPoint. Change the chart, move the legend or point to a button. OpenSkydive is an independent, open-source alternative to OpenAI Skydive for Windows.</p>
+        <div class="eyebrow">Windows 10 / 11 · Skydive alternative</div>
+        <h1>Make it a <br>column chart.</h1>
+        <p class="lead">Use voice or text to change a chart in Excel or PowerPoint. Circle a button, then say “Click it.” Try it with the built-in sample first.</p>
         <div class="cta">
           <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M0 0h8v8H0zM10 0h8v8h-8zM0 10h8v8H0zM10 10h8v8h-8z"/></svg>Download for Windows</a>
-          <a class="action" href="./arm/?lang=en">Try the robot arm <span aria-hidden="true">↗</span></a>
+          <a class="action" href="./arm/?lang=en">Try the arm <span aria-hidden="true">↗</span></a>
         </div>
         <div class="meta">Portable ZIP · Local commands need no API key · <a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest">Release notes</a></div>
+        <div class="more"><a href="#guide">See “Click it” ↘</a><a href="#sim">Watch the arm ↘</a></div>
       </div>
       <figure id="demo">
-        <video id="voice" poster="./voice-cover.jpg" width="1440" height="1296" muted playsinline controls preload="metadata" aria-label="Windows speech controlling the practice chart">
-          <source src="./voice.mp4" type="video/mp4">
-          <track kind="captions" src="./voice.zh.vtt" srclang="zh" label="简体中文">
-          <track kind="subtitles" src="./voice.en.vtt" srclang="en" label="English">
-          <a href="./voice.mp4">Hear the commands</a>
+        <video id="quick" data-preview muted loop playsinline controls preload="none" poster="./voice-intro.jpg" width="1040" height="936" aria-label="Practice chart, a silent seven-second edit">
+          <source src="./voice-quick.mp4" type="video/mp4">
+          <a href="./voice-quick.mp4">7-second preview</a>
         </video>
-        <figcaption><button hidden id="speak" type="button"><span aria-hidden="true">▶</span> Hear the commands</button>
-        <a class="textlink" href="./voice.mp4">16s · Synthetic voice · Real time</a></figcaption>
+        <video id="voice" hidden width="1440" height="1296" playsinline controls preload="none" poster="./voice-cover.jpg" aria-label="Control a chart with Windows voice commands">
+          <source src="./voice.mp4" type="video/mp4">
+          <track kind="captions" src="./voice.zh.vtt" srclang="zh" label="简体中文"><track kind="subtitles" src="./voice.en.vtt" srclang="en" label="English">
+          <a href="./voice.mp4">16s · Windows speech</a>
+        </video>
+        <div class="cue" hidden aria-hidden="true"><span></span><strong></strong></div>
+        <figcaption>
+          <button hidden id="speak" type="button" aria-controls="voice"><span aria-hidden="true">▶</span>Hear all 16s</button>
+          <button hidden id="short" type="button" aria-controls="quick">↻ 7s preview</button>
+          <a class="textlink" href="watch/voice/">Synthetic voice · Transcript</a>
+          <noscript><a class="textlink" href="./voice.mp4">Play with sound</a></noscript>
+        </figcaption>
       </figure>
     </section>
     <section id="try">
@@ -68,9 +78,25 @@
       </ol>
       <div class="keyline"><span><kbd>Ctrl + Alt + Space</kbd> Select a window</span><span><kbd>Ctrl + D</kbd> Toggle voice</span><span><kbd>Esc</kbd><kbd>Esc</kbd> Stop a task</span></div>
     </section>
+    <section id="guide" class="walkthrough">
+      <div>
+        <div class="eyebrow">Point and click</div>
+        <h2>“Click it.” Twice.</h2>
+        <p class="lead">Circle dark mode. “Click it” changes the theme. Ask where the bar chart is. The same two words now change the chart.</p>
+        <p class="meta">Scripted text in Practice, including the preview. No microphone.</p>
+      </div>
+      <figure>
+        <video id="point" data-preview muted loop width="1440" height="1296" playsinline controls preload="none" poster="./clips/guide-cover.jpg" aria-label="Say “Click it” twice. Which button changes?">
+          <source src="./clips/guide.mp4" type="video/mp4">
+          <track kind="descriptions" src="./clips/guide.en.vtt" srclang="en" label="English">
+          <a href="./clips/guide.mp4">9.5s · Scripted input</a>
+        </video>
+        <figcaption><a class="textlink" href="watch/point/">9.5s · See the four commands ↗</a></figcaption>
+      </figure>
+    </section>
     <section id="office">
       <div class="eyebrow">Excel + PowerPoint</div>
-      <h2>“Make it a column chart.”</h2>
+      <h2>Edit a real Office chart.</h2>
       <p class="office-intro">Select the edge of a chart in desktop Excel or PowerPoint. Press Ctrl + Alt + Space and ask for a column chart with the legend on the right. Check the document and chart before approving. “Actually, put it below” moves just the legend.</p>
       <h3>Excel</h3>
       <div class="examples"><figure><a href="./excel-before.png"><img loading="lazy" src="./excel-before.png" alt="Excel · Before"></a><figcaption>Before</figcaption></figure><figure><a href="./excel-right.png"><img loading="lazy" src="./excel-right.png" alt="Excel · Column chart · right"></a><figcaption>Column chart · right</figcaption></figure><figure><a href="./excel-bottom.png"><img loading="lazy" src="./excel-bottom.png" alt="Excel · Legend · bottom"></a><figcaption>Legend · bottom</figcaption></figure></div>
@@ -78,11 +104,18 @@
       <p class="meta">Native exports from two unsaved sample documents. Each edit was approved in a test session.</p>
     </section>
     <section id="sim" class="sim">
-      <a href="./arm/?lang=en"><img src="./arm-view.png" loading="lazy" alt="A simulated arm holding the red block above two trays."></a>
+      <figure>
+        <video id="robot" data-preview muted loop width="1920" height="1080" playsinline controls preload="none" poster="./clips/blue-rescue.jpg" aria-label="Blue goes left. Actually, right.">
+          <source src="./clips/blue-rescue.mp4" type="video/mp4">
+          <track kind="descriptions" src="./clips/blue-rescue.en.vtt" srclang="en" label="English">
+          <a href="./clips/blue-rescue.mp4">8.4s · RoboDive Sim</a>
+        </video>
+        <figcaption><a class="textlink" href="watch/robot/">8.4s · 1× then 2.5×</a><a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.93-B2Y1R1">Replay this run ↗</a></figcaption>
+      </figure>
       <div>
         <div class="eyebrow">RoboDive Sim</div>
         <h2>Change your mind mid-move.</h2>
-        <p class="lead">Tell the simulated arm “Red left.” While it carries the block, say “Actually, right.” The 3D scene runs in your browser, with no desktop access or physical robot.</p>
+        <p class="lead">Tell the simulated arm “Blue left.” While it carries the block, say “Actually, right.” The 3D scene runs in your browser, with no desktop access or physical robot.</p>
         <div class="cta"><a href="./arm/?lang=en" class="action primary">Open simulator <span aria-hidden="true">↗</span></a><a class="action" href="./arm/?lang=en#run=1.0-R1.57-R2.c2-R1Y1B2">Try a replay</a></div>
         <p class="meta"><a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1">Blue Rescue challenge</a> · Redirect blue before it drops. <a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.7s-B2Y1R1">Replay 321 cm</a> · <a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6e-B2Y1.fq-GY1R1.rn-GR1">Scripted 284 cm</a></p>
       </div>

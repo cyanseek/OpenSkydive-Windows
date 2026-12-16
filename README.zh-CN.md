@@ -4,13 +4,15 @@
 
 **“改成柱状图。” → “图例放右边。” → “再改到底部。”**
 
-OpenSkydive 是面向 Windows 的开源 OpenAI Skydive 替代工具。在悬浮条里说话或打字，找到控件、圈出位置，确认后让它点击或输入文字。
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/voice-cover.jpg"><img src="docs/voice-preview.gif" alt="练习窗口中，折线变柱子，图例从右移到底部，背景变暗。" width="520"></picture></a>
+
+**[听 16 秒完整语音](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/)** · [圈出按钮再点击](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/) · [机械臂中途改向](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/robot/)
+
+上图为内置练习窗口的 7 秒剪辑。合成普通话由 Windows 本地语音识别器处理。
+
+面向 Windows 的开源 OpenAI Skydive 替代工具。用语音或文字控制 Windows 10 和 11。圈出按钮，接着说“点击它”。还能在确认后修改选中的 Excel 或 PowerPoint 图表。本地指令无需 API 密钥。
 
 [快速开始](#快速开始) · [试几条指令](#试几条指令) · [RoboDive Sim](#robodive-sim) · [隐私](#哪些数据会离开电脑) · [English](README.md)
-
-[点开听 16 秒 Windows 语音实录](https://cyanseek.github.io/OpenSkydive-Windows/zh/#demo) · 合成普通话，Windows 真实识别，练习窗口原速录制。
-
-<a href="https://cyanseek.github.io/OpenSkydive-Windows/zh/#demo"><img src="docs/voice-cover.jpg" alt="点开听 16 秒 Windows 语音实录" width="540"></a>
 
 ## 快速开始
 
@@ -67,6 +69,10 @@ cd OpenSkydive-Windows
 - API 密钥仅在本次运行期间保存在内存中。设置和自定义指令保存在本机。
 
 ## RoboDive Sim
+
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/robot/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/arm-view.png"><img src="docs/clips/blue-rescue.webp" alt="机械臂夹着蓝块从左盘上方改向右盘，随后把黄块和红块放到左盘。" width="704"></picture></a>
+
+[按原速回放这次操作](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh&task=blue-rescue-v1#run=1.0-B1.93-B2Y1R1) · 浏览器仿真，前 5 秒原速，其余部分为 2.5 倍速。
 
 在支持 WebGL 2 的浏览器中打开本地 [`docs/arm/index.html`](docs/arm/index.html)。试试 **拿起红色方块**、**放到左边**，再改口 **不，改到右边**。在网页里按 **Esc** 暂停仿真。浏览器语音是可选功能，可能向浏览器服务商发送音频。仿真不连接实体机器人。
 

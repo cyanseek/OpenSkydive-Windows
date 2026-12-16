@@ -4,13 +4,15 @@
 
 **“Make it a column chart.” → “Move the legend to the right.” → “Actually, put it below.”**
 
-An open-source alternative to OpenAI Skydive for Windows. Speak or type into a floating bar to find controls, mark up a window and approve clicks or typing.
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/voice-cover.jpg"><img src="docs/voice-preview.gif" alt="The sample chart changes from lines to columns, the legend moves twice and the theme turns dark." width="520"></picture></a>
 
-[Quick start](#quick-start) · [Try a command](#try-a-command) · [RoboDive Sim](#robodive-sim) · [Privacy](#what-leaves-my-pc) · [简体中文](README.zh-CN.md)
+**[Hear all 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/)** · [Point and click](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/) · [Redirect the robot arm](https://cyanseek.github.io/OpenSkydive-Windows/watch/robot/)
 
-[Watch Windows speech change the chart in 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/#demo) · Synthesized Mandarin, actual Windows recognition and practice UI.
+Seven-second cut from Practice. Synthesized Mandarin, recognized locally by Windows.
 
-<a href="https://cyanseek.github.io/OpenSkydive-Windows/#demo"><img src="docs/voice-cover.jpg" alt="Watch Windows speech change the chart in 16 seconds" width="540"></a>
+An open-source alternative to OpenAI Skydive for Windows. Use voice or text to control Windows 10 and 11. Find a button, circle it, then say “Click it.” Edit a selected Excel or PowerPoint chart with your approval. Local commands need no API key.
+
+[Quick start](#quick-start) · [Try a command](#try-a-command) · [RoboDive Sim](#robodive-sim) · [Privacy](#what-leaves-my-pc) · [中文 · 语音控制电脑、圈选按钮和修改图表](README.zh-CN.md)
 
 ## Quick start
 
@@ -67,6 +69,10 @@ If Windows provides partial speech results, a blue dashed outline previews a mat
 - API keys stay in memory for the session. Saved preferences, including custom instructions, are kept on this PC.
 
 ## RoboDive Sim
+
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/watch/robot/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/arm-view.png"><img src="docs/clips/blue-rescue.webp" alt="The arm turns back while holding blue, then puts yellow and red on the left." width="704"></picture></a>
+
+[Replay this route at normal speed](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en&task=blue-rescue-v1#run=1.0-B1.93-B2Y1R1) · Browser simulation. The first five seconds run at 1× and the rest at 2.5×.
 
 Open [`docs/arm/index.html`](docs/arm/index.html) locally in a WebGL 2 browser. Try **Pick up the red block**, **Put it on the left**, then **Actually, right**. Press **Esc** on the page to pause the simulation. Browser voice input is optional and may send audio to the browser provider. No robot hardware is connected.
 
