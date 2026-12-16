@@ -2,7 +2,7 @@
 
 **[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [快速开始](#快速开始) · [直接看三种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [English](README.md)
 
-OpenSkydive 是一款开源的 Windows 屏幕助手。想用中文语音控制电脑，把鼠标停在按钮上，说“点击这里”，核对标记后再确认。也可以打字、修改 Excel 和 PowerPoint 图表，或框选一张截图问 AI。它是 Windows 10 和 11 上独立开发的 OpenAI Skydive 替代方案。
+OpenSkydive 是一款开源的 Windows 屏幕助手。要用中文语音控制电脑，先把鼠标停在按钮上，说“点击这里”，核对标记后再确认。也可以打字、修改 Excel 和 PowerPoint 图表，或框选一张截图问 AI。它是 Windows 10 和 11 上独立开发的 OpenAI Skydive 替代方案。
 
 **“圈出深色模式。” → “点击它。” → “柱状图在哪里？” → “点击它。”**
 
@@ -99,7 +99,7 @@ cd OpenSkydive-Windows
 | 选区提问 | [指出图例](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/) | Windows 识别合成普通话。Gemini 在独立会话里查看裁剪图，程序回放它返回的坐标。 |
 | 编辑 Office | [Excel 和 PowerPoint 原生导出对照](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) | 先选中嵌入图表，提出修改，核对文档再确认。 |
 
-视觉模式在你确认后才会发送静态图片。可以只发一张选区图，也可以使用整窗模式。[纯文本指南](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.zh-CN.md) · [Agent 技能](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
+视觉模式在你确认后才会发送静态图片。可以只发一张选区图，也可以使用整窗模式。[纯文本指南](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.zh-CN.md) · [智能体技能说明（英文）](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
 
 ## 哪些数据会离开电脑？
 
@@ -128,7 +128,7 @@ cd OpenSkydive-Windows
 
 ## 测试与贡献
 
-[Agent skill](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md) · [llms.txt](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt) · [构建与测试](manual/testing.md) · [小丑牌鼠标实测](manual/balatro.md#中文记录)
+[智能体技能说明（英文）](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md) · [智能体中文指南](https://cyanseek.github.io/OpenSkydive-Windows/zh/llms.txt) · [构建与测试（英文）](manual/testing.md) · [小丑牌鼠标实测](manual/balatro.md#中文记录)
 
 运行 `.\build.ps1 -Test` 执行离线检查。反馈问题时，请附上 Windows 版本、应用、显示缩放比例、指令和实际点击位置。请勿上传私人截图或密钥。
 

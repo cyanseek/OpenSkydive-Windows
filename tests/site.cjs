@@ -91,6 +91,10 @@ for (const zh of [false, true]) {
   const routes = [source, read('../manual/windows' + suffix + '.md'), read(lang + 'llms.txt')];
   for (const route of [source, routes[2]]) assert(route.includes(root + lang + '?demo=cursor'));
   assert(source.includes(zh ? '中文语音控制电脑' : 'voice control without sharing a screenshot'));
+  const other = zh ? '' : 'zh/';
+  assert(source.includes('](' + root + lang + 'llms.txt)'), file + ' needs its own agent guide');
+  assert(!source.includes('](' + root + other + 'llms.txt)'), file + ' links to the wrong language');
+  assert(routes[2].includes('](' + root + other + 'llms.txt)'), 'Agent guides need a language switch');
   const region = read(lang + 'watch/region/index.html');
   const tag = zh ? 'zh' : 'en';
   for (const route of routes) assert(route.includes(root + lang + 'watch/region/'));

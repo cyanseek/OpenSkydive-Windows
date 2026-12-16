@@ -2,6 +2,8 @@
 
 > Windows 10 和 11 上的开源屏幕助手。可用中文语音或文字完成屏幕标注、点击按钮和修改 Office 图表。它是独立社区项目，与 OpenAI 官方 Skydive 分开维护。
 
+[English](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt)
+
 ## 下载和使用
 
 - [怎么用中文语音控制电脑](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor)。解压免安装包，选「图表练习 → 语音演示」可先听合成语音。自己说话时需匹配的 Windows 桌面语音识别器。按 Ctrl + D，指向按钮说“点击这里”。本地模式通过 Windows 读取名称，无需截图。[要让模型看截图时，框选后确认发送](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=region)。
@@ -23,7 +25,7 @@
 
 - 本地模式通过系统控件定位。整窗视觉任务经授权后最多发送八张窗口截图，并附带指令、偏好和操作历史，首轮可附一张参考图。没有全屏持续推流。
 - 选区视觉任务经确认只发送一张裁剪图和本次提问，不含其他图片、语音音频、自定义指令和历史。每次提问都要重新框选。明确要求的单次点击还需另行确认。
-- [测试步骤](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md) · [英文索引](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt) · [MIT 许可](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE)。
+- [测试步骤（英文）](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md) · [MIT 许可](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE)。
 
 ## 机械臂控制器实验
 
