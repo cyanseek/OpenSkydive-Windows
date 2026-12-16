@@ -20,9 +20,9 @@
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="../../site.css?v=7">
-  <link rel="stylesheet" href="../../windows/guide.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Windows 能用 Skydive 吗？","description":"了解 Windows 10 和 11 上的独立开源替代方案。先在本机确认中文语音识别器能不能用，再核对免安装包，试试指向按钮和修改 Excel 图表。","inLanguage":"zh-CN","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/","mainEntityOfPage":"https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/","dateModified":"2026-12-16","image":"https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.zh-cover.jpg","about":{"@type":"SoftwareApplication","name":"OpenSkydive for Windows","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"},"citation":["https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac","https://learn.microsoft.com/zh-cn/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed"]}</script>
-  <script src="../../windows/guide.js?v=61" defer></script>
+  <link rel="stylesheet" href="../../windows/guide.css?v=2">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Windows 能用 Skydive 吗？","description":"了解 Windows 10 和 11 上的独立开源替代方案。先在本机确认中文语音识别器能不能用，再核对免安装包，试试指向按钮和修改 Excel 图表。","inLanguage":"zh-CN","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/","mainEntityOfPage":"https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/","dateModified":"2026-12-17","image":"https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.zh-cover.jpg","about":{"@type":"SoftwareApplication","name":"OpenSkydive for Windows","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"},"citation":["https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac","https://learn.microsoft.com/zh-cn/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed"]}</script>
+  <script src="../../windows/guide.js?v=62" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -40,7 +40,7 @@
   <main>
     <section class="answer">
       <div class="copy">
-        <p class="eyebrow">Windows 10 / 11 · 2026 年 12 月 16 日</p>
+        <p class="eyebrow">Windows 10 / 11 · 2026 年 12 月 17 日</p>
         <h1>Windows 能用<br>Skydive 吗？</h1>
         <p class="lead"><a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI 官方的 Skydive 目前仅支持 Mac</a>。升级 ChatGPT 套餐也不会在 Windows 上开通它。</p>
         <p class="product">OpenSkydive 是独立开发的开源 Windows 屏幕助手。指着按钮说“点击这里”，核对标记后再确认。没装中文语音识别器也可以打字。</p>
@@ -48,7 +48,7 @@
           <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip">下载 Windows 免安装版<span aria-hidden="true">↓</span></a>
           <a class="action" href="#speech">检查中文语音</a>
         </div>
-        <p class="meta">未签名 · 需要 .NET Framework 4.8 · <a href="#apps">找回窗口</a> · <a href="#verify">核对下载包</a></p>
+        <p class="meta">未签名 · 需要 .NET Framework 4.8 · <a href="#apps">找回窗口</a> · <a href="#installed">没启动的应用</a> · <a href="#verify">核对下载包</a></p>
       </div>
       <figure>
         <video id="button-test" width="1440" height="1296" muted playsinline controls preload="metadata" poster="../../clips/cursor.zh-cover.jpg" aria-label="两个同名的预览按钮。鼠标移到北区，标记仍留在南区。">
@@ -81,6 +81,24 @@
         <p>输入<strong>“查看 QQ 群名”</strong>或<strong>“查看微信群名”</strong>，核对窗口后允许本次读取。Windows 在本机识别一张窗口图。<strong>“查看群名”</strong>只筛选当前可见的文字，可能遗漏群名或混入聊天片段。</p>
         <p class="fine">部分客户端在托盘里只留后台进程，可能需要手动打开或解锁。程序不会替你登录、打开对话或滚动通讯录。<a href="https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md#打开或恢复应用">查看操作说明</a></p>
       </div>
+    </section>
+    <section id="installed" class="tools">
+      <div>
+        <p class="eyebrow">本机应用 · 语音或键盘</p>
+        <h2>软件没开，能读它的窗口吗？</h2>
+        <p>试试<strong>“读取字符映射表窗口文字”</strong>。这段实录从电脑上没有字符映射表进程开始。程序按名称找到它，最后从 19 行中搜到了窗口标题。</p>
+        <p>也可以按 <kbd>Ctrl + O</kbd> 搜索本机应用。从「已安装」里选中程序，会优先找回已有窗口。需要启动时，请先核对路径。读取画面要另行确认。</p>
+        <p class="fine">开麦后，Windows 桌面识别器可以用简单的应用名辅助识别。清单和路径留在本机。需要参数、只有商店入口或无法核验的程序，请先自行打开再选择窗口。</p>
+        <p><a class="textlink" href="../watch/installed/?t=8.25">直接看识别结果 ↗</a></p>
+      </div>
+      <figure>
+        <video id="installed-demo" width="1120" height="1176" playsinline controls preload="none" poster="../../clips/installed.zh-cover.jpg" aria-label="说出程序名，启动后在本机读取窗口标题。">
+          <source src="../../clips/installed.zh.mp4" type="video/mp4">
+          <track kind="captions" src="../../clips/installed.zh.vtt" srclang="zh" label="简体中文">
+          <a href="../../clips/installed.zh.mp4">MP4</a>
+        </video>
+        <figcaption><span>11 秒 · 合成普通话 · 脚本确认和搜索 · 符号有误读。 <a class="textlink" href="../watch/installed/">分步看 ↗</a></span></figcaption>
+      </figure>
     </section>
     <section id="speech" class="tools">
       <div>

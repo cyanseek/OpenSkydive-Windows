@@ -1,6 +1,6 @@
 # OpenSkydive for Windows
 
-**[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [快速开始](#快速开始) · [直接看四种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [English](README.md)
+**[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [English](README.md)
 
 OpenSkydive 是一款开源的 Windows 屏幕助手。要用中文语音控制电脑，先把鼠标停在按钮上，说“点击这里”，核对标记后再确认。也可以打字、修改 Excel 和 PowerPoint 图表，或框选一张截图问 AI。它是 Windows 10 和 11 上独立开发的 OpenAI Skydive 替代方案。
 
@@ -36,6 +36,8 @@ cd OpenSkydive-Windows
 ## 窗口最小化了，或者软件还没打开怎么办？
 
 在悬浮条按 **Ctrl + O**，按窗口名或进程号选择。也可以直接输入 **打开微信**、**打开QQ** 或 **打开计算器**。有匹配窗口就恢复，没启动就打开。选过的窗口最小化后，直接说下一条指令即可。普通话可以试试“打开扣扣”。
+
+**软件没开，也能直接问。** 试试 **读取字符映射表窗口文字**。选中「已安装」的字符映射表，核对路径并允许启动。看到窗口后，再允许本机读取。[看 11 秒实录，从没启动到读出标题](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/installed/)
 
 试试 **查看 QQ 群名** 或 **查看微信群名**。程序先找窗口，核对后点「仅允许本次」。Windows 在本机识别当前画面，只列出疑似群名的行，可能遗漏或混入消息。普通话可以说“查看扣扣群名”。[看 9 秒实录，最小化后读出 1048](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/window/) · [支持的应用、托盘恢复和命令行](manual/windows.zh-CN.md#打开或恢复应用)
 
@@ -77,6 +79,7 @@ cd OpenSkydive-Windows
 
 | 说出或输入 | 会发生什么 |
 | --- | --- |
+| `打开应用列表` | 搜索已有窗口和部分尚未启动的桌面程序。 |
 | `打开记事本` | 打开 Windows 记事本。 |
 | `打开微信` | 找回匹配的窗口，或启动已安装的微信。 |
 | `读取窗口文字` | 经确认后在本机识别，可搜索文字。 |
@@ -113,7 +116,7 @@ cd OpenSkydive-Windows
 ## 哪些数据会离开电脑？
 
 - **本地** 模式使用 Windows UI Automation 和已安装的桌面语音识别器。麦克风默认关闭。使用普通话或英语语音需要对应的识别器。
-- 点 **应用** 时，窗口标题和进程号只在本机列出。**读取窗口文字** 经确认后会在内存中截取一个窗口。程序不保存识别结果，也不发送给模型。关闭即可清除结果视图。
+- 点 **应用** 时，在本机列出窗口标题、进程号和可用的桌面程序。开麦时，识别器会用部分本机应用名辅助识别。**读取窗口文字** 经确认后会在内存中截取一个窗口。程序不保存识别结果，也不发送给模型。关闭即可清除结果视图。
 - **视觉选区** 在本机预览窗口。确认后，只向所选模型发送一张裁剪图和这次提问，不附带选区外画面、语音音频、自定义指令、参考图或历史记录。下次提问需重新框选。
 - **整窗视觉** 经确认后，每项任务最多发送 8 张窗口截图，以及任务、自定义指令和动作历史。首张窗口图可随附一张参考图。每次操作都要单独确认。两种视觉模式都需避开敏感内容，留意服务商的收费和数据政策。
 - API 密钥仅在本次运行期间保存在内存中。设置和自定义指令保存在本机。

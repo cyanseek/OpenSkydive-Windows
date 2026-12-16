@@ -50,15 +50,15 @@ for (const url of urls) {
 }
 for (const lang of ['', 'zh/']) {
   const home = read(lang + 'index.html');
-  for (const name of ['voice', 'point', 'cursor', 'region', 'window', 'robot']) {
+  for (const name of ['voice', 'point', 'cursor', 'region', 'window', 'installed', 'robot']) {
     assert(home.includes('href="watch/' + name + '/"'));
     assert(seen.has(root + lang + 'watch/' + name + '/'));
   }
   // Without JavaScript each choice still opens a real video page.
   const choices = Array.from(home.matchAll(/<a href="watch\/(\w+)\/" data-demo="(\w+)"/g), m => [m[1], m[2]]);
-  assert.deepEqual(choices, [['voice','chart'], ['cursor','cursor'], ['region','region'], ['window','window']]);
+  assert.deepEqual(choices, [['voice','chart'], ['cursor','cursor'], ['region','region'], ['window','window'], ['installed','installed']]);
   assert(home.includes('id="alternative"'));
-  assert.equal(home.includes('id="alt-sound"'), !!lang);
+  assert(home.includes('id="alt-sound"'));
   const schema = JSON.parse(home.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
   assert.equal(schema.url, root + lang);
   assert.equal(schema.image, root + 'clips/' + (lang ? 'cursor.zh-cover.jpg' : 'quick.en-cover.jpg'));
@@ -126,6 +126,18 @@ for (const zh of [false, true]) {
   assert(region.includes('clips/region.' + tag + '.mp4'));
   assert(region.includes('clips/region.' + tag + '-crop.png'));
   assert(region.includes(zh ? '(475, 935)' : '(477, 936)'));
+  const installed = read(lang + 'watch/installed/index.html');
+  for (const route of routes) assert(route.includes(root + lang + 'watch/installed/'));
+  assert(guide.includes('id="installed"') && prep.includes("'#installed'"));
+  assert(read(lang + 'index.html').includes('href="windows/#installed"'));
+  for (const file of [guide, installed]) {
+    assert(file.includes('clips/installed.' + tag + '.mp4'));
+    assert(file.includes('clips/installed.' + tag + '.vtt'));
+    assert(file.includes('width="1120" height="1176"'));
+  }
+  assert.equal((installed.match(/class="moment"/g) || []).length, 5);
+  assert(guide.includes('watch/installed/?t=8.25') && installed.includes('data-offset="8.25"'));
+  assert(installed.includes('id="hear"'));
   const restore = read(lang + 'watch/window/index.html');
   for (const route of routes) assert(route.includes(root + lang + 'watch/window/'));
   assert(restore.includes('clips/window.' + tag + '.mp4'));

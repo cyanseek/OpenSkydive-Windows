@@ -17,7 +17,7 @@ Settings let you pick a different shortcut, choose English or Chinese, change th
 
 Press **Ctrl + O** or click **Apps**. Search by title, app name or PID. Select the exact window if several accounts or documents are open. **Other app** lets you choose a trusted local desktop executable. Check its full path before allowing the launch. Text, speech and model replies cannot supply a program path.
 
-- **Already selected**. Minimize the window and give a fresh command. The bar restores that window before locating the control. Moving to another window, changing the title or minimizing during a pending click can stop the request. A pointer reference needs a new point after restoration.
+- **Already selected**. Minimize the window and give a fresh command. The bar restores that window before locating the control. Moving to another window, changing the title or minimizing during a pending click can stop the request. A pointer reference needs a new point after restoration. If the original window has closed or its title has changed, **Read window text** offers a fresh selection filtered by program name. You choose the new window before the next approval.
 - **In the tray**. Try `Open WeChat` or `Open QQ`. For a single supported hidden WeChat client, OpenSkydive asks its verified installation to show the same window. Some clients keep only a background service or a sign-in panel. Unlock the app yourself. The tool cannot bypass a login, look inside a closed conversation or switch accounts.
 - **Closed**. Supported names include WeChat, QQ, Notepad, Calculator, Paint, Excel, PowerPoint, Word, Edge and Chrome. The app must already be installed. The launcher checks Windows system paths or an installed application and its signature. If a program opens through a launcher and hands off to a different process, select its window in **Apps**.
 
@@ -28,6 +28,16 @@ From the extracted directory in PowerShell, use one command. The last example us
 .\OpenSkydive.exe --app wechat
 .\OpenSkydive.exe --app qq --pid 1234
 ```
+
+### Find another installed desktop app
+
+[Watch Character Map start and return its title in 11 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/installed/)
+
+1. Enter **Read Character Map window text**. To choose the app without reading it, try **Open app Character Map** or **Restore the minimized Character Map window**. Use the name shown on this PC. Press **Ctrl + O** or say **Show apps** to search manually.
+2. Pick a window by title and PID or choose an **Installed** entry. OpenSkydive looks for the same program path first. If it needs to start the app, check the full path and approve. Review it again if the app changes.
+3. Reading text requires a separate approval for that window. The explicit read command above uses local OCR even when Vision is selected.
+
+Apps looks up desktop programs in Windows. When the microphone starts, the desktop recognizer can also use simple English or Chinese names from that list. The list and file paths stay on this PC. If recognition misses a name, type it. Search covers desktop entries that can start directly without arguments. For Store-only apps, launchers with arguments or entries that cannot be verified, open the app manually and select its window.
 
 ### Read visible text on this PC
 

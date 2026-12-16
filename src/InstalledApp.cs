@@ -11,8 +11,8 @@ namespace DeskPilot
 {
     internal sealed partial class Session
     {
-        // Only the local file picker can supply this pathname. Do not route typed
-        // commands, model output, content from a window or shortcut arguments here.
+        // The user picks a file or an Apps row. Text, model output and
+        // shortcut arguments cannot supply the path.
         internal static bool LocalProgram(string path)
         {
             if (String.IsNullOrWhiteSpace(path) || path.Length<4 || path[1]!=':' || path[2]!='\\' ||
@@ -27,7 +27,9 @@ namespace DeskPilot
         static List<WindowIdentity> FromPath(string path,int pid)
         {
             var result=new List<WindowIdentity>();
-            foreach (var w in WindowIdentity.List(null,pid)) {
+            var processName=Path.GetFileNameWithoutExtension(path);
+            foreach (var w in WindowIdentity.List(null,pid,processName)) {
+                if (!String.Equals(w.App,processName,StringComparison.OrdinalIgnoreCase)) continue;
                 try {
                     using (var p=Process.GetProcessById(w.Pid))
                         if (String.Equals(p.MainModule.FileName,path,StringComparison.OrdinalIgnoreCase)) result.Add(w);
@@ -53,29 +55,51 @@ namespace DeskPilot
             string path=Path.GetFullPath(pick.FileName);
             if (!LocalProgram(path)) throw new InvalidOperationException(T(
                 "Choose an installed desktop app on a local drive.","请选择本机磁盘上已安装的普通桌面应用。"));
+            await OpenInstalled(path,null,token);
+        }
+
+        async Task<bool> UseExisting(string path,CancellationToken token)
+        {
             var matches=await Task.Run(()=>FromPath(path,0),token);
             token.ThrowIfCancellationRequested();
-            if (matches.Count>0) {
-                var item=matches.Count==1 ? matches[0] : (await PickWindow(matches,false,token)).Frame;
-                await BindWindow(item,token);
-                return;
-            }
-            await Ask(T("Launch this program? Only approve an app you trust.","启动以下程序？请仅允许你信任的应用。")+
-                "\n"+path,token);
+            if (matches.Count==0) return false;
+            var item=matches.Count==1 ? matches[0] : (await PickWindow(matches,false,token)).Frame;
+            await BindWindow(item,token);
+            return true;
+        }
+
+        async Task OpenInstalled(string path,DesktopProgram app,CancellationToken token)
+        {
+            if (await UseExisting(path,token)) return;
+            var selected=app ?? DesktopProgram.Picked(path);
+            if (selected.FilePath!=path) throw new OperationCanceledException();
+            Status=T("Checking the app…","正在核验应用…");
+            var fingerprint=await Task.Run(()=>selected.Verify(app!=null),token);
             token.ThrowIfCancellationRequested();
+            if (fingerprint==null) throw new InvalidOperationException(T(
+                "Could not verify the app. If you trust it, select the file in Other app.",
+                "未能核验应用。如信任该程序，请从“其他应用”手选文件。"));
+            await Ask(T("Launch this program? Only approve an app you trust.","启动以下程序？请仅允许你信任的应用。")+
+                (app==null ? "" : "\n"+app.Name+"  ·  "+app.Executable)+"\n"+path,token);
+            token.ThrowIfCancellationRequested();
+            if (await UseExisting(path,token)) return;
             if (!LocalProgram(path)) throw new OperationCanceledException();
-            using (var app=Process.Start(new ProcessStartInfo(path) {
-                UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(path)
-            })) {
+            var child=await Task.Run(()=>selected.Start(fingerprint,token),token);
+            using (child) {
                 var clock=Stopwatch.StartNew();
-                while (!app.HasExited && clock.ElapsedMilliseconds<12000) {
-                    await Task.Delay(250,token);
-                    var options=await Task.Run(()=>FromPath(path,app.Id),token);
+                while (clock.ElapsedMilliseconds<12000) {
+                    await Task.Delay(200,token);
+                    var options=await Task.Run(()=>FromPath(path,0),token);
                     token.ThrowIfCancellationRequested();
                     if (options.Count==0) continue;
                     await Task.Delay(260,token);
-                    if (options.Any(w=>!w.Same(true))) continue;
-                    await BindWindow(options.Count==1 ? options[0] : (await PickWindow(options,false,token)).Frame,token);
+                    var fresh=await Task.Run(()=>FromPath(path,0),token);
+                    token.ThrowIfCancellationRequested();
+                    var stable=fresh.Where(f=>options.Any(w=>w.Handle==f.Handle && w.Pid==f.Pid &&
+                        w.Same(true)) && (f.Usable || f.Sleeping)).ToList();
+                    if (stable.Count==0) continue;
+                    bool direct=fresh.Count==1 && child!=null && !child.HasExited && stable[0].Pid==child.Id;
+                    await BindWindow(direct ? stable[0] : (await PickWindow(stable,false,token)).Frame,token);
                     return;
                 }
             }

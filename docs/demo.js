@@ -35,6 +35,7 @@
   if (movie) {
     function jump(time) {
       offset = time;
+      languageLink();
       movie.currentTime = time;
       if (hear) movie.muted = false;
       movie.play().catch(() => movie.focus());
@@ -53,7 +54,13 @@
         movie.dataset.preview = '';
       }
     }
+    const toggle = document.querySelector('.film header a[lang]');
+    const otherLanguage = toggle && toggle.getAttribute('href');
+    const languageLink = () => {
+      if (toggle) toggle.setAttribute('href', otherLanguage + (offset ? '?t=' + offset : ''));
+    };
     if (offset) movie.currentTime = offset;
+    languageLink();
     for (const a of moments) {
       a.addEventListener('click', e => {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -160,10 +167,12 @@
   };
   const zh = document.documentElement.lang.startsWith('zh');
   const demos = zh ? {
+    installed: ['一句话，打开再读。', '说“读取字符映射表窗口文字”。先核对要启动的程序，再允许本机识别。Windows 读到 19 行，搜出了一行标题。', '11 秒 · 合成普通话 · 脚本确认和搜索', '看启动和读取步骤'],
     cursor: ['点击这里。', '两个按钮都叫“预览”。鼠标停在南区，说“点击这里”。标记出现后移到北区，再确认。结果只有南区收到点击。', '8 秒 · 合成普通话 · 真实点击', '看确认步骤'],
     window: ['读取窗口文字。', '图表最小化了。说出这句指令，原窗口就会恢复。确认后在本机识别，搜索 1048 就能找到那一行。', '9 秒 · 合成普通话 · 本机识别', '看窗口恢复步骤'],
     region: ['指出图例。', '框选一张图，核对后只发送选区和这句提问。看看指针落在哪里。需要配置视觉模型，点击还要单独确认。', '7.5 秒 · 合成普通话 · 模型答复回放', '看框选步骤']
   } : {
+    installed: ['Start it by voice.', 'Character Map is closed. Ask to read its window, check the path and approve launch. Allow a local read and search 19 lines for the title.', '11s · Synthetic Mandarin · Scripted approvals and search', 'See each step'],
     cursor: ['Click here.', 'Two buttons say “Preview.” Press Enter with the mouse over South, then move to North. Only South gets the click after approval.', '8s · Typed input · One real click', 'See how it works'],
     window: ['Read window text.', 'The chart is minimized. Type this command to bring it back. Approve one local read, then search for 1048 in the result.', '9s · Typed input · Local OCR', 'See how it works'],
     region: ['Show me the legend.', 'Select a chart and review the image before sharing it with a vision model. See where the pointer lands. A click needs a separate approval.', '7.5s · Typed input · Recorded reply', 'See the replay']
@@ -185,7 +194,7 @@
     note.hidden = isChart;
     speak.hidden = !isChart;
     short.hidden = true;
-    const hasVoice = id === 'cursor' || id === 'window';
+    const hasVoice = id === 'installed' || (zh && (id === 'cursor' || id === 'window'));
     if (sound) sound.hidden = !hasVoice;
     const suffix = isChart ? '' : '?demo=' + id;
     locale.setAttribute('href', other + suffix);
@@ -210,12 +219,12 @@
       alternate.muted = true;
       alternate.loop = true;
       alternate.dataset.clip = id;
-      alternate.width = id === 'window' ? 1280 : 1440;
-      alternate.height = id === 'window' ? 1312 : 1296;
+      alternate.width = id === 'installed' ? 1120 : id === 'window' ? 1280 : 1440;
+      alternate.height = id === 'installed' ? 1176 : id === 'window' ? 1312 : 1296;
       alternate.setAttribute('aria-label', text);
       alternate.poster = stem + '-cover.jpg';
       const track = document.createElement('track');
-      track.kind = sound && hasVoice ? 'captions' : 'descriptions';
+      track.kind = hasVoice ? (zh ? 'captions' : 'subtitles') : 'descriptions';
       track.srclang = zh ? 'zh' : 'en';
       track.label = zh ? '简体中文' : 'English';
       track.src = stem + '.vtt';

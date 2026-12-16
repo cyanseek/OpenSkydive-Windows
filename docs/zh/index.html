@@ -18,9 +18,9 @@
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
   <meta property="og:locale" content="zh_CN">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../site.css?v=8">
+  <link rel="stylesheet" href="../site.css?v=9">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OpenSkydive for Windows","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/","description":"用中文语音控制电脑。鼠标指着按钮说“点击这里”，或框选截图问 AI。下载 Windows 免安装版，试试屏幕标注和 Office 图表编辑。OpenSkydive 是独立开源的 OpenAI Skydive 替代方案。","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip","image":"https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.zh-cover.jpg","license":"https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE","inLanguage":["en","zh-CN"],"softwareRequirements":".NET Framework 4.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-  <script src="../demo.js?v=7" defer></script>
+  <script src="../demo.js?v=8" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -57,6 +57,7 @@
           <a href="watch/cursor/" data-demo="cursor">点按钮</a>
           <a href="watch/region/" data-demo="region">问截图</a>
           <a href="watch/window/" data-demo="window">读窗口</a>
+          <a href="watch/installed/" data-demo="installed">开应用</a>
         </div>
         <video id="quick" data-preview muted loop playsinline controls preload="none" poster="../voice-intro.jpg" width="1040" height="936" aria-label="练习图表，7 秒静音剪辑">
           <source src="../voice-quick.mp4" type="video/mp4">
@@ -151,8 +152,8 @@
     <section id="faq">
       <h2>常见问题</h2>
       <div><details open><summary>Windows 怎么用中文语音控制电脑？需要把截图发给 AI 吗？</summary><p><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip">下载 Windows 免安装包</a>，解压后打开 OpenSkydive.exe。选「图表练习」，点「语音演示」，不用开麦克风。自己说话时，在设置里选择中文，装好匹配的 Windows 桌面语音识别器，在悬浮条按 Ctrl + D。<a href="watch/cursor/">用鼠标指着按钮说“点击这里”</a>走本地模式，不截图。要问 AI 画面内容时，切到视觉模式，<a href="watch/region/">框选并确认要发的截图</a>。点击仍需另外确认。</p></details>
-      <details open><summary>Windows 现在能用 ChatGPT Skydive 吗？</summary><p>截至 2026 年 12 月 16 日，<a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI 帮助中心</a>列出的 Skydive 仍只支持 Mac。OpenSkydive 是独立开发的 Windows 应用，使用 Windows 控件和可选的视觉模型。它不能开通 ChatGPT 的官方功能，也不使用你的 ChatGPT 套餐。 <a href="windows/">看 Windows 使用条件与下载包校验</a>。</p></details>
-      <details open id="apps"><summary>窗口最小化、收进托盘或还没打开，怎么办？</summary><p>直接输入“打开微信”“打开QQ”或“打开计算器”。选过的窗口最小化后，发新指令就能尝试恢复。多开时按 Ctrl + O 选具体窗口。也可以直接输入“查看 QQ 群名”或“查看微信群名”。确认后，在本机识别当前可见的文字。<a href="windows/#apps">按进程号找回窗口 ↗</a></p></details>
+      <details open><summary>Windows 现在能用 ChatGPT Skydive 吗？</summary><p>截至 2026 年 12 月 17 日，<a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI 帮助中心</a>列出的 Skydive 仍只支持 Mac。OpenSkydive 是独立开发的 Windows 应用，使用 Windows 控件和可选的视觉模型。它不能开通 ChatGPT 的官方功能，也不使用你的 ChatGPT 套餐。 <a href="windows/">看 Windows 使用条件与下载包校验</a>。</p></details>
+      <details open id="apps"><summary>窗口最小化、收进托盘或还没打开，怎么办？</summary><p>直接输入“打开微信”“打开QQ”或“打开计算器”。选过的窗口最小化后，发新指令就能尝试恢复。多开时按 Ctrl + O 选具体窗口。也可以直接输入“查看 QQ 群名”或“查看微信群名”。确认后，在本机识别当前可见的文字。<a href="windows/#installed">按名称找没打开的应用 ↗</a> · <a href="windows/#apps">按进程号找回窗口 ↗</a></p></details>
       <details><summary>鼠标指到按钮上，可以说“点击这里”吗？</summary><p>可以。在「本地」按 Ctrl + D，指向所选窗口中的可用按钮，说“点击这里”。等标记出现，再移动鼠标去确认。按钮需要有 Windows 能读取的名称，全程不截图。<a href="watch/cursor/">看看两个“预览”按钮，哪个收到点击</a>。</p></details>
       <details><summary>能边说话边让 AI 看屏幕、点按钮吗？</summary><p>悬浮条支持说话或打字。本地指令通过控件名称操作。需要识图时，配置好视觉模型，选择<a href="watch/region/">框选一块区域提问</a>或授权整窗任务。前者发送一次裁剪图，后者最多发送八张窗口截图。可以先看<a href="watch/point/">圈选按钮再点击</a>，或试试<a href="#office">改 Excel 和 PowerPoint 图表</a>。</p></details>
       <details><summary>不填 API 密钥能做什么？</summary><p>本地模式支持内置指令，可以编辑练习图表、打开记事本、查找兼容应用中的具名控件。它依靠 Windows UI 自动化接口工作，可能找不到缺少无障碍名称的自绘按钮。</p></details>

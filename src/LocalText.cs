@@ -20,7 +20,7 @@ namespace DeskPilot
         static readonly Regex direct=new Regex(
             @"^(?:read (?:visible |window |on[- ]screen )?text|read (?<group>group (?:chat )?names)|(?:本地)?(?:读取|识别|读出)(?:窗口|画面|屏幕|可见)?(?:文字|文本)|(?:查看|读取|识别)(?<group>群(?:聊)?名(?:称)?))$");
         static readonly Regex named=new Regex(
-            @"^(?:(?:read|show) (?<name>.+?) (?:(?:visible |window )?text|(?<group>group (?:chat )?names))|read (?:window )?text (?:in|from) (?<name>.+?)|(?:查看|读取|识别|读出)\s*(?<name>.+?)\s*(?:的)?(?:(?:窗口|画面|可见)?(?:文字|文本)|(?<group>群(?:聊)?名(?:称)?)))$");
+            @"^(?:(?:read|show) (?:the )?(?<name>.+?) (?:(?:visible |window )?text|(?<group>group (?:chat )?names))|read (?:window )?text (?:in|from) (?:the )?(?<name>.+?)|(?:查看|读取|识别|读出)\s*(?<name>.+?)\s*(?:的)?(?:(?:窗口|画面|可见)?(?:文字|文本)|(?<group>群(?:聊)?名(?:称)?)))$");
         static readonly Regex pair=new Regex(
             @"^(?<open>.+?)(?:\s*[,，]\s*(?:然后|再|then )?|\s+and (?:then )?|(?:并|然后|再))(?<read>.+)$");
         internal static bool TryParse(string phrase,out string key,out bool group)
@@ -33,7 +33,7 @@ namespace DeskPilot
             if (!m.Success) {
                 m=named.Match(q);
                 if (m.Success) {
-                    key=AppCatalog.Key(m.Groups["name"].Value);
+                    key=AppCatalog.Key(AppCatalog.AppPhrase(m.Groups["name"].Value));
                 } else {
                     var p=pair.Match(q);
                     if (!p.Success) return false;
@@ -225,7 +225,7 @@ namespace DeskPilot
                 hint.Visibility=q.Length>0 ? Visibility.Collapsed : Visibility.Visible;
                 var found=lines.Where(x=>(candidates.IsChecked!=true || LocalText.Candidate(x)) &&
                     x.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0).ToArray();
-                count.Text=found.Length+T(" lines"," 行");
+                count.Text=found.Length+T(found.Length==1 ? " line" : " lines"," 行");
                 result.Text=String.Join(Environment.NewLine,found);
             };
             search.TextChanged+=(s,e)=>update();

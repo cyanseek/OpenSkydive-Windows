@@ -48,13 +48,20 @@ namespace DeskPilot
                 default: return null;
             }
         }
+        // Only strip state words around an explicit app request. Keep app keys,
+        // command-line values and program paths exact.
+        internal static string AppPhrase(string name)
+        {
+            name=Regex.Replace(name.Trim(),@"^(?:应用\s*|app )","");
+            name=Regex.Replace(name,@"^(?:(?:已?最小化|隐藏|(?:收)?在托盘里|托盘里|托盘中|已关闭|还?没(?:有)?(?:打开|启动)|尚未启动)的\s*|(?:minimized|hidden|closed) )","");
+            return Regex.Replace(name,@"(?:(?:的)?窗口| window)$","").Trim();
+        }
         internal static string Request(string normalized)
         {
             var m=Regex.Match(normalized,@"^(?:(?:open|launch|restore|bring back|switch to|show) (?:the )?|(?:打开|启动|切换到|恢复|唤起|调出|呼出)(?:一下)?\s*)(.+?)$");
-            if (!m.Success) m=Regex.Match(normalized,@"^把\s*(.+?)\s*(?:打开|恢复|唤起|调出)$");
+            if (!m.Success) m=Regex.Match(normalized,@"^把\s*(.+?)\s*(?:打开|恢复|唤起|调出|调出来)$");
             if (!m.Success) return null;
-            string name=Regex.Replace(m.Groups[1].Value,@"^(?:最小化|隐藏|托盘里|已关闭)的\s*","");
-            return Key(Regex.Replace(name,@"(?:的)?窗口$",""));
+            return Key(AppPhrase(m.Groups[1].Value));
         }
         internal static bool Matches(string key,string app)
         {
@@ -226,7 +233,7 @@ namespace DeskPilot
         }
         [DllImport("wintrust.dll",ExactSpelling=true)]
         static extern int WinVerifyTrust(IntPtr parent,ref Guid policy,ref Trust data);
-        static bool TrustedFile(string path)
+        internal static bool TrustedFile(string path)
         {
             var action=new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
             var file=new FileInfo { size=(uint)Marshal.SizeOf(typeof(FileInfo)) };

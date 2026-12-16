@@ -169,7 +169,7 @@ namespace DeskPilot
         }
 
         // Called only after Apps or a named application request.
-        internal static List<WindowIdentity> List(string key=null,int pid=0)
+        internal static List<WindowIdentity> List(string key=null,int pid=0,string executable=null)
         {
             var result=new List<WindowIdentity>();
             int own;
@@ -179,6 +179,7 @@ namespace DeskPilot
                 using (p) {
                     try {
                         string name=p.ProcessName;
+                        if (executable!=null && !String.Equals(name,executable,StringComparison.OrdinalIgnoreCase)) continue;
                         if ((pid==0 || pid==p.Id) && (key==null || AppCatalog.Matches(key,name))
                             || String.Equals(name,"ApplicationFrameHost",StringComparison.OrdinalIgnoreCase))
                             processes[p.Id]=name;
@@ -211,7 +212,7 @@ namespace DeskPilot
                     bool main=AppCatalog.ChatMain(item,style);
                     if ((!visible || (key!=null && AppCatalog.IsChat(app))) && !main) return true;
                     if (item.Class=="Progman" || item.Class=="WorkerW" || item.Class=="Shell_TrayWnd") return true;
-                    if (key==null && visible && Cloaked(w) && !main && !Native.IsIconic(w)) return true;
+                    if (key==null && executable==null && visible && Cloaked(w) && !main && !Native.IsIconic(w)) return true;
                     result.Add(item);
                 } catch (ArgumentException) { }
                 catch (OperationCanceledException) { }

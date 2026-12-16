@@ -7,7 +7,7 @@ main > section { padding: clamp(38px,5vw,68px) 0; border-top: 1px solid var(--li
 :lang(zh) .answer h1 { font-size: clamp(44px,4.7vw,64px); word-break: keep-all; line-height: 1.15 }
 .lead { max-width: 31em }
 .product { margin-top: 16px; max-width: 34em }
-.answer figure { max-width: 476px; justify-self: center }
+.answer figure, #installed figure { max-width: 476px; justify-self: center }
 video { border-radius: 21px; background: #172624 }
 figcaption { margin-top: 12px; font-size: 13.5px; line-height: 1.5; color: #47605a; display: flex; align-items: center; gap: 14px }
 button, input { font: inherit }
@@ -47,7 +47,7 @@ code, kbd { overflow-wrap: anywhere }
   .answer { gap: 24px }
   .answer .copy { max-width: 670px }
   .answer .cta { margin: 22px 0 12px }
-  .answer figure { max-width: 515px; width: 100% }
+  .answer figure, #installed figure { max-width: 515px; width: 100% }
   .next .tools { gap: 0 }
   .product, .lead { max-width: none }
 }
@@ -62,3 +62,8 @@ code, kbd { overflow-wrap: anywhere }
   .tools h2, .next h2, .start h2 { font-size: 32px }
   summary { align-items: center }
 }
+#installed { align-items: center }
+#installed figure { width: 100% }
+#installed video { aspect-ratio: 20 / 21 }
+#installed h2 { margin-top: 16px }
+@media(max-width: 910px) { #installed figure { grid-row: 1 } }

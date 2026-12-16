@@ -19,7 +19,7 @@
   const language = byId('language');
   const original = language.href;
   const languageLink = () => {
-    language.href = original + (['#speech', '#verify', '#apps'].includes(location.hash) ? location.hash : '');
+    language.href = original + (['#speech', '#verify', '#apps', '#installed'].includes(location.hash) ? location.hash : '');
   };
   languageLink();
   window.addEventListener('hashchange', languageLink);

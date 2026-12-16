@@ -45,10 +45,10 @@ namespace DeskPilot
 
         public void Start(Dispatcher dispatcher)
         {
-            Listen(dispatcher,r=>r.SetInputToDefaultAudioDevice());
+            Listen(dispatcher,r=>r.SetInputToDefaultAudioDevice(),true);
         }
 
-        internal void Listen(Dispatcher dispatcher,Action<SpeechRecognitionEngine> source)
+        internal void Listen(Dispatcher dispatcher,Action<SpeechRecognitionEngine> source,bool includePrograms=false)
         {
             Dispose();
             var speech=Create(Ui.Zh);
@@ -76,6 +76,7 @@ namespace DeskPilot
             try {
                 source(speech);
                 speech.RecognizeAsync(RecognizeMode.Multiple);
+                if (includePrograms) AddProgramNames(speech,Ui.Zh);
             } catch { Dispose(); throw; }
         }
         public void Dispose()

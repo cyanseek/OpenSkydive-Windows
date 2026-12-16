@@ -133,14 +133,33 @@ namespace DeskPilot
                 string readApp;
                 bool groups;
                 if (LocalText.TryParse(goal,out readApp,out groups)) {
+                    // A new read can offer a fresh choice if the previous
+                    // window is gone. Never carry a stale approval or action over.
+                    string hint=null;
+                    if (readApp==null && target!=null && !target.Identity.Same(true)) {
+                        var key=AppCatalog.Names.FirstOrDefault(k=>AppCatalog.Matches(k,target.App));
+                        hint=key==null ? target.App : AppCatalog.Name(key);
+                        target=null;
+                        ShowTarget();
+                    }
                     if (readApp!=null || target==null) {
-                        await Launch(readApp,token);
+                        await Launch(readApp,token,0,hint);
                         token.ThrowIfCancellationRequested();
                         if (target==null) return;
                         if (readApp!=null && !AppCatalog.Matches(readApp,target.App))
                             throw new OperationCanceledException();
                     }
                     await ReadText(groups,token);
+                    return;
+                }
+                bool localRead;
+                var search=DesktopProgram.Search(goal,out localRead);
+                // An explicit local read stays on this PC even with a robot
+                // target or an attached screenshot.
+                if (search!=null && (localRead || search.Length==0 || DesktopProgram.ExplicitApp(goal))) {
+                    await Launch(null,token,0,search);
+                    token.ThrowIfCancellationRequested();
+                    if (localRead && target!=null) await ReadText(false,token);
                     return;
                 }
 #if VISION
@@ -183,6 +202,10 @@ namespace DeskPilot
                             await Launch(first.text,token);
                             return;
                     }
+                }
+                if (!model && search!=null && actions.Count==0 && (!IsOffice || ChartRequest.Parse(goal)==null)) {
+                    await Launch(null,token,0,search);
+                    return;
                 }
                 if (target==null) {
                     Status=T("Choose a window above, press ","点上方选择窗口，或在目标应用里按 ")+Shortcut+T(" in an app, or try Practice.","。也可以试试图表练习。");

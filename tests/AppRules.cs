@@ -15,9 +15,10 @@ namespace DeskPilot
 
         static void AppRules()
         {
-            foreach (var sample in new[]{"打开微信","请帮我恢复微信窗口","把微信打开","恢复最小化的微信","打开微信的窗口","切换到 WeChat","Open Weixin","restore WeChat"})
+            ProgramRules();
+            foreach (var sample in new[]{"打开微信","请帮我恢复微信窗口","把微信打开","恢复最小化的微信","打开微信的窗口","切换到 WeChat","Open Weixin","restore WeChat","restore the minimized WeChat window","把收在托盘里的微信调出来","打开应用微信"})
                 Assert(Parse(sample).text==AppCatalog.WeChat,"WeChat launch · "+sample);
-            foreach (var sample in new[]{"打开QQ","打开 Q Q","调出腾讯 QQ","启动扣扣","switch to QQ"})
+            foreach (var sample in new[]{"打开QQ","打开 Q Q","调出腾讯 QQ","启动扣扣","switch to QQ","打开还没启动的 QQ","open app QQ"})
                 Assert(Parse(sample).text==AppCatalog.QQ,"QQ launch · "+sample);
             foreach (var sample in new[]{"Don't open QQ","不要打开微信","open QQ.exe","open qq --url example",
                 "Open WeChat and type hello","请解释打开微信","打开微信并发送消息","把微信打开并提交","把别人的微信打开","打开QQ的窗口并发送","show me Excel","打开cmd","open powershell"})
@@ -56,11 +57,11 @@ namespace DeskPilot
                 "Read QQ group names","Show QQ group chat names","Open QQ and then read group names"})
                 Assert(LocalText.TryParse(sample,out app,out group) && app==AppCatalog.QQ && group,
                     "Read QQ groups locally · "+sample);
-            foreach (var sample in new[]{"查看微信群名","识别微信的群聊名称","打开微信并查看群名","read WeChat group names"})
+            foreach (var sample in new[]{"查看微信群名","识别微信的群聊名称","打开微信并查看群名","read WeChat group names","查看托盘里的微信群名","查看最小化的微信窗口的群名"})
                 Assert(LocalText.TryParse(sample,out app,out group) && app==AppCatalog.WeChat && group,
                     "Read WeChat groups locally · "+sample);
             foreach (var sample in new[]{"读取计算器文字","打开计算器，读取窗口文字","Open Calculator and read window text",
-                "Read Calculator text","Read text from calculator"})
+                "Read Calculator text","Read text from calculator","Read the closed Calculator window text","读取最小化的计算器窗口文字"})
                 Assert(LocalText.TryParse(sample,out app,out group) && app=="calc.exe" && !group,
                     "One named window · "+sample);
             foreach (var sample in new[]{"不要读取 QQ 群名","输入查看微信群名","打开微信并查看群名然后发送",
@@ -114,6 +115,7 @@ namespace DeskPilot
                     await pick;
                     var frame=host.target;
                     Assert(frame!=null && frame.Handle==w && !Native.IsIconic(w),"Menu restores the selected external window");
+                    await AppSearch(host);
                     host.Bar.Activate();
                     await Task.Delay(150);
                     var cancel=host.ShowApps();
@@ -169,6 +171,9 @@ namespace DeskPilot
                     await chooseForRead;
                     Assert(host.review==null && host.textView==null,"Decline one-step local read");
                     Assert(Native.Title(w)=="OpenSkydive test fixture","No changes to the fixture");
+                    fixture.CloseMainWindow();
+                    Assert(await Task.Run(()=>fixture.WaitForExit(2500)),"Close the owned target");
+                    await ClosedWindowSearch(host);
                 } finally {
                     host.Stop(false);
                     if (!fixture.HasExited) { fixture.CloseMainWindow(); fixture.WaitForExit(2000); }

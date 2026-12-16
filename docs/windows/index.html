@@ -20,9 +20,9 @@
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/windows/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="../site.css?v=7">
-  <link rel="stylesheet" href="../windows/guide.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Can I use Skydive on Windows?","description":"See which Windows 10 and 11 features work locally. Check for desktop speech recognition, verify the portable OpenSkydive ZIP, then try a button or an Excel chart.","inLanguage":"en","url":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","mainEntityOfPage":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","dateModified":"2026-12-16","image":"https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.en-cover.jpg","about":{"@type":"SoftwareApplication","name":"OpenSkydive for Windows","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","url":"https://cyanseek.github.io/OpenSkydive-Windows/","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"},"citation":["https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac","https://learn.microsoft.com/en-us/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed"]}</script>
-  <script src="../windows/guide.js?v=61" defer></script>
+  <link rel="stylesheet" href="../windows/guide.css?v=2">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Can I use Skydive on Windows?","description":"See which Windows 10 and 11 features work locally. Check for desktop speech recognition, verify the portable OpenSkydive ZIP, then try a button or an Excel chart.","inLanguage":"en","url":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","mainEntityOfPage":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","dateModified":"2026-12-17","image":"https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.en-cover.jpg","about":{"@type":"SoftwareApplication","name":"OpenSkydive for Windows","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","url":"https://cyanseek.github.io/OpenSkydive-Windows/","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"},"citation":["https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac","https://learn.microsoft.com/en-us/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed"]}</script>
+  <script src="../windows/guide.js?v=62" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -40,7 +40,7 @@
   <main>
     <section class="answer">
       <div class="copy">
-        <p class="eyebrow">Windows 10 and 11 · December 16, 2026</p>
+        <p class="eyebrow">Windows 10 and 11 · December 17, 2026</p>
         <h1>Can I use Skydive on Windows?</h1>
         <p class="lead"><a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI lists Skydive for Mac only</a>. Upgrading a ChatGPT plan won’t enable it on Windows.</p>
         <p class="product">OpenSkydive is an independent, open-source Windows app. You can point to a button, mark it and approve one click. Try typing first or use an installed desktop speech recognizer.</p>
@@ -48,7 +48,7 @@
           <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip">Download ZIP<span aria-hidden="true">↓</span></a>
           <a class="action" href="#speech">Check voice support</a>
         </div>
-        <p class="meta">Portable · Unsigned · .NET Framework 4.8 · <a href="#apps">Open apps</a> · <a href="#verify">Verify the ZIP</a></p>
+        <p class="meta">Portable · Unsigned · .NET Framework 4.8 · <a href="#apps">Open apps</a> · <a href="#installed">Closed apps</a> · <a href="#verify">Verify the ZIP</a></p>
       </div>
       <figure>
         <video id="button-test" width="1440" height="1296" muted playsinline controls preload="metadata" poster="../clips/cursor.en-cover.jpg" aria-label="Two Preview buttons. The mark remains on South while the cursor moves to North.">
@@ -81,6 +81,24 @@
         <p>Type <strong>Read QQ group names</strong> or <strong>Read WeChat group names</strong> and confirm the window. Windows OCR reads one image on your PC. <strong>Read group names</strong> filters the visible lines. It can miss names or include message snippets.</p>
         <p class="fine">Some tray apps keep only a background process. You may need to open or unlock the app yourself. OpenSkydive does not sign in, open chats or scroll through contacts. <a href="https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md#open-or-restore-an-app">Read the guide</a></p>
       </div>
+    </section>
+    <section id="installed" class="tools">
+      <div>
+        <p class="eyebrow">Desktop apps · Voice or keyboard</p>
+        <h2>Can I read an app before I open it?</h2>
+        <p>Try <strong>Read Character Map window text</strong>. This recording starts with Character Map closed. OpenSkydive finds the app, then a local search picks out the title from 19 lines.</p>
+        <p>Or press <kbd>Ctrl + O</kbd> and pick an <strong>Installed</strong> entry. OpenSkydive tries an existing window first. Check the path before launch and approve the read separately.</p>
+        <p class="fine">When you turn on the mic, Windows can use simple app names to improve recognition. The list and paths stay on your PC. Open Store-only apps, launchers with arguments or unverified entries yourself and select their window.</p>
+        <p><a class="textlink" href="../watch/installed/?t=8.25">Jump to the result ↗</a></p>
+      </div>
+      <figure>
+        <video id="installed-demo" width="1120" height="1176" playsinline controls preload="none" poster="../clips/installed.en-cover.jpg" aria-label="Start Character Map by voice and read the title.">
+          <source src="../clips/installed.en.mp4" type="video/mp4">
+          <track kind="subtitles" src="../clips/installed.en.vtt" srclang="en" label="English">
+          <a href="../clips/installed.en.mp4">MP4</a>
+        </video>
+        <figcaption><span>11s · Synthetic Mandarin · Scripted approvals and search. Some symbols are misread. <a class="textlink" href="../watch/installed/">View steps ↗</a></span></figcaption>
+      </figure>
     </section>
     <section id="speech" class="tools">
       <div>

@@ -111,7 +111,7 @@ namespace DeskPilot
             await FocusBar(w.Handle,token);
         }
 
-        async Task Launch(string key,CancellationToken token,int pid=0)
+        async Task Launch(string key,CancellationToken token,int pid=0,string search=null)
         {
             if (key!=null && !AppCatalog.Names.Contains(key)) throw new InvalidOperationException(T("Unknown app.","不支持的应用名称。"));
             var preferred=target;
@@ -122,8 +122,9 @@ namespace DeskPilot
             if (key==null) {
                 // Cancel keeps a valid selection, never a previous approval.
                 try {
+                    var programs=DesktopProgram.List();
                     var options=await Task.Run(()=>AppCatalog.Windows(),token);
-                    choice=await PickWindow(options,true,token);
+                    choice=await PickWindow(options,true,token,search,programs);
                     token.ThrowIfCancellationRequested();
                 } catch (OperationCanceledException) {
                     if (!token.IsCancellationRequested && target==preferred && preferred!=null &&
@@ -139,6 +140,10 @@ namespace DeskPilot
             if (choice!=null) {
                 if (choice.Frame!=null) { await BindWindow(choice.Frame,token); return; }
                 if (choice.Browse) { await BrowseInstalled(token); return; }
+                if (choice.Installed!=null) {
+                    await OpenInstalled(choice.Installed.FilePath,choice.Installed,token);
+                    return;
+                }
                 key=choice.Key;
             }
             var frames=await Task.Run(()=>AppCatalog.Find(key,pid),token);
@@ -207,12 +212,14 @@ namespace DeskPilot
             internal WindowIdentity Frame;
             internal string Key;
             internal bool Browse;
+            internal DesktopProgram Installed;
             public string Label { get;set; }
             public string Detail { get;set; }
             public string State { get;set; }
             public override string ToString() { return Label+" "+Detail+" "+State; }
         }
-        async Task<AppRow> PickWindow(List<WindowIdentity> frames,bool includeApps,CancellationToken token)
+        async Task<AppRow> PickWindow(List<WindowIdentity> frames,bool includeApps,CancellationToken token,string initial=null,
+            Task<List<DesktopProgram>> programs=null)
         {
             token.ThrowIfCancellationRequested();
             var panel=Ui.Load("Apps.xaml");
@@ -230,8 +237,8 @@ namespace DeskPilot
             ((TextBlock)panel.FindName("Heading")).Text=includeApps ? T("Open an app or window","打开应用或窗口") :
                 T("Which window?","选择一个窗口");
             ((TextBlock)panel.FindName("Caption")).Text=includeApps ?
-                T("Select a window to restore it. App names also work before launch. This list stays on this PC.",
-                  "选窗口可以恢复它，选应用也可以直接启动。列表只在本机显示。") :
+                T("Restore a window or find an installed desktop app. Check the path before launch. This list stays on this PC.",
+                  "恢复窗口，或搜索还没启动的桌面应用。请核对启动路径。列表只在本机显示。") :
                 frames.Count>1 ? T("Several windows match. Select by title and process ID.","找到多个窗口，请按窗口标题和进程号选择。") :
                 T("Confirm the window opened by the launcher. Check the title and process ID.",
                   "请确认启动器打开的窗口，核对标题和进程号。");
@@ -260,17 +267,31 @@ namespace DeskPilot
                         State=T("Open app","打开应用") });
                 }
             }
+            bool loading=includeApps, updating=false;
+            AppRow explicitChoice=null;
+            filter.Text=initial ?? "";
             Action refresh=()=>{
                 string query=filter.Text.Trim();
                 var items=rows.Where(x=>x.ToString().IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+                updating=true;
                 choices.ItemsSource=items;
+                choices.SelectedIndex=-1;
+                if (explicitChoice!=null && items.Contains(explicitChoice))
+                    choices.SelectedItem=explicitChoice;
+                // A title match can precede an installed program of the same
+                // name. Enter must not act on an ambiguous or partial list.
+                if (items.Count==1 && (!loading || query.StartsWith("PID ",StringComparison.OrdinalIgnoreCase)))
+                    choices.SelectedIndex=0;
+                updating=false;
                 hint.Visibility=filter.Text.Length==0 ? Visibility.Visible : Visibility.Collapsed;
-                count.Text=items.Count+T(" matches"," 项");
-                if (items.Count==1) choices.SelectedIndex=0;
+                count.Text=items.Count+T(items.Count==1 ? " match" : " matches"," 项")+(loading ? "  …" : "");
                 accept.IsEnabled=choices.SelectedItem!=null;
             };
-            choices.SelectionChanged+=(s,e)=>accept.IsEnabled=choices.SelectedItem!=null;
-            filter.TextChanged+=(s,e)=>refresh();
+            choices.SelectionChanged+=(s,e)=>{
+                if (!updating) explicitChoice=choices.SelectedItem as AppRow;
+                accept.IsEnabled=choices.SelectedItem!=null;
+            };
+            filter.TextChanged+=(s,e)=>{ explicitChoice=null; refresh(); };
             refresh();
             AppRow pick=null;
             Action choose=()=>{
@@ -302,6 +323,19 @@ namespace DeskPilot
             panel.Closed+=(s,e)=>done.TrySetResult(true);
             using (token.Register(()=>panel.Dispatcher.BeginInvoke(new Action(()=>{ if (panel.IsVisible) panel.Close(); })))) {
                 panel.Show();
+                if (includeApps) {
+                    // Never block window selection, even when Explorer is busy.
+                    var installed=programs ?? DesktopProgram.List();
+                    if (await Task.WhenAny(done.Task,installed)==installed && panel.IsVisible &&
+                        !token.IsCancellationRequested) {
+                        foreach (var entry in await installed) {
+                            rows.Add(new AppRow { Installed=entry, Label=entry.Name,
+                                Detail=entry.Executable, State=T("Installed","已安装") });
+                        }
+                        loading=false;
+                        refresh();
+                    }
+                }
                 await done.Task;
             }
             token.ThrowIfCancellationRequested();
