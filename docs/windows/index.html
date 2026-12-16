@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="../site.css?v=7">
   <link rel="stylesheet" href="../windows/guide.css?v=3">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Can I use Skydive on Windows?","description":"See which Windows 10 and 11 features work locally. Check for desktop speech recognition, verify the portable OpenSkydive ZIP, then try a button or an Excel chart.","inLanguage":"en","url":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","mainEntityOfPage":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","dateModified":"2026-12-17","image":"https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.en-cover.jpg","about":{"@type":"SoftwareApplication","name":"OpenSkydive for Windows","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","url":"https://cyanseek.github.io/OpenSkydive-Windows/","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"},"citation":["https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac","https://learn.microsoft.com/en-us/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed"]}</script>
-  <script src="../windows/guide.js?v=80" defer></script>
+  <script src="../windows/guide.js?v=81" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -72,6 +72,7 @@
         <p class="eyebrow">Find a window · Ctrl + O</p>
         <h2>What if the app is minimized or closed?</h2>
         <p><a class="textlink" href="../apps/">Compare both recordings and copy seven app commands ↗</a></p>
+        <p>In Apps, check <strong>Read text after opening</strong> to request a local read. Confirm after you see the window. The checkbox resets each time. Type <code>PID 1234</code> with the full process ID to find a specific instance.</p>
         <p>Try <strong>Open Calculator</strong>. If the app is closed, OpenSkydive starts the installed copy. Try <strong>Open WeChat</strong> or <strong>Open QQ</strong> for a window in the system tray. Press <kbd>Ctrl + O</kbd> to choose by title or process ID.</p>
         <p><a class="textlink" href="../watch/window/">Watch the 9-second replay ↗</a> Minimized the window you selected? Give a new command. The bar restores that window first. Point again before asking for a click, as the control may have moved.</p>
         <p>You can also open Notepad, Paint, Excel, PowerPoint, Word, Edge and Chrome by name. For another installed desktop program, choose <strong>Other app</strong> and check its path before confirming.</p>
@@ -146,10 +147,10 @@
     </section>
     <section id="verify" class="tools">
       <div>
-        <p class="eyebrow">OpenSkydive · v0.8.0</p>
+        <p class="eyebrow">OpenSkydive · v0.8.1</p>
         <h2>Does your ZIP match the release?</h2>
-        <p>Select the original ZIP to compare its SHA-256 with the published value for version 0.8.0. The browser reads the file locally and does not upload it. A match checks the bytes. The executable remains unsigned.</p>
-        <p><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.8.0/OpenSkydive-Windows.zip">Download v0.8.0</a> · <a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.8.0/OpenSkydive-Windows.zip.sha256">Published checksum</a></p>
+        <p>Select the original ZIP to compare its SHA-256 with the published value for version 0.8.1. The browser reads the file locally and does not upload it. A match checks the bytes. The executable remains unsigned.</p>
+        <p><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.8.1/OpenSkydive-Windows.zip">Download v0.8.1</a> · <a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.8.1/OpenSkydive-Windows.zip.sha256">Published checksum</a></p>
         <p class="fine"><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases">For other versions, use that release’s checksum.</a></p>
       </div>
       <div class="result">
@@ -159,7 +160,7 @@
           <p id="status" role="status">Select OpenSkydive-Windows.zip</p>
         </div>
         <p class="fine">Expected SHA-256</p>
-        <code class="hash" id="expected" data-bytes="3075484">c50e5346359a0c4ac765cde2fe11e6e768f79588334e416dc54266cbbeab3c73</code>
+        <code class="hash" id="expected" data-bytes="3077231">bb0853579703bb56429d16b8bf13ff9af695c10a213097d5d20e52aa819653a5</code>
       </div>
     </section>
     <section class="next">
