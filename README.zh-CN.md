@@ -18,6 +18,8 @@
 
 [下载免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)，全部解压，双击 **OpenSkydive.exe**，选择 **图表练习**。请保留旁边的 **arm** 文件夹。程序未签名。[Windows 指南](manual/windows.zh-CN.md)
 
+**中文语音控制与屏幕标注**　先试“圈出深色模式”，再说“点击它”。[看两次点击的区别](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/)
+
 练习窗口点 **语音演示**，本机合成四条指令，识别后直接修改练习图表。无需打开麦克风，需要同语言的 Windows 桌面语音识别器和合成音色。
 
 ### 从源码构建

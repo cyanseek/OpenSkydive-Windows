@@ -12,7 +12,11 @@ Seven-second cut from Practice. Synthesized Mandarin, recognized locally by Wind
 
 An open-source alternative to OpenAI Skydive for Windows. Use voice or text to control Windows 10 and 11. Find a button, circle it, then say “Click it.” Edit a selected Excel or PowerPoint chart with your approval. Local commands need no API key.
 
-[Quick start](#quick-start) · [Try a command](#try-a-command) · [RoboDive Sim](#robodive-sim) · [Privacy](#what-leaves-my-pc) · [中文 · 语音控制电脑、圈选按钮和修改图表](README.zh-CN.md)
+[Quick start](#quick-start) · [Try a command](#try-a-command) · [RoboDive Sim](#robodive-sim) · [Privacy](#what-leaves-my-pc) · [简体中文](README.zh-CN.md)
+
+**Windows 中文语音控制与屏幕标注**　[下载开源桌面版](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) · [看 16 秒演示](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) · [中文指南](manual/windows.zh-CN.md)
+
+选中 Excel 或 PowerPoint 图表，说“改成柱状图，图例放右边”，核对后确认。想试试圈选按钮？在图表练习里说“圈出深色模式”，再说“点击它”。[看屏幕标注的效果](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/)
 
 ## Quick start
 
