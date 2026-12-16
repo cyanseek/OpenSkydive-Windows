@@ -1,0 +1,16 @@
+name: Report a Windows issue · 反馈问题
+description: Help reproduce a desktop problem · 帮助复现桌面问题
+body:
+  - type: input
+    id: system
+    attributes:
+      label: Windows version, app and display scale · Windows 版本、应用和缩放比例
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: What did you ask for? What happened? · 输入的指令和实际表现
+      description: Leave out private screenshots, personal information and credentials. 请隐去私人截图、个人信息和密钥。
+    validations:
+      required: true

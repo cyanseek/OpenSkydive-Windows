@@ -17,13 +17,15 @@ namespace DeskPilot
     {
         // Two responses, no model or external network. Exercise the desktop
         // consent boundary, image transport and resulting real mouse action.
-        static async Task Serve(TcpListener local,string[] answers)
+        static async Task Serve(TcpListener local,string[] answers,Action<int,string> inspect=null)
         {
             int sequence=0;
             foreach (var answer in answers) {
                 using (var client=await local.AcceptTcpClientAsync())
                 using (var stream=client.GetStream()) {
-                    var reader=new StreamReader(stream,Encoding.ASCII);
+                    // Read one character per HTTP byte, then decode the body.
+                    var bytes=Encoding.GetEncoding(28591);
+                    var reader=new StreamReader(stream,bytes,false);
                     string line=await reader.ReadLineAsync();
                     if (line==null || !line.StartsWith("POST /v1/chat/completions ")) throw new Exception("Unexpected test URL.");
                     int length=0;
@@ -40,13 +42,17 @@ namespace DeskPilot
                     }
                     var buffer=new char[length];
                     if (await reader.ReadBlockAsync(buffer,0,length)!=length) throw new Exception("Short HTTP request.");
-                    string body=new string(buffer);
-                    if (!body.Contains("data:image/png;base64,iVBOR") || !body.Contains("practice-test")) throw new Exception("Image or goal missing.");
-                    if (sequence>0 && !body.Contains("1 click ")) throw new Exception("Action history missing.");
+                    string body=Encoding.UTF8.GetString(bytes.GetBytes(buffer));
+                    if (!body.Contains("data:image/png;base64,iVBOR")) throw new Exception("Image missing.");
+                    if (inspect!=null) inspect(sequence,body);
+                    else {
+                        if (!body.Contains("practice-test")) throw new Exception("Goal missing.");
+                        if (sequence>0 && !body.Contains("1 click ")) throw new Exception("Action history missing.");
+                    }
                     sequence++;
                     var obj=new { choices=new[]{new {message=new {content=answer}}} };
                     var json=new JavaScriptSerializer().Serialize(obj);
-                    var response=Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "+json.Length+"\r\n\r\n"+json);
+                    var response=Encoding.UTF8.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "+Encoding.UTF8.GetByteCount(json)+"\r\n\r\n"+json);
                     await stream.WriteAsync(response,0,response.Length);
                 }
             }
@@ -85,6 +91,17 @@ namespace DeskPilot
                 await run;
                 if (server.IsFaulted) await server;
                 Assert(host.practice.Bars && host.Status=="test-complete" && server.IsCompleted,"Two-turn loopback and real click ["+host.Status+"]");
+                await GuideTurns(host,listener,profile,port);
+                var incoming=listener.AcceptTcpClientAsync();
+                var blocked=host.Run("practice-test");
+                await Pending(host,blocked);
+                host.Approve(true);
+                if (await Task.WhenAny(incoming,Task.Delay(3500))!=incoming) throw new Exception("No request to the delayed endpoint.");
+                using (var connection=await incoming) {
+                    host.Bar.Activate();
+                    Assert(await Task.WhenAny(blocked,Task.Delay(2000))==blocked && host.active==null && host.review==null,
+                        "Manual focus takeover cancels an outstanding provider request");
+                }
             } finally {
                 host.Stop(false);
                 listener.Stop();

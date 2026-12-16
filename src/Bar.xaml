@@ -38,7 +38,12 @@
     <DockPanel x:Name="Grip" Background="Transparent" Cursor="SizeAll">
      <Path Data="M1,3 L10,10 L20,1 L13,16 L9,17 Z M1,10 L7,17 L4,17 Z" Fill="#8AF5C5" Width="21" Height="19" Stretch="Uniform" Margin="4,0,7,0"/>
      <TextBlock Text="OpenSkydive" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-     <TextBlock x:Name="Target" Margin="13,2,8,0" TextTrimming="CharacterEllipsis" Foreground="#B4BECB" VerticalAlignment="Center" FontSize="12"/>
+     <Button x:Name="Choose" Background="#242A34" Margin="9,0,6,0" Padding="8,3" HorizontalAlignment="Left">
+      <DockPanel>
+       <TextBlock Text="&#xE7C4;" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="#C1D0E1"/>
+       <TextBlock x:Name="Target" TextTrimming="CharacterEllipsis" Foreground="#CAD5E3" VerticalAlignment="Center" FontSize="12"/>
+      </DockPanel>
+     </Button>
     </DockPanel>
    </DockPanel>
    <Border Background="#232730" CornerRadius="15" Padding="5" Margin="0,9,0,8">
@@ -58,6 +63,9 @@
      <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="140">
       <TextBlock x:Name="ReviewText" TextWrapping="Wrap" Foreground="#FFE9B3" Margin="0,0,0,5"/>
      </ScrollViewer>
+     <CheckBox x:Name="ShareGuide" Visibility="Collapsed" VerticalContentAlignment="Center" Margin="0,4" Foreground="#FFE9B3">
+      <TextBlock x:Name="GuideSummary" TextWrapping="Wrap" MaxWidth="435"/>
+     </CheckBox>
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
       <Button x:Name="Decline" Content="Cancel" Background="#4F4433"/>
       <Button x:Name="Accept" Content="Allow once" Foreground="#28200F" Background="#FFDC8E"/>
@@ -73,15 +81,24 @@
      <Button x:Name="Clear" Content="Clear"/>
     </StackPanel>
    </DockPanel>
-   <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="#B9C4D1" FontSize="12" Margin="5,9,5,1"/>
+   <DockPanel Margin="5,9,5,1">
+    <TextBlock x:Name="MicStatus" DockPanel.Dock="Right" Margin="8,0,0,0" Foreground="#90EDC1" FontSize="12" Visibility="Collapsed"/>
+    <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="#B9C4D1" FontSize="12"/>
+   </DockPanel>
    <StackPanel x:Name="Options" Visibility="Collapsed" Margin="5,8">
     <Border Height="1" Background="#38404C" Margin="0,0,0,10"/>
-    <TextBlock x:Name="PrefTitle" FontWeight="SemiBold"/>
+    <UniformGrid Columns="3">
+     <TextBlock x:Name="HotkeyLabel" FontWeight="SemiBold"/>
+     <TextBlock x:Name="SpeedLabel" FontWeight="SemiBold"/>
+     <TextBlock x:Name="LanguageLabel" FontWeight="SemiBold"/>
+    </UniformGrid>
     <UniformGrid Columns="3" Margin="0,7">
      <ComboBox x:Name="Shortcut" Margin="0,0,5,0" Height="28" Foreground="#152024"/>
      <ComboBox x:Name="Speed" Margin="0,0,5,0" Height="28" Foreground="#152024"/>
      <ComboBox x:Name="Language" Height="28" Foreground="#152024"/>
     </UniformGrid>
+    <CheckBox x:Name="LiveGuide" Foreground="#EFF3F6" Margin="0,6,0,3" VerticalContentAlignment="Center"/>
+    <TextBlock x:Name="SpeechInfo" TextWrapping="Wrap" FontSize="12" Margin="0,3,0,10" Foreground="#B9C4D1"/>
     <TextBlock x:Name="InstructionLabel" Margin="0,4"/>
     <Border Background="#232730" CornerRadius="9" Padding="5"><TextBox x:Name="Instructions" FontSize="13" MaxLength="480"/></Border>
     <TextBlock x:Name="Provider" TextWrapping="Wrap" Margin="0,9" Foreground="#C8D2D9"/>

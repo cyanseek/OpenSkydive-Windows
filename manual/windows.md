@@ -5,7 +5,7 @@
 ## Choose a window
 
 1. Start `OpenSkydive.exe`. Click **Practice** for a sample chart or click inside another application.
-2. With the intended application in front, press **Ctrl + Alt + Space**. Check the window name at the top. Drag the OpenSkydive name to move the bar away from the controls.
+2. With the intended application in front, press **Ctrl + Alt + Space**. Or click **Choose a window** in the bar and click inside the target app within ten seconds. A normal click still reaches the app, so choose a harmless spot. Check the window name at the top. Drag the OpenSkydive name to move the bar away from the controls.
 3. Type a command and press Enter. The **Examples** menu fills the box without running a command. **↑** in an empty box recalls the previous request.
 4. When a review appears, check the destination, the proposed action and any highlighted point. Choose **Allow once** or **Cancel**. Give Windows a moment to return focus to the target.
 
@@ -31,7 +31,19 @@ Supported keys are `enter`, `tab`, `escape`, `backspace`, `up`, `down`, `left`, 
 
 ## Voice and text
 
-Click the microphone or press **Ctrl + D** in the bar. Local voice uses a matching Windows desktop speech recognizer. Try **Open demo**, then **Make it a bar chart**. While the mic is on, the status line shows the developing transcript. High-confidence local commands run after recognition. Otherwise, edit the transcript and press Enter. In Vision, check the transcript before submitting. Click the mic again to mute.
+Click the microphone or press **Ctrl + D** in the bar. Settings lists the available Windows desktop recognizer for the chosen language. A green language indicator stays visible while the mic is on.
+
+Try this sequence without touching the keyboard. Pause briefly between requests.
+
+1. **Open demo.** The practice window opens and the microphone stays on.
+2. **Make it a bar chart.** If Windows supplies a partial transcript, a dashed blue outline can show which control matches while you speak. It does not click, type, launch apps or send screenshots.
+3. **Move the legend to the right.** Then change your mind with **Actually, put it below.**
+4. **Circle dark mode.** The solid green ring shows the confirmed match. Say **Click it** to apply the change.
+5. **Stop listening.** The microphone turns off.
+
+The temporary preview works with practice controls and exact accessible names in Local mode. It depends on the installed recognizer and the app. Turn it off in Settings if you prefer. High-confidence local commands run only after final recognition. External inputs still need approval. If you correct a pending `Type Tuesday` with `Actually, Wednesday`, review the replacement before approving. Stop phrases can interrupt during recognition.
+
+Typing takes over and mutes voice. With a draft already present, turning the mic back on appends a transcript for review. An uncertain transcript or a Vision request also waits for Enter. No spoken response can approve a desktop action.
 
 If the desktop recognizer is missing, continue typing or use Windows voice typing with **Win + H** in the input box. Windows voice typing has separate settings and may use a cloud service. The browser simulator also has its own optional voice service.
 
@@ -41,7 +53,13 @@ Click **Local** to configure a provider, or open **Settings → Vision settings*
 
 Try a non-sensitive request such as “Where can I change the chart type?” With your approval OpenSkydive sends the selected window, request, custom instructions and prior actions from this task to the displayed service. It takes one still image per step, up to eight. Each desktop input needs a separate approval. Vision can return a label, mark a point, request a click, double-click, right-click, drag, scroll, key or one line of text, or ask a question.
 
-Treat every proposed action as a suggestion. Pages and documents can contain misleading instructions. Keep private text, passwords, messages and payment details out of the target window. A screenshot can include visible sensitive content even if a password control refuses typing. Hosted providers may charge for requests. Keys are session-only. To disconnect, open **Vision settings → Disconnect**. To switch back to local commands, click **Vision**.
+Treat every proposed action as a suggestion. Pages and documents can contain misleading instructions. Keep private text, passwords, messages and payment details out of the target window. A screenshot can include visible sensitive content even if a password control refuses typing. Switching windows or using the mouse or keyboard during a prediction cancels the pending request. Cancellation cannot recall data already sent. Hosted providers may charge for requests. Keys are session-only. To disconnect, open **Vision settings → Disconnect**. To switch back to local commands, click **Vision**.
+
+### Ask a follow-up
+
+Ask “Where is dark mode?” If the model points to or circles a control, try “Turn it on”. The next sharing prompt shows **Include previous guide** with the short label and position. It starts checked for direct references such as “Click it”. You can uncheck it or cancel. Only after you approve can that reference accompany the first new image. The previous screenshot and question stay out of the request. Check the new proposed action separately before approving it.
+
+Only the latest guide is held in memory. Clear the mark, stop, decline sharing, switch windows or models, disconnect, or change the target title or bounds to discard it.
 
 ## RoboDive Sim
 

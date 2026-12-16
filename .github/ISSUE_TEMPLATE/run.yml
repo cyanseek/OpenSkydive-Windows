@@ -1,0 +1,27 @@
+name: Share a RoboDive Sim replay · 提交挑战回放
+description: Blue Rescue v1 route and result · 蓝块急转 v1
+body:
+  - type: input
+    id: replay
+    attributes:
+      label: Replay code or link · 回放代码或链接
+      placeholder: 1.0-B1.7s-B2Y1R1
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: Controller · 操作方式
+      options:
+        - Human · 人工
+        - Assisted · 辅助
+        - Scripted · 脚本
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Version and steps · 版本与方法
+      description: Note any replay edits. For model runs, include the model, prompt and observation method. 请注明是否编辑了回放。模型参赛请写明版本、提示和观察方法。
+    validations:
+      required: true

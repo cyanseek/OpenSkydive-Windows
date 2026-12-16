@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
-for(const file of ['vendor/physics.js','simulation.js']){
+for(const file of ['vendor/physics.js','simulation.js','challenge.js']){
   vm.runInThisContext(readFileSync(join(__dirname,file),'utf8'),{filename:file});
 }
 const {Simulation,solve,forward,dist,objects,parse,unpack,dt}=ArmLab;
@@ -147,4 +147,54 @@ test('untrusted or out-of-order links cannot create or reset a run',()=>{
     assert.equal(s.replay(code),false);
   }
   assert.deepEqual(s.state(),state);
+});
+
+test('Blue Rescue compares physical path length, not how the actions were grouped',()=>{
+  const {verify}=ArmChallenge;
+  const result=verify('1.0-B1.7s-B2Y1R1');
+  assert.deepEqual(result,{task:'blue-rescue-v1',passed:true,sorted:3,travelCm:321,actions:3});
+  assert.deepEqual(verify('1.0-B1.7s-B2.1b0-Y1R1'),result);
+  assert.equal(verify('1.0-B1.7s-B2R1Y1').travelCm,345);
+  assert.deepEqual(verify('1.0-B1.7s-P.8y-B2Y1R1'),{...result,actions:4});
+});
+
+test('the correction window opens at carry and closes at release',()=>{
+  const {verify,windowOpen}=ArmChallenge;
+  const s=new Simulation();s.command('blue left');
+  const at=tick=>'1.0-B1.'+tick.toString(36)+'-B2Y1R1';
+  until(s,()=>windowOpen(s));
+  assert.equal(verify(at(s.tick-1)).reason,'window');
+  assert.equal(verify(at(s.tick)).passed,true);
+  until(s,()=>!windowOpen(s));
+  assert.equal(verify(at(s.tick-1)).passed,true);
+  assert.equal(verify(at(s.tick)).reason,'window');
+});
+
+test('a 3/3 final pose alone cannot pass Blue Rescue',()=>{
+  const invalid={
+    '1.0-R1Y1B2':'start',
+    '1.0-B1B2Y1R1':'start',
+    '1.0-B1.0-B2Y1R1':'window',
+    '1.0-B1.7s-B2R2Y1R1':'drops',
+    '1.0-B1.7s-B2GR1Y1':'miss',
+    '1.0-B1.7s-B2Y1R1.1b0-P':'unfinished',
+    '1.0-B1.7s-B2Y1R1.5jr-H':'budget',
+    '1.0-B1.7s-B2.4-R1':'invalid'
+  };
+  for(const [code,reason] of Object.entries(invalid))assert.equal(ArmChallenge.verify(code).reason,reason,code);
+  assert.equal(ArmChallenge.verify('1.0-B1.7s-B2'+'H'.repeat(32)).reason,'budget');
+});
+
+test('export verification discards claimed scores, states and events',()=>{
+  const {fromExport,verify}=ArmChallenge;
+  const s=new Simulation();
+  assert.ok(s.replay('1.0-B1.7s-B2Y1R1'));finish(s);
+  const fake={schema:'robodive-sim/1',state:{sorted:0},events:[],travelCm:0,commands:s.history};
+  assert.equal(verify(fromExport(fake)).travelCm,321);
+  fake.state.sorted=3;fake.commands[1].actions='B2R2Y1';
+  assert.equal(verify(fromExport(fake)).passed,false);
+  for(const item of [null,{tick:0.5,actions:'B1'},{tick:0,actions:'B1.7s-B2Y1R1'},
+    {tick:'0',actions:'B1'},{tick:0,actions:'__proto__'}]){
+    assert.equal(fromExport({...fake,commands:[item]}),null);
+  }
 });

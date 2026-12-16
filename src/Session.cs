@@ -27,13 +27,16 @@ namespace DeskPilot
         }
         internal void Stop(bool message)
         {
+            ForgetGuide();
             CancelTask();
             voice.Dispose(); UpdateVoice();
-            ink.Clear(); lastMark=null;
+            ink.Clear(); lastMark=null; interruptedLocal=null;
             if (message) Status=T("Stopped. Microphone off.","已停止，麦克风已关闭。");
         }
         void CancelTask()
         {
+            CancelChoice();
+            CancelPreview();
             var current=active;
             active=null;
             if (current!=null) current.Cancel();
@@ -46,23 +49,39 @@ namespace DeskPilot
             Get<Border>("Review").Visibility=Visibility.Collapsed;
             if (source!=null) source.TrySetResult(yes);
         }
-        async Task Ask(string detail,CancellationToken token)
+        async Task<bool> Ask(string detail,CancellationToken token,string guide=null,bool followUp=false)
         {
             token.ThrowIfCancellationRequested();
             var source=new TaskCompletionSource<bool>();
             review=source;
             Get<TextBlock>("ReviewText").Text=detail;
+            var include=Get<CheckBox>("ShareGuide");
+            include.Visibility=guide==null ? Visibility.Collapsed : Visibility.Visible;
+            include.IsChecked=guide!=null && followUp;
+            Get<TextBlock>("GuideSummary").Text=guide==null ? "" : T("Include previous guide · ","附上上次指引 · ")+guide;
             Get<Border>("Review").Visibility=Visibility.Visible;
             Status=T("Review before running. You can stop or change the request.","执行前请确认。你可以停止或改口。");
             Button("Decline").Focus();
-            bool yes=await source.Task;
-            token.ThrowIfCancellationRequested();
-            if (!yes) throw new OperationCanceledException();
+            try {
+                bool yes=await source.Task;
+                token.ThrowIfCancellationRequested();
+                if (!yes) throw new OperationCanceledException();
+                return guide!=null && include.IsChecked==true;
+            } finally {
+                if (review==null || review==source) {
+                    include.Visibility=Visibility.Collapsed;
+                    include.IsChecked=false;
+                    Get<TextBlock>("GuideSummary").Text="";
+                    Get<TextBlock>("ReviewText").Text="";
+                }
+            }
         }
         internal async void Start(string goal) { await Run(goal); }
         internal async Task Run(string goal)
         {
+            var previous=pendingLocal ?? interruptedLocal ?? lastMark;
             CancelTask();
+            interruptedLocal=null;
             ink.Clear();
             Options.Visibility=Visibility.Collapsed;
             previousGoal=goal;
@@ -71,21 +90,27 @@ namespace DeskPilot
             active=task;
             try {
                 Status=T("Working…","正在执行…");
+                CheckGuide();
                 var actions=Commands.Parse(goal,IsDemo,target!=null && target.Arm);
+                string correction=Commands.Correction(goal);
+                if (!model && previous!=null && actions.Count==0 && correction!=null &&
+                    (previous.kind=="point" || previous.kind=="circle" || previous.kind=="click" || previous.kind=="type"))
+                    actions.Add(new Step(previous.kind,correction));
                 if (actions.Count==1) {
                     var first=actions[0];
                     switch(first.kind) {
                         case "stop": Stop(true); return;
-                        case "clear": lastMark=null; Status=T("Cleared.","已清除。"); return;
-                        case "demo": ShowPractice(); return;
+                        case "clear": ForgetGuide(); lastMark=null; Status=T("Cleared.","已清除。"); return;
+                        case "demo": ForgetGuide(); ShowPractice(); return;
                         case "openarm": OpenArm(); return;
                         case "launch":
+                            ForgetGuide();
                             await Launch(first.text,token);
                             return;
                     }
                 }
                 if (target==null) {
-                    Status=T("Select an app with ","在目标应用里按 ")+Shortcut+T(" or choose Practice.","，或点击“图表练习”。");
+                    Status=T("Choose a window above, press ","点上方选择窗口，或在目标应用里按 ")+Shortcut+T(" in an app, or try Practice.","。也可以试试图表练习。");
                     return;
                 }
                 target.CheckTitle();
@@ -142,12 +167,11 @@ namespace DeskPilot
                         Status=T("Action sent to ","已向目标窗口发送动作 · ")+target.App;
                     }
                 }
-            } catch (OperationCanceledException error) {
-                System.Diagnostics.Debug.WriteLine(error.StackTrace);
-#if CHECKS
-                if (active==task) Console.WriteLine(error.StackTrace);
-#endif
-                if (active==task) Status=T("Stopped. Check the window, then press ↑ to retry.","已停止。检查窗口后按 ↑ 可重试。");
+            } catch (OperationCanceledException) {
+                if (active==task) {
+                    ForgetGuide();
+                    Status=T("Stopped. Check the window, then press ↑ to retry.","已停止。检查窗口后按 ↑ 可重试。");
+                }
             } catch (Exception ex) {
                 if (active==task) Status=ex.GetBaseException().Message;
             } finally {
@@ -159,7 +183,7 @@ namespace DeskPilot
         async Task Launch(string file,CancellationToken token)
         {
             string[] permitted={"notepad.exe","calc.exe","mspaint.exe"};
-            if (!permitted.Contains(file)) throw new InvalidOperationException("Unknown app.");
+            if (!permitted.Contains(file)) throw new InvalidOperationException(Ui.T("Unknown app.","暂不支持打开该应用。"));
             string path=Path.Combine(Environment.SystemDirectory,file);
             using (var proc=Process.Start(new ProcessStartInfo(path) { UseShellExecute=false })) {
                 string name=Path.GetFileNameWithoutExtension(file);
@@ -186,6 +210,7 @@ namespace DeskPilot
         {
             Stop(false);
             model=false;
+            ShowTarget();
             string root=AppDomain.CurrentDomain.BaseDirectory;
             string[] paths={ Path.Combine(root,"arm","index.html"), Path.Combine(root,"..","docs","arm","index.html") };
             string path=paths.FirstOrDefault(File.Exists);
@@ -203,10 +228,11 @@ namespace DeskPilot
             if (!b.Equals(selected.Bounds())) throw new OperationCanceledException();
             if (Native.GetForegroundWindow()!=selected.Handle && Native.GetForegroundWindow()!=Ui.Handle(Bar))
                 throw new OperationCanceledException();
+            uint input=Native.Last;
             if (Native.GetForegroundWindow()!=selected.Handle) Native.SetForegroundWindow(selected.Handle);
             await Task.Delay(140,token);
             selected.EnsureActive(b);
-            if (Native.Held) throw new OperationCanceledException();
+            if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
         }
         async Task RequestAction(Step step, Native.Box box, bool viaModel, CancellationToken token)
         {
@@ -215,15 +241,22 @@ namespace DeskPilot
             if (step.kind=="arm" && !selected.Arm)
                 throw new InvalidOperationException(T("Select the Arm Desk browser tab first.","请先选择 Arm Desk 浏览器窗口。"));
             var title=Native.Title(selected.Handle);
-            string detail=selected.App+"  ·  "+title+"\n"+step.kind+"   "+step.text;
+            string detail=selected.App+"  ·  "+title+"\n"+Describe(step);
             if (step.IsPointer || step.kind=="scroll") {
                 detail+="   ("+step.x+", "+step.y+")";
                 if (step.kind=="drag") detail+=" → ("+step.x2+", "+step.y2+")";
-                ink.Draw(Bar,selected,box,step,step.kind);
+                ink.Draw(Bar,selected,box,step,ActionName(step.kind));
             }
+            if (!viaModel) pendingLocal=step;
             try {
-                await Ask(detail+"\n"+T("Check the destination and any side effects before allowing.","请确认目标位置和执行后果。"),token);
-            } finally { if (!token.IsCancellationRequested) ink.Clear(); }
+                string caution=step.kind=="key" && step.text=="enter" ?
+                    T("Enter may submit the form or send a message. Check the target first.","回车可能提交表单或发出消息，请先核对目标。") :
+                    T("Check the destination and any side effects before allowing.","请确认目标位置和执行后果。");
+                await Ask(detail+"\n"+caution,token);
+            } finally {
+                if (pendingLocal==step) pendingLocal=null;
+                if (!token.IsCancellationRequested) ink.Clear();
+            }
             await Focus(selected,box,token);
             if (title!=Native.Title(selected.Handle)) throw new OperationCanceledException();
             uint input=Native.Last;
@@ -255,9 +288,30 @@ namespace DeskPilot
             }
         }
 
+        static string ActionName(string kind)
+        {
+            switch (kind) {
+                case "type": return T("Type","输入文字");
+                case "key": return T("Press","按键");
+                case "scroll": return T("Scroll","滚动");
+                case "click": return T("Click","点击");
+                case "doubleclick": return T("Double-click","双击");
+                case "rightclick": return T("Right-click","右击");
+                case "drag": return T("Drag","拖动");
+                case "arm": return "RoboDive Sim";
+                default: return kind;
+            }
+        }
+        static string Describe(Step step)
+        {
+            string text=step.text;
+            if (step.kind=="scroll" && Ui.Zh) text=text=="up" ? "向上" : "向下";
+            return ActionName(step.kind)+(String.IsNullOrEmpty(text) ? "" : "   "+text);
+        }
+
         static async Task Arm(Target selected, Native.Box box,string text,uint input,CancellationToken token)
         {
-            if (text.Length<1 || text.Length>160) throw new InvalidOperationException("Use a short arm instruction.");
+            if (text.Length<1 || text.Length>160) throw new InvalidOperationException(Ui.T("Use a short arm instruction.","机械臂指令请控制在 160 个字符以内。"));
             await Task.Run(()=>{
                 var edit=selected.Find("Arm Desk command",box,token,true);
                 token.ThrowIfCancellationRequested();
@@ -282,14 +336,41 @@ namespace DeskPilot
         }
 
 #if VISION
+        async Task<Step> Predict(string goal, string history, byte[] png, Target selected, uint input, CancellationToken token)
+        {
+            // A reply may no longer match the desktop after a manual takeover.
+            using (var pending=CancellationTokenSource.CreateLinkedTokenSource(token)) {
+                var check=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(75) };
+                check.Tick+=(s,e)=>{
+                    if (Native.GetForegroundWindow()!=selected.Handle || Native.Last!=input) pending.Cancel();
+                };
+                check.Start();
+                try {
+                    var step=await Vision.NextAsync(goal,prefs.Instructions,history,png,pending.Token);
+                    pending.Token.ThrowIfCancellationRequested();
+                    return step;
+                } finally { check.Stop(); }
+            }
+        }
+
         async Task ModelLoop(string goal,CancellationToken token)
         {
-            if (String.IsNullOrWhiteSpace(Vision.Status)) { model=false; ShowTarget(); throw new InvalidOperationException("Configure Vision first."); }
+            if (String.IsNullOrWhiteSpace(Vision.Status)) { model=false; ShowTarget(); throw new InvalidOperationException(Ui.T("Configure Vision first.","请先配置视觉服务。")); }
             string provider=Vision.Status;
-            await Ask(T("Share up to 8 images of this window with ","仅本次任务，最多发送 8 张窗口图像至 ")+provider+
+            var guide=priorGuide;
+            bool followUp=guide!=null && Commands.Parse(goal,false,false).Any(step=>step.kind=="again");
+            bool include=await Ask(T("Share up to 8 images of this window with ","仅本次任务，最多发送 8 张窗口图像至 ")+provider+
                 "\n"+target.App+"  ·  "+target.Title+"\n"+T("Also shared: task, custom instructions and step history. Keep private data out of view. Each action needs approval.",
-                "同时发送任务、自定义指令和操作历史。请移开私人信息。每个操作另行确认。"),token);
-            string history="";
+                "同时发送任务、自定义指令和操作历史。请移开私人信息。每个操作另行确认。"),token,
+                guide==null ? null : guide.Summary,followUp);
+            string history="", reference="";
+            CheckGuide();
+            if (include) {
+                if (guide!=priorGuide) throw new OperationCanceledException();
+                reference=guide.History;
+            }
+            ForgetGuide();
+            guide=null;
             for (int i=1;i<=8;i++) {
                 var selected=target;
                 var box=selected.Bounds();
@@ -301,15 +382,18 @@ namespace DeskPilot
                 token.ThrowIfCancellationRequested();
                 selected.EnsureActive(box); selected.CheckTitle();
                 if (Native.Last!=input || Vision.Status!=provider) throw new OperationCanceledException();
-                var step=await Vision.NextAsync(goal,prefs.Instructions,history,png,token);
+                var step=await Predict(goal,i==1 ? reference : history,png,selected,input,token);
+                reference="";
                 token.ThrowIfCancellationRequested();
                 selected.EnsureActive(box); selected.CheckTitle();
                 if (Native.Last!=input) throw new OperationCanceledException();
-                if (step==null) throw new InvalidOperationException("No model action.");
+                if (step==null) throw new InvalidOperationException(Ui.T("No model action.","视觉模型没有返回动作。"));
                 step.Validate(true);
                 if (step.kind=="done" || step.kind=="ask") { Status=step.text; return; }
                 if (step.IsMark) {
-                    ink.Draw(Bar,selected,box,step,step.text); Status=step.text;
+                    ink.Draw(Bar,selected,box,step,step.text);
+                    if (step.kind=="point" || step.kind=="circle") RememberGuide(selected,box,provider,step);
+                    else Status=step.text;
                     return;
                 }
                 if (step.kind=="wait") {

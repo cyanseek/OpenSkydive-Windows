@@ -62,7 +62,7 @@ namespace DeskPilot
         {
             get {
                 var i = new LastInput {size=8};
-                if (!GetLastInputInfo(ref i)) throw new InvalidOperationException("Input status unavailable.");
+                if (!GetLastInputInfo(ref i)) throw new InvalidOperationException(Ui.T("Input status unavailable.","无法读取键鼠状态，已停止。"));
                 return i.time;
             }
         }
@@ -71,11 +71,16 @@ namespace DeskPilot
             var owner = GetAncestor(WindowFromPoint(p), 2);
             return owner != handle;
         }
+        public static bool PointerOn(IntPtr handle)
+        {
+            Point p;
+            return GetCursorPos(out p) && !IsCovered(handle,p);
+        }
         public static bool Held { get { return Down(16)||Down(17)||Down(18)||Down(91)||Down(92)||Down(1)||Down(2); } }
         static void Send(params Input[] inputs)
         {
             if (SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(Input))) != inputs.Length)
-                throw new InvalidOperationException("Windows declined input.");
+                throw new InvalidOperationException(Ui.T("Windows declined input.","Windows 拒绝了输入，请使用普通权限窗口。"));
         }
         static Input Stroke(int code, bool up, bool unicode)
         {
@@ -104,8 +109,8 @@ namespace DeskPilot
             var start = b.At(step.x,step.y);
             var end = b.At(step.x2,step.y2);
             Point cursor;
-            if (!GetCursorPos(out cursor)) throw new InvalidOperationException("Pointer unavailable.");
-            if (IsCovered(target.Handle,start)) throw new InvalidOperationException("The control is covered. Move the bar and retry.");
+            if (!GetCursorPos(out cursor)) throw new InvalidOperationException(Ui.T("Pointer unavailable.","鼠标指针不可用。"));
+            if (IsCovered(target.Handle,start)) throw new InvalidOperationException(Ui.T("The control is covered. Move the bar and retry.","控件被遮挡，请移开悬浮条后重试。"));
             int n = Math.Max(2,delay/30);
             uint tick = Last;
             for (int i=1; i<=n; i++) {
@@ -113,7 +118,7 @@ namespace DeskPilot
                 target.EnsureActive(b);
                 if (tick != Last || Held) throw new OperationCanceledException();
                 if (!SetCursorPos(cursor.X + (start.X-cursor.X)*i/n, cursor.Y + (start.Y-cursor.Y)*i/n))
-                    throw new InvalidOperationException("Windows blocked pointer movement.");
+                    throw new InvalidOperationException(Ui.T("Windows blocked pointer movement.","Windows 阻止了移动鼠标。"));
                 tick=Last;
             }
             token.ThrowIfCancellationRequested();
@@ -153,12 +158,12 @@ namespace DeskPilot
         {
             Handle = handle;
             Native.GetWindowThreadProcessId(handle, out pid);
-            if (pid<=0) throw new InvalidOperationException("Choose an app first.");
+            if (pid<=0) throw new InvalidOperationException(Ui.T("Choose an app first.","请先选择目标窗口。"));
             using (var process=Process.GetProcessById(pid)) App=process.ProcessName;
             Title=Native.Title(handle);
             if (new [] { "cmd", "powershell", "pwsh", "windowsterminal", "conhost", "mintty", "consent",
                 "credentialuibroker","logonui","keepass","keepassxc","1password","bitwarden","wsl","bash" }.Contains(App.ToLowerInvariant()))
-                throw new InvalidOperationException("Choose a regular app outside terminals and password tools.");
+                throw new InvalidOperationException(Ui.T("Choose a regular app outside terminals and password tools.","请选择普通应用，不支持操作终端或密码工具。"));
             Bounds();
         }
         internal Native.Box Bounds()
@@ -168,7 +173,7 @@ namespace DeskPilot
             if (!Native.IsWindowVisible(Handle) || Native.IsIconic(Handle) ||
                 Native.GetWindowThreadProcessId(Handle,out id)==0 || id!=pid ||
                 !Native.GetWindowRect(Handle,out b) || b.Width<32 || b.Height<32 || b.Width>16384 || b.Height>16384)
-                throw new InvalidOperationException("Re-select a visible app with the shortcut.");
+                throw new InvalidOperationException(Ui.T("Re-select a visible app with the shortcut.","请重新选择一个可见的应用窗口。"));
             return b;
         }
         internal void EnsureActive(Native.Box b)
@@ -177,18 +182,18 @@ namespace DeskPilot
         }
         internal void CheckTitle()
         {
-            if (Native.Title(Handle)!=Title) throw new InvalidOperationException("Window changed. Select it again.");
+            if (Native.Title(Handle)!=Title) throw new InvalidOperationException(Ui.T("Window changed. Select it again.","目标窗口已变化，请重新选择。"));
         }
 
         internal byte[] Capture(Native.Box box)
         {
-            if ((long)box.Width*box.Height > 24000000) throw new InvalidOperationException("Resize the window first.");
+            if ((long)box.Width*box.Height > 24000000) throw new InvalidOperationException(Ui.T("Resize the window first.","请先缩小目标窗口。"));
             EnsureActive(box);
             using (var image = new Bitmap(box.Width,box.Height,PixelFormat.Format24bppRgb)) {
                 using (var g=Graphics.FromImage(image)) {
                     var dc = g.GetHdc();
                     try {
-                        if (!Native.PrintWindow(Handle,dc,2)) throw new InvalidOperationException("This window cannot be captured.");
+                        if (!Native.PrintWindow(Handle,dc,2)) throw new InvalidOperationException(Ui.T("This window cannot be captured.","无法获取该窗口的图像。"));
                     } finally { g.ReleaseHdc(dc); }
                 }
                 EnsureActive(box);
@@ -196,7 +201,7 @@ namespace DeskPilot
                 var sample=image.GetPixel(0,0);
                 for (int y=1;y<box.Height && !varied;y+=19)
                     for (int x=1;x<box.Width && !varied;x+=19) varied = image.GetPixel(x,y)!=sample;
-                if (!varied) throw new InvalidOperationException("No image available from this window.");
+                if (!varied) throw new InvalidOperationException(Ui.T("No image available from this window.","窗口没有提供可用的图像。"));
                 double scale=Math.Min(1.0,1440.0/Math.Max(box.Width,box.Height));
                 using (var small = new Bitmap(image,(int)(box.Width*scale),(int)(box.Height*scale)))
                 using (var buffer = new MemoryStream()) {
@@ -211,7 +216,7 @@ namespace DeskPilot
         internal AutomationElement Find(string query, Native.Box box, CancellationToken token, bool editOnly=false)
         {
             string q=Normal(query);
-            if (q.Length==0) throw new InvalidOperationException("Give a visible control name.");
+            if (q.Length==0) throw new InvalidOperationException(Ui.T("Give a visible control name.","请输入可见的控件名称。"));
             if (editOnly) {
                 var root=AutomationElement.FromHandle(Handle);
                 var label=new AndCondition(new PropertyCondition(AutomationElement.NameProperty,query),
@@ -224,7 +229,7 @@ namespace DeskPilot
                         return field;
                     token.WaitHandle.WaitOne(100);
                 }
-                throw new InvalidOperationException("Open Arm Desk and focus its command field first.");
+                throw new InvalidOperationException(Ui.T("Open Arm Desk and focus its command field first.","请先打开 Arm Desk 并点击指令输入框。"));
             }
             var nodes=new Queue<AutomationElement>();
             var walker=TreeWalker.ControlViewWalker;
@@ -252,39 +257,57 @@ namespace DeskPilot
                 } catch (ElementNotAvailableException) { }
             }
             var found=exact.Count>0 ? exact : partial;
-            if (found.Count==0) throw new InvalidOperationException("No matching accessible control. Try its exact label.");
+            if (found.Count==0) throw new InvalidOperationException(Ui.T("No matching accessible control. Try its exact label.","未找到可访问控件，请输入界面上的完整名称。"));
             if (found.Count>1) {
                 var r=found[0].Current.BoundingRectangle;
                 if (found.Skip(1).Any(e=>!r.IntersectsWith(e.Current.BoundingRectangle)))
-                    throw new InvalidOperationException("More than one match. Use a more specific label.");
+                    throw new InvalidOperationException(Ui.T("More than one match. Use a more specific label.","匹配了多个控件，请用更完整的名称。"));
             }
             return found[0];
         }
 
-        internal void Locate(Step step, Native.Box b, CancellationToken token)
+        internal bool LocateExact(Step step, Native.Box box, CancellationToken token)
         {
-            var r=Find(step.text,b,token).Current.BoundingRectangle;
-            step.x=b.RelX(r.X+r.Width/2);
-            step.y=b.RelY(r.Y+r.Height/2);
+            token.ThrowIfCancellationRequested();
+            var name=new PropertyCondition(AutomationElement.NameProperty,step.text,PropertyConditionFlags.IgnoreCase);
+            var visible=new AndCondition(name,new PropertyCondition(AutomationElement.IsOffscreenProperty,false),
+                new PropertyCondition(AutomationElement.IsEnabledProperty,true),new PropertyCondition(AutomationElement.IsPasswordProperty,false));
+            var items=AutomationElement.FromHandle(Handle).FindAll(TreeScope.Descendants,visible);
+            token.ThrowIfCancellationRequested();
+            if (items.Count!=1) return false;
+            var r=items[0].Current.BoundingRectangle;
+            if (r.IsEmpty || r.Width<=0 || r.Height<=0 || !box.Contains(new Point((int)(r.X+r.Width/2),(int)(r.Y+r.Height/2)))) return false;
+            Position(step,box,r);
+            return true;
+        }
+        static void Position(Step step,Native.Box b,System.Windows.Rect r)
+        {
+            step.x=Math.Min(1000,b.RelX(r.X+r.Width/2));
+            step.y=Math.Min(1000,b.RelY(r.Y+r.Height/2));
             step.x2=Math.Min(1000,b.RelX(r.Right));
             step.y2=Math.Min(1000,b.RelY(r.Bottom));
+        }
+        internal void Locate(Step step, Native.Box b, CancellationToken token)
+        {
+            if (LocateExact(step,b,token)) return;
+            Position(step,b,Find(step.text,b,token).Current.BoundingRectangle);
         }
 
         internal void CheckFocus(bool typing, bool arm)
         {
             var focus=AutomationElement.FocusedElement;
             if (focus==null || focus.Current.IsPassword || !focus.Current.HasKeyboardFocus)
-                throw new InvalidOperationException("Select a non-password field.");
+                throw new InvalidOperationException(Ui.T("Select a non-password field.","请选择普通输入框，不能使用密码框。"));
             var type=focus.Current.ControlType;
             if (typing && type!=ControlType.Edit && type!=ControlType.Document)
-                throw new InvalidOperationException("Click a text field before invoking OpenSkydive.");
+                throw new InvalidOperationException(Ui.T("Click a text field before invoking OpenSkydive.","请先点进文本框，再唤起 OpenSkydive。"));
             if (arm && (!Arm || focus.Current.Name!="Arm Desk command" || type!=ControlType.Edit))
-                throw new InvalidOperationException("Select the Arm Desk command field.");
+                throw new InvalidOperationException(Ui.T("Select the Arm Desk command field.","请选中 Arm Desk 的指令输入框。"));
             var root=AutomationElement.FromHandle(Handle);
             var walker=TreeWalker.RawViewWalker;
             for (int i=0;i<60 && focus!=null;i++,focus=walker.GetParent(focus))
                 if (Automation.Compare(focus,root)) return;
-            throw new InvalidOperationException("Focus left the chosen window.");
+            throw new InvalidOperationException(Ui.T("Focus left the chosen window.","焦点已离开目标窗口。"));
         }
     }
 }

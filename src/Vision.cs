@@ -76,7 +76,7 @@ namespace DeskPilot
                     bool local = provider.SelectedIndex == 3;
                     port.Enabled = local;
                     key.Enabled = !local;
-                    model.Text = new [] { "gpt-6.3-astra", "claude-opus-5-5", "gemini-3.5-flash", "gemma3:4b" }[provider.SelectedIndex];
+                    model.Text = new [] { "gpt-6.3-astra", "claude-opus-5-5", "gemini-3.8-flash", "gemma3:4b" }[provider.SelectedIndex];
                     info.Text = local
                       ? (zh ? "发送到本机的视觉模型，使用兼容 OpenAI 的 Chat Completions 接口。先启动可信服务。请检查它是否向外转发内容。" :
                          "Start a trusted vision server with OpenAI-compatible Chat Completions on 127.0.0.1. Check whether it forwards data. No cloud key is sent.")
@@ -179,7 +179,7 @@ namespace DeskPilot
                     s = (string)ArrayOf(o,"content").Single(x => (string)x["type"] == "text")["text"];
                 else if (provider == "Gemini")
                     s = (string)ArrayOf((Dictionary<string,object>)ArrayOf(o,"candidates").Single()["content"],"parts")
-                        .Single(x => x.ContainsKey("text") && !x.ContainsKey("thought"))["text"];
+                        .Single(x => x.ContainsKey("text") && (!x.ContainsKey("thought") || Object.Equals(x["thought"],false)))["text"];
                 else if (provider == "Local")
                     s = (string)((Dictionary<string,object>)ArrayOf(o,"choices").Single()["message"])["content"];
                 else throw Bad();

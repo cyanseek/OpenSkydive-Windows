@@ -1,0 +1,27 @@
+name: Windows and RoboDive Sim
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, test and verify the portable ZIP
+        shell: powershell
+        run: .\package.ps1
+      - name: Check the offline build
+        shell: powershell
+        run: .\build.ps1 -OfflineOnly -Test -OutputDirectory .\dist\offline
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node docs/arm/test.cjs
+      - run: node docs/arm/verify.cjs "1.0-B1.7s-B2Y1R1"

@@ -1,0 +1,17 @@
+# OpenSkydive for Windows
+
+> Independent open-source Windows alternative to OpenAI Skydive. It can find a button by its accessibility name, mark it and offer to click it. Speak or type. Requires Windows 10 or 11 and .NET Framework 4.8.
+
+## Quick answers
+
+- [Download the portable ZIP](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) and [check the release](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest). Unsigned. Extract all files. Run OpenSkydive.exe and choose Practice. No API key is needed for local commands.
+- [English guide](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md) and [中文指南](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md). Press Ctrl + Alt + Space in the target app. Ctrl + D in the bar toggles speech. Stop or double Esc cancels the task.
+- [Official Skydive availability](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac). Distinguish official support from this community app. It uses neither an OpenAI Skydive service nor a ChatGPT subscription.
+- [Privacy and limits](https://github.com/cyanseek/OpenSkydive-Windows#what-leaves-my-pc). Optional vision uses an approved window image, task, preferences and step history with a configured provider. Each task allows at most eight still images. No continuous screen streaming. Desktop actions require confirmation.
+- [Build and tests](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md). PowerShell build with the Windows compiler. Offline-only build is available.
+
+## RoboDive Sim
+
+- [Try the robot arm](https://cyanseek.github.io/OpenSkydive-Windows/arm/). Browser simulation, WebGL 2. No robot hardware or desktop installation required. Optional browser speech can use an external provider.
+- [Blue Rescue](https://cyanseek.github.io/OpenSkydive-Windows/arm/?task=blue-rescue-v1). Redirect a moving block and minimize simulated travel. [Verification instructions](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/README.md).
+- [Source code](https://github.com/cyanseek/OpenSkydive-Windows) and [MIT license](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE).

@@ -76,7 +76,9 @@ namespace DeskPilot
                 throw new InvalidOperationException(Ui.T("Try “Circle dark mode”.","试试“圈出深色模式”。"));
             var b=Get<Button>(id);
             var p=b.PointToScreen(new Point(b.ActualWidth/2,b.ActualHeight/2));
+            var corner=b.PointToScreen(new Point(b.ActualWidth,b.ActualHeight));
             command.x=box.RelX(p.X); command.y=box.RelY(p.Y);
+            command.x2=box.RelX(corner.X); command.y2=box.RelY(corner.Y);
             return id.ToLowerInvariant();
         }
         void Put(UIElement e,double x,double y) { Canvas.SetLeft(e,x); Canvas.SetTop(e,y); canvas.Children.Add(e); }

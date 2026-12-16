@@ -13,8 +13,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("OpenSkydive")]
 [assembly: AssemblyDescription("Voice and text desktop guidance for Windows")]
 [assembly: AssemblyProduct("OpenSkydive")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
 
 namespace DeskPilot
 {
@@ -43,10 +43,11 @@ namespace DeskPilot
     {
         public int Shortcut { get;set; }
         public int Speed { get;set; }
+        public bool LiveGuide { get;set; }
         public string Language { get;set; }
         public string Instructions { get;set; }
         static string FileName { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OpenSkydive","preferences.json"); } }
-        public Preferences() { Language=Ui.Zh ? "zh" : "en"; Speed=1; Instructions=""; }
+        public Preferences() { Language=Ui.Zh ? "zh" : "en"; Speed=1; Instructions=""; LiveGuide=true; }
         internal static Preferences Load()
         {
             try {
@@ -85,7 +86,15 @@ namespace DeskPilot
         TextBox Prompt { get { return Get<TextBox>("Prompt"); } }
         StackPanel Options { get { return Get<StackPanel>("Options"); } }
         string Shortcut { get { return shortcuts[prefs.Shortcut]; } }
-        internal string Status { get { return Get<TextBlock>("Status").Text; } set { Get<TextBlock>("Status").Text=value; } }
+        internal string Status {
+            get { return Get<TextBlock>("Status").Text; }
+            set {
+                var view=Get<TextBlock>("Status");
+                string message=value ?? "";
+                view.Text=message.Length<=420 ? message : message.Substring(0,419)+"…";
+                view.ToolTip=message;
+            }
+        }
         bool IsDemo { get { return practice!=null && target!=null && Ui.Handle(practice.Window)==target.Handle; } }
         internal Session(Preferences settings, bool registerHotKey=true)
         {
@@ -115,7 +124,11 @@ namespace DeskPilot
             Button("Quit").Click+=(s,e)=>Bar.Close();
             Button("Min").Click+=(s,e)=>Bar.WindowState=WindowState.Minimized;
             Button("Stop").Click+=(s,e)=>Stop(true);
-            Button("Clear").Click+=(s,e)=>{ ink.Clear(); lastMark=null; Status=T("Annotations cleared.","已清除标注。"); };
+            Button("Clear").Click+=(s,e)=>{
+                if (review!=null) { Stop(true); return; }
+                CancelPreview(); ink.Clear(); lastMark=null; Status=T("Annotations cleared.","已清除标注。");
+            };
+            Button("Choose").Click+=async (s,e)=>await ChooseWindow();
             Button("Try").Click+=(s,e)=>ShowPractice();
             Button("Arm").Click+=(s,e)=>OpenArm();
             Button("Guide").Click+=(s,e)=>Examples();
@@ -130,31 +143,28 @@ namespace DeskPilot
                 Vision.Setup();
 #endif
                 ProviderDescription();
+                ShowTarget();
             };
+            Get<ComboBox>("Language").SelectionChanged+=(s,e)=>SpeechDescription();
             Button("Save").Click+=(s,e)=>SavePreferences();
-            Prompt.TextChanged+=(s,e)=>Get<TextBlock>("Hint").Visibility=String.IsNullOrEmpty(Prompt.Text) ? Visibility.Visible : Visibility.Collapsed;
+            Prompt.TextChanged+=(s,e)=>Edited();
             Prompt.PreviewKeyDown+=(s,e)=>{
                 if (e.Key==Key.Return) { e.Handled=true; Submit(); }
                 else if (e.Key==Key.Up && String.IsNullOrEmpty(Prompt.Text)) { Prompt.Text=previousGoal; Prompt.CaretIndex=Prompt.Text.Length; e.Handled=true; }
-                else if (active!=null && e.Key!=Key.Escape && e.Key!=Key.LeftCtrl && e.Key!=Key.RightCtrl) Stop(false);
             };
             Bar.PreviewKeyDown+=(s,e)=>{
                 if (Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.D) { e.Handled=true; ToggleVoice(); }
                 if (e.Key==Key.Escape) { e.Handled=true; Stop(true); }
             };
-            voice.Heard=(s,confident)=>{
-                if (s=="stop" || s=="Stop" || s=="停止") { Stop(true); return; }
-                if (confident && !model && String.IsNullOrWhiteSpace(Prompt.Text)) Start(s);
-                else { Stop(false); Prompt.Text=s; Status=T("Check the transcript, then press Enter.","核对识别结果后按回车。"); }
-            };
-            voice.Preview=s=>{ if (active==null) Status="●   "+s; };
-            voice.Failed=s=>{ UpdateVoice(); Status=s; };
+            ConnectSpeech();
             Localize();
             Ready();
         }
         void Ready()
         {
-            Status=T("Focus an app and press ","选中目标应用后按 ")+Shortcut+T("  ·  Double Esc stops","  ·  双按 Esc 停止");
+            if (!hotkeyRegistered && register && Bar.IsLoaded) {
+                Status=T("Shortcut in use. Choose a window above or change the shortcut in Settings.","快捷键已占用。请点击上方选择窗口，或在设置中更换快捷键。");
+            } else Status=T("Choose a window above or press ","点上方选择窗口，或在应用内按 ")+Shortcut+T(" in an app  ·  Esc twice stops","  ·  双按 Esc 停止");
         }
         void Localize()
         {
@@ -174,7 +184,10 @@ namespace DeskPilot
             Ui.Label(Button("Settings"),T("Settings","设置"));
             Ui.Label(Button("Stop"),T("Stop and mute (Esc twice)","停止并静音（双按 Esc）"));
             System.Windows.Automation.AutomationProperties.SetName(Prompt,T("Command","指令"));
-            Get<TextBlock>("PrefTitle").Text=T("Shortcut                          Action speed                Language","唤起快捷键                         动作速度                      界面与语音");
+            Get<TextBlock>("HotkeyLabel").Text=T("Shortcut","唤起快捷键");
+            Get<TextBlock>("SpeedLabel").Text=T("Action speed","动作速度");
+            Get<TextBlock>("LanguageLabel").Text=T("Language and speech","界面与语音");
+            Get<CheckBox>("LiveGuide").Content=T("Preview matching controls while I speak in Local mode","本地模式下，边说边预览匹配的控件");
             Get<TextBlock>("InstructionLabel").Text=T("Vision instructions · saved on this PC","视觉模型自定义指令 · 保存在本机");
             UpdateVoice();
             ShowTarget();
@@ -182,9 +195,14 @@ namespace DeskPilot
         void ShowTarget()
         {
             var t=Get<TextBlock>("Target");
-            t.Text=target==null ? T("No window selected","尚未选择窗口") : IsDemo ? T("Practice · Sample data","图表练习 · 示例数据") : target.App+"  ·  "+target.Title;
-            t.ToolTip=t.Text;
+            t.Text=target==null ? T("Choose a window","选择窗口") : IsDemo ? T("Practice · Sample data","图表练习 · 示例数据") : target.App+"  ·  "+target.Title;
+            Ui.Label(Button("Choose"),t.Text+T(" · Click to select a window"," · 点击以选择窗口"));
             Button("Mode").Content=model ? T("Vision","视觉") : T("Local","本地");
+            Button("Mode").Background=Ui.Color(model ? "#483727" : "#22362F");
+            Button("Mode").Foreground=Ui.Color(model ? "#FFD69C" : "#91F9C7");
+#if VISION
+            Ui.Label(Button("Mode"),model ? Vision.Status+T(" · Return to Local"," · 切换为本地") : T("Switch to Vision","切换到视觉模式"));
+#endif
             Get<TextBlock>("Hint").Text=model ? T("Describe what to do in the selected app","描述希望在目标应用中完成的任务") :
                 IsDemo ? T("Make it a bar chart and move the legend right","改成柱状图，图例移到右边") :
                 target!=null && target.Arm ? T("Arm, sort the blocks","机械臂，全部分拣") :
@@ -199,14 +217,28 @@ namespace DeskPilot
             var shortcut=Get<ComboBox>("Shortcut"); shortcut.ItemsSource=shortcuts; shortcut.SelectedIndex=prefs.Shortcut;
             var speed=Get<ComboBox>("Speed"); speed.ItemsSource=Ui.Zh ? new[]{"从容","均衡","迅速"} : new[]{"Deliberate","Balanced","Fast"}; speed.SelectedIndex=prefs.Speed;
             var language=Get<ComboBox>("Language"); language.ItemsSource=new[]{"English","简体中文"}; language.SelectedIndex=Ui.Zh ? 1 : 0;
+            Get<CheckBox>("LiveGuide").IsChecked=prefs.LiveGuide;
+            SpeechDescription();
             Get<TextBox>("Instructions").Text=prefs.Instructions;
             ProviderDescription();
-            Status=T("Local mode uses Windows controls. No screenshots leave this PC.","本地模式读取目标窗口控件，不会外发截图。");
+            Status=model ? T("Vision mode asks before sharing images of the selected window.","视觉模式经确认后发送所选窗口图像。") : T("Local mode uses Windows controls. No screenshots leave this PC.","本地模式读取目标窗口控件，不会外发截图。");
+        }
+        void SpeechDescription()
+        {
+            var state=Get<TextBlock>("SpeechInfo");
+            bool zh=Get<ComboBox>("Language").SelectedIndex==1;
+            try {
+                var language=Voice.Installed(zh);
+                state.Text=language==null ?
+                    T("Desktop speech unavailable for this language. Type or use Win+H.","该语言缺少桌面语音识别器，可以打字或使用 Win+H。") :
+                    T("Windows speech · ","Windows 语音 · ")+language.Culture.Name+T(" installed. Microphone is off."," 已安装，麦克风已关闭。");
+            } catch { state.Text=T("Windows speech unavailable. Type or use Win+H.","Windows 语音不可用，请打字或使用 Win+H。"); }
         }
         void ProviderDescription()
         {
 #if VISION
-            Get<TextBlock>("Provider").Text=String.IsNullOrEmpty(Vision.Status) ? T("Optional vision provider · off","可选视觉服务 · 未配置") : Vision.Status;
+            if (String.IsNullOrEmpty(Vision.Status)) model=false;
+            Get<TextBlock>("Provider").Text=String.IsNullOrEmpty(Vision.Status) ? T("Optional vision provider · off","可选视觉服务 · 未配置") : (model ? T("Vision active · ","正在使用视觉模式 · ") : T("Configured · click Local to use · ","已配置，点击「本地」切换使用 · "))+Vision.Status;
 #else
             Button("ProviderSettings").IsEnabled=false;
             Get<TextBlock>("Provider").Text=T("Offline build","离线版本");
@@ -216,19 +248,21 @@ namespace DeskPilot
         {
             prefs.Shortcut=Get<ComboBox>("Shortcut").SelectedIndex;
             prefs.Speed=Get<ComboBox>("Speed").SelectedIndex;
+            prefs.LiveGuide=Get<CheckBox>("LiveGuide").IsChecked==true;
             Ui.Zh=Get<ComboBox>("Language").SelectedIndex==1;
             prefs.Language=Ui.Zh ? "zh" : "en";
             prefs.Instructions=Get<TextBox>("Instructions").Text;
             Options.Visibility=Visibility.Collapsed;
             Localize();
             if (practice!=null) practice.Paint();
-            Ready();
             if (register) BindHotKey();
+            Ready();
             try { prefs.Save(); } catch { Status=T("Settings apply for this session only.","设置仅在本次运行中有效。"); }
         }
         void SwitchMode()
         {
             Stop(false);
+            Options.Visibility=Visibility.Collapsed;
 #if VISION
             if (model) { model=false; ShowTarget(); Ready(); return; }
             if (String.IsNullOrWhiteSpace(Vision.Status)) Vision.Setup();
@@ -242,16 +276,22 @@ namespace DeskPilot
         }
         void UpdateVoice()
         {
+            if (!voice.Active) CancelPreview();
+            var mic=Get<TextBlock>("MicStatus");
+            mic.Visibility=voice.Active ? Visibility.Visible : Visibility.Collapsed;
+            mic.Text=voice.Active ? "● "+voice.Language+T(" live"," 收音中") : "";
             Button("Speak").Background=Ui.Color(voice.Active ? "#126751" : "#353B48");
             Ui.Label(Button("Speak"),voice.Active ? T("Mute (Ctrl+D)","静音（Ctrl+D）") : T("Listen with Windows speech (Ctrl+D)","启用 Windows 语音（Ctrl+D）"));
         }
         void ToggleVoice()
         {
+            Options.Visibility=Visibility.Collapsed;
+            CancelChoice();
             try {
                 if (voice.Active) { voice.Dispose(); Status=T("Microphone off.","已静音。"); }
                 else {
                     voice.Start(Bar.Dispatcher);
-                    Status=T("● Listening locally. Ctrl+D to mute.","● 正在本机聆听，按 Ctrl+D 静音。");
+                    Status=Prompt.Text.Length>0 ? T("Speak to append to your draft. Enter submits it.","说话可追加到草稿，回车后提交。") : T("Listening locally. Ctrl+D to mute.","正在本机聆听，按 Ctrl+D 静音。");
                 }
             } catch (Exception ex) { Status=ex.Message+T(" You can also use Win+H."," 也可在输入框中使用 Win+H。"); }
             UpdateVoice();
@@ -291,9 +331,12 @@ namespace DeskPilot
         }
         internal void Select(IntPtr hwnd)
         {
+            CancelPreview();
             target=null;
             lastMark=null;
+            interruptedLocal=null;
             try {
+                if (hwnd==Ui.Handle(Bar)) throw new InvalidOperationException(T("Choose another window.","请选择其他窗口。"));
                 target=new Target(hwnd);
                 Status=T("Selected ","已选择 ")+target.App+T("  ·  Type a request or press Ctrl+D to speak.","  ·  输入指令或按 Ctrl+D 说话。");
             } catch (Exception ex) { Status=ex.Message; }
@@ -301,7 +344,8 @@ namespace DeskPilot
         }
         internal void ShowPractice()
         {
-            Stop(false);
+            CancelTask();
+            ink.Clear();
             model=false;
             Options.Visibility=Visibility.Collapsed;
             if (practice==null) {

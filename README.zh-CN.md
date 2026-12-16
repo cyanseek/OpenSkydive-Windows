@@ -42,6 +42,8 @@ cd OpenSkydive-Windows
 
 点击 **停止** 或在 **1 秒内按两次 Esc** 可取消桌面任务并关闭麦克风。拖动应用名可移动悬浮条。设置里可以更改快捷键、语言和动作速度。
 
+本地语音有中间识别结果时，蓝色虚线会提前圈出匹配的控件。开始打字即可接管。在视觉模式下追问同一窗口时，可选择附带上轮标注的简短标签和坐标。
+
 ## Windows 能用 ChatGPT Skydive 吗？
 
 [OpenAI 帮助中心目前只列出 Mac 版 Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)。OpenSkydive 是独立的 Windows 应用，使用自己的指令与视觉处理流程，不连接你的 ChatGPT 订阅。
@@ -58,7 +60,13 @@ cd OpenSkydive-Windows
 
 在支持 WebGL 2 的浏览器中打开本地 [`docs/arm/index.html`](docs/arm/index.html)。试试 **拿起红色方块**、**放到左边**，再改口 **不，改到右边**。在网页里按 **Esc** 暂停仿真。浏览器语音是可选功能，可能向浏览器服务商发送音频。仿真不连接实体机器人。
 
+**[挑战 321 厘米](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh&task=blue-rescue-v1)** · [看示例回放](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh&task=blue-rescue-v1#run=1.0-B1.7s-B2Y1R1) · [提交回放](https://github.com/cyanseek/OpenSkydive-Windows/issues/new?template=run.yml)
+
+蓝块正被送往错误的托盘。在落下前改口，完成三次正确放置，比较仿真夹爪总路程。 [计分与离线复算](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/README.md#蓝块急转-v1)
+
 ## 测试与贡献
+
+[Agent skill](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md) · [llms.txt](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt) · [构建与测试](manual/testing.md)
 
 运行 `.\build.ps1 -Test` 执行离线检查。反馈问题时，请附上 Windows 版本、应用、显示缩放比例、指令和实际点击位置。请勿上传私人截图或密钥。
 

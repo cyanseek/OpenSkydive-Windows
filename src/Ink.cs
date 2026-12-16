@@ -33,7 +33,7 @@ namespace DeskPilot
             Window=null;
             owner=null;
         }
-        public void Draw(Window bar, Target target, Native.Box b, Step step, string label)
+        public void Draw(Window bar, Target target, Native.Box b, Step step, string label, bool preview=false)
         {
             Clear();
             owner=target;
@@ -43,7 +43,7 @@ namespace DeskPilot
             var size=scale.Transform(new Point(b.Width,b.Height));
             var canvas=new Canvas();
             var w=new Window {
-                Title="OpenSkydive • Guide", Topmost=true, ShowInTaskbar=false, ShowActivated=false,
+                Title=preview ? "OpenSkydive • Preview" : "OpenSkydive • Guide", Topmost=true, ShowInTaskbar=false, ShowActivated=false,
                 WindowStyle=WindowStyle.None, ResizeMode=ResizeMode.NoResize,
                 AllowsTransparency=true,Background=Brushes.Transparent,IsHitTestVisible=false,
                 Left=origin.X,Top=origin.Y,Width=size.X,Height=size.Y,Content=canvas
@@ -54,12 +54,19 @@ namespace DeskPilot
                 Native.SetWindowLong(handle,-20,Native.GetWindowLong(handle,-20)|0x20|0x08000000|0x80);
             };
             double x=size.X*step.x/1000,y=size.Y*step.y/1000;
-            var accent=Ui.Color(step.IsAction ? "#FFC963" : "#23E5A5");
+            double radius=0;
+            var accent=Ui.Color(preview ? "#8EC5FF" : step.IsAction ? "#FFC963" : "#23E5A5");
             if (step.kind!="note") {
                 bool ring=step.kind=="circle";
-                double rx=ring ? 65 : 16, ry=ring ? 25 : 16;
+                double rx=ring ? 61 : 16, ry=ring ? 24 : 16;
+                if (ring && step.x2>step.x && step.y2>step.y) {
+                    rx=Math.Min(235,Math.Max(20,(step.x2-step.x)*size.X/1000+9));
+                    ry=Math.Min(96,Math.Max(15,(step.y2-step.y)*size.Y/1000+7));
+                }
+                radius=rx;
                 foreach (bool back in new[]{true,false}) {
                     var outline=new Ellipse { Width=2*rx,Height=2*ry,Stroke=back ? Ui.Color("#98223138") : accent,StrokeThickness=back ? 6.5 : 3.5 };
+                    if (preview) outline.StrokeDashArray=new DoubleCollection {10.5/outline.StrokeThickness,7.0/outline.StrokeThickness};
                     Canvas.SetLeft(outline,x-rx); Canvas.SetTop(outline,y-ry); canvas.Children.Add(outline);
                 }
                 if (!ring) {
@@ -74,8 +81,16 @@ namespace DeskPilot
                 Child = new TextBlock { Text=label,Foreground=Brushes.White,TextWrapping=TextWrapping.Wrap,FontSize=14,MaxWidth=Math.Max(20,Math.Min(288,size.X-30)), MaxHeight=96 } };
             tag.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
             double offset=step.kind=="note" ? 0 : 36;
-            Canvas.SetLeft(tag,Math.Max(1,Math.Min(x-tag.DesiredSize.Width/2,size.X-tag.DesiredSize.Width-1)));
-            Canvas.SetTop(tag,Math.Max(1,y+offset+tag.DesiredSize.Height>size.Y ? y-tag.DesiredSize.Height-offset : y+offset));
+            var sizeTag=tag.DesiredSize;
+            double left=x-sizeTag.Width/2, top=y+offset;
+            if (top+sizeTag.Height>size.Y-16) {
+                if (step.kind=="circle" && x+radius+sizeTag.Width+20<size.X) {
+                    left=x+radius+12;
+                    top=y-sizeTag.Height/2;
+                } else top=y-sizeTag.Height-offset;
+            }
+            Canvas.SetLeft(tag,Math.Max(1,Math.Min(left,size.X-sizeTag.Width-1)));
+            Canvas.SetTop(tag,Math.Max(1,Math.Min(top,size.Y-sizeTag.Height-1)));
             canvas.Children.Add(tag);
             w.Show();
             timer.Start();

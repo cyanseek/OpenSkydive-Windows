@@ -10,6 +10,7 @@
   <script defer src="vendor/physics.js"></script>
   <script defer src="vendor/render.js"></script>
   <script defer src="simulation.js"></script>
+  <script defer src="challenge.js"></script>
   <script defer src="stage.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -54,6 +55,13 @@
         <button data-say="left" data-en="Put it on the left" data-zh="放到左边">Put it on the left</button>
         <button data-say="right" data-en="Actually, right" data-zh="不，改到右边">Actually, right</button>
       </div>
+      <div id="rescue" hidden>
+        <button id="startRun" data-en="Start challenge" data-zh="开始挑战">Start challenge</button>
+        <button id="sendBlue" hidden data-en="Blue to the right →" data-zh="蓝色改到右边 →"></button>
+        <button id="yellowFirst" hidden data-en="Yellow, then red" data-zh="先黄后红"></button>
+        <button id="redFirst" hidden data-en="Red, then yellow" data-zh="先红后黄"></button>
+        <button id="shareScore" hidden data-en="Share run" data-zh="分享成绩"></button>
+      </div>
       <form id="composer" autocomplete="off">
         <button type="button" id="mic" title="Voice input"><svg><use href="#micIcon"/></svg></button>
         <input id="command" aria-label="Arm Desk command" placeholder="Move the blue block to the right" maxlength="360" autocapitalize="off">
@@ -64,11 +72,13 @@
   </section>
   <aside>
     <div id="mission">
-      <div class="overline"><span data-en="Task 01" data-zh="任务 01">Task 01</span><span id="score">0 / 3</span></div>
-      <h1 data-en="Sort the blocks" data-zh="分拣方块">Sort the blocks</h1>
-      <p data-en="Warm colors go left. Blue goes right. Change the destination even as the arm moves." data-zh="暖色放左边，蓝色放右边。机械臂运动中也能改口。">Warm colors go left. Blue goes right. Change the destination even as the arm moves.</p>
+      <div class="overline"><a id="modeLink" href="?task=blue-rescue-v1" data-en="Try Blue Rescue →" data-zh="挑战蓝块急转 →">Try Blue Rescue →</a><span id="score">0 / 3</span></div>
+      <h1 id="taskHeading" data-en="Sort the blocks" data-zh="分拣方块">Sort the blocks</h1>
+      <p id="taskPrompt" data-en="Warm colors go left. Blue goes right. Change the destination even as the arm moves." data-zh="暖色放左边，蓝色放右边。机械臂运动中也能改口。">Warm colors go left. Blue goes right. Change the destination even as the arm moves.</p>
       <div id="rows"></div>
       <button id="sort"><svg><use href="#playIcon"/></svg><span data-en="Sort all three" data-zh="一键分拣">Sort all three</span></button>
+      <button id="verifyFile" hidden data-en="Check replay JSON" data-zh="验证回放 JSON"></button>
+      <input id="file" type="file" accept="application/json,.json" hidden>
     </div>
     <section id="monitor">
       <div class="overline"><span data-en="Gripper" data-zh="夹爪">Gripper</span><span id="held"></span></div>
@@ -84,9 +94,17 @@
 <dialog id="help">
   <form method="dialog"><button class="bare close" aria-label="Close">×</button></form>
   <h2 data-en="Steer as it moves" data-zh="边操作，边改口">Steer as it moves</h2>
+  <p id="rules" hidden data-en="Blue Rescue v1 starts with a wrong move. When blue starts travelling left, send it right before release. Then place red and yellow on the left. Exactly three checked drops, no misses. Allow up to 32 actions and 60 simulated seconds. A shorter gripper path wins, then fewer actions. Pause is allowed." data-zh="蓝块急转 v1 先向错误托盘搬运。蓝块开始向左平移后、松手前，改到右边。再把红黄两块放左边。只允许三次通过检查的放置，不能失误。限 32 个动作、60 秒仿真时间。夹爪总路程越短越好，同分时动作少者优先。允许暂停。"></p>
   <p data-en="Pick a block, then choose a tray. Say “Actually, right” before release to redirect it. You can also click the 3D objects or the A and B buttons." data-zh="选中方块，再选托盘。放手前说「不，改到右边」就能改变目标。也可以点击 3D 物体或 A、B 按钮。"></p>
   <p data-en="Press / to focus the command bar. Enter runs it. Esc pauses the arm and holds its grip. Resume continues. Try “Blue left, then red right”, “Put it back”, “Release”, “Home” or “Reset”." data-zh="按 / 聚焦输入框，回车执行，Esc 暂停机械臂并保持抓取。可说「继续」「蓝色放左边，然后红色放右边」「放回原位」「松开」「归位」或「重置」。"></p>
   <p data-en="This simulator uses local command rules, inverse kinematics and rigid-body contacts. It never connects to a physical robot. Browser speech recognition may send audio to your browser provider. Voice is optional." data-zh="仿真使用本地指令规则、逆运动学和刚体接触，不接入实体机器人。语音由浏览器识别，可能将音频发送给浏览器服务商，可全程只用文字。"></p>
+</dialog>
+<dialog id="verified">
+  <form method="dialog"><button class="bare close" aria-label="Close">×</button></form>
+  <h2 data-en="Blue Rescue · v1" data-zh="蓝块急转 · v1"></h2>
+  <p id="verdict" role="status"></p>
+  <p data-en="Recomputed locally from actions. No file is uploaded. This checks the simulation only. It cannot identify the operator." data-zh="已在本地根据动作复算，文件不会上传。只核验仿真结果，无法确认操作者身份。"></p>
+  <button id="watchFile" data-en="Play this replay" data-zh="播放此回放"></button>
 </dialog>
 <dialog id="replay">
   <form method="dialog"><button class="bare close" aria-label="Close">×</button></form>

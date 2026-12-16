@@ -24,7 +24,7 @@ namespace DeskPilot
         }
         static void Invalid(Step bad)
         {
-            try { bad.Validate(true); } catch (InvalidOperationException) { Assert(true,"Reject "+bad.kind+" "+bad.text); return; }
+            try { bad.Validate(true); } catch (InvalidOperationException) { Assert(true,"Reject invalid "+bad.kind); return; }
             throw new Exception("accepted "+bad.kind);
         }
         static Step Parse(string text)
@@ -33,11 +33,26 @@ namespace DeskPilot
         }
         static void Core()
         {
+#if VISION
+            VisionTests();
+#endif
             Assert(Parse("Open Notepad").text=="notepad.exe","Open the system notepad");
             Assert(Parse("打开计算器").text=="calc.exe","Chinese app launch");
             Assert(Commands.Parse("open arbitrary.exe",false,false).Count==0,"Only launch listed apps");
             Assert(Parse("Type Hello THEN press Enter").text=="Hello THEN press Enter","Treat typed content as literal");
             Assert(Parse("输入世界").text=="世界","Unicode input");
+            Assert(Parse("Please type Mixed Case").text=="Mixed Case","Preserve the requested text");
+            Assert(Parse("请帮我输入 ABC").text=="ABC","Polite Chinese input");
+            Assert(Parse("深色 模式 在 哪里？").text=="深色模式","Spaced Chinese speech");
+            Assert(Parse("机械臂，全部分拣").text=="全部分拣","Spoken arm prefix");
+            Assert(Parse("Actually, circle the legend").text=="legend","Spoken replacement");
+            Assert(Commands.Parse("Where do I turn on dark mode?",true,false).Single().kind=="point","A how-to question cannot toggle a setting");
+            Assert(Commands.Parse("怎么修改图表类型？",true,false).Single().kind=="point","Chinese guidance question");
+            Assert(Parse("Can you turn it on for me?").kind=="again","Conversational follow-up");
+            Assert(Commands.Parse("Turn off dark mode",true,false).Single().text=="light","Turn off the dark theme");
+            Assert(Commands.IsStop("先停一下！") && Commands.IsStop("Stop listening.") && !Commands.IsStop("Type Stop"),"Stop phrases and literal text");
+            Assert(Commands.PreviewLabel("open notepad",false)==null && Commands.PreviewLabel("Type example",false)==null,"No partial app launch or typing");
+            Assert(Commands.PreviewLabel("Click the file",false)=="file","Partial click resolves to a label only");
             Assert(Parse("Circle the File").text=="file","Recognize control name");
             Assert(Parse("Show me where the legend is").text=="legend","Guidance by label");
             Assert(Parse("点击它").kind=="again","Follow-up");
@@ -81,7 +96,7 @@ namespace DeskPilot
             };
             draw(host.Bar,(width-host.Bar.ActualWidth)/2,7);
             draw(p,(width-p.ActualWidth)/2,222);
-            var overlay=Application.Current.Windows.Cast<Window>().FirstOrDefault(w=>w.Title=="OpenSkydive • Guide");
+            var overlay=Application.Current.Windows.Cast<Window>().FirstOrDefault(w=>w.Title=="OpenSkydive • Guide" || w.Title=="OpenSkydive • Preview");
             if (name=="04-guide") Assert(overlay!=null,"Overlay remains while the selected window is active");
             if (overlay!=null) draw(overlay,(width-p.ActualWidth)/2,222);
             context.Close();
@@ -106,6 +121,27 @@ namespace DeskPilot
             await previous;
             Assert(host.practice.Bars && host.practice.Right,"Apply multi-step request");
             await Frame(host,folder,"03-bars");
+            host.PreviewSpeech("Click dark mode");
+            await Task.Delay(180);
+            Assert(!host.practice.Dark && HasPreview(),"Live preview highlights without acting");
+            await Frame(host,folder,"03b-preview");
+            host.PreviewSpeech("Click legend");
+            host.Stop(true);
+            await Task.Delay(180);
+            Assert(!host.practice.Dark && host.practice.Right && !HasPreview(),"Stop prevents a pending preview");
+            host.PreviewSpeech("Circle legend");
+            await Task.Delay(160);
+            host.ReceiveSpeech("Actually, put it below",true);
+            await Task.Delay(240);
+            Assert(!host.practice.Right && !HasPreview(),"A spoken correction replaces the partial hint");
+            host.ReceiveSpeech("改到右边",true);
+            await Task.Delay(240);
+            Assert(host.practice.Right,"Return the legend to the right in Chinese");
+            host.ReceiveSpeech("Turn on dark mode",false);
+            Assert(!host.practice.Dark && prompt.Text=="Turn on dark mode","Uncertain speech stays in the draft");
+            host.ReceiveSpeech("More",true);
+            Assert(prompt.Text=="Turn on dark mode More" && !host.practice.Dark,"A new transcript preserves a typed draft");
+            prompt.Clear();
             await host.Run("Circle dark mode");
             Assert(host.Status.Contains("Found"),"Draw topmost guide ["+host.Status+"]");
             await Frame(host,folder,"04-guide");
@@ -114,9 +150,17 @@ namespace DeskPilot
             await Frame(host,folder,"05-dark");
             await host.Run("图例放下面");
             Assert(!host.practice.Right,"Chinese steering");
+            var picking=host.ChooseWindow();
+            host.Stop(true); await picking;
+            Assert(host.target!=null && host.target.Handle==Ui.Handle(host.practice.Window),"Cancel selection without losing the current window");
             var longTask=host.Run("Make it a line chart and put the legend on the right");
             host.Stop(true); await longTask;
             Assert(host.practice.Bars && !host.practice.Right,"Stop pending steps");
+            var editing=host.Run("Turn off dark mode");
+            prompt.Text="Keep my draft";
+            await editing;
+            Assert(host.practice.Dark && prompt.Text=="Keep my draft","Typing takes over from a pending command");
+            prompt.Clear();
             await host.Run("reset");
             var old=host.Run("Make it a bar chart and move the legend right");
             await host.Run("Turn on dark mode"); await old;
@@ -134,7 +178,7 @@ namespace DeskPilot
                 if (args.Contains("--speech")) Speech();
                 var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
                 Core();
-                if (args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model")) {
+                if (args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model") || args.Contains("--listen")) {
                     int result=0;
                     var host=new Session(new Preferences {Speed=2},false);
                     app.MainWindow=host.Bar;
@@ -142,6 +186,7 @@ namespace DeskPilot
                         try {
                             if (args.Contains("--desktop") || args.Contains("--render"))
                                 await Desktop(host,args.Contains("--render") ? args[Array.IndexOf(args,"--render")+1] : null);
+                            if (args.Contains("--listen")) await Listen(host);
                             if (args.Contains("--external")) await External(host);
                             if (args.Contains("--arm")) await ArmBrowser(host);
 #if VISION

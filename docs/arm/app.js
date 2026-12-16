@@ -3,8 +3,23 @@
   const $=id=>document.getElementById(id);
   const {Simulation,dt,objects,names,clamp}=ArmLab;
   const sim=new Simulation(), canvas=$('stage'), input=$('command');
-  let zh=(new URLSearchParams(location.search).get('lang')||navigator.language).startsWith('zh');
+  const params=new URLSearchParams(location.search);
+  const challenge=params.get('task')===ArmChallenge.id;
+  let zh=(params.get('lang')||navigator.language).startsWith('zh');
   const t=(en,cn)=>zh?cn:en;
+  if(challenge){
+    for(const key of ['rescue','rules','verifyFile'])$(key).hidden=false;
+    for(const key of ['chips','sort'])$(key).hidden=true;
+    $('tip').setAttribute('role','status');
+    $('tip').className='cue';
+    const texts={
+      modeLink:['← Free play','← 自由练习'],
+      taskHeading:['Blue Rescue','蓝块急转'],
+      taskPrompt:['Blue is headed left. Redirect it mid-carry, then send red and yellow left. Shortest gripper path wins. See Guide for rules.',
+        '机械臂会误把蓝块送往左边。中途改到右边，再把红黄送到左边。夹爪总路程越短越好。点指南查看规则。']
+    };
+    for(const [key,[en,cn]] of Object.entries(texts))Object.assign($(key).dataset,{en,zh:cn});
+  }
   let stage;
   try { stage=createStage(canvas,sim) }
   catch(error){
@@ -50,6 +65,47 @@
   }
   function show(el,txt){if(el.textContent!==String(txt)) el.textContent=txt}
   function notice(txt){show($('feedback'),txt);$('feedback').title=txt}
+  function resultText(result){
+    if(result.passed)return '3 / 3 · '+result.travelCm+' cm · '+result.actions+t(' actions',' 个动作');
+    return t(...({
+      invalid:['Invalid replay file or unsupported action','回放格式或动作无效'],
+      start:['Use Start challenge to begin.','请点「开始挑战」起步。'],
+      window:['Redirect blue while it travels left.','请在蓝块向左搬运时改口。'],
+      unfinished:['Finish all three placements.','还需完成三次放置。'],
+      drops:['Use exactly three checked drops.','只允许三次完整放置。'],
+      budget:['Over 32 actions or 60 simulation seconds.','超出 32 个动作或 60 秒仿真时间。'],
+      miss:['The gripper missed. Try again.','夹取或放置失误，请重试。']
+    })[result.reason]);
+  }
+  let lastCode, lastResult;
+  function updateChallenge(state){
+    const fresh=!sim.history.length&&!state.queued;
+    const first=sim.history.length && sim.history[0].actions==='B1' && sim.history[0].tick===0;
+    const ready=first&&ArmChallenge.windowOpen(sim)&&state.placed===0;
+    const next=first&&!state.busy&&!state.held&&!state.paused&&!state.failed&&
+      state.placed===1&&state.cubes.blue.where==='right';
+    const done=!fresh&&!state.queued&&!state.busy&&!state.paused;
+    let tip=t('Redirect blue mid-carry. Then sort the other two.','蓝块向左搬运途中改到右边，再分拣其余两块。');
+    let passed=false;
+    if(ready)tip=t('Now! Send blue to the right.','现在！把蓝块改到右边。');
+    else if(next)tip=t('Both go left. Which block first?','两块都去左边。先搬哪个？');
+    else if(done){
+      const code=sim.sequence();
+      if(code!==lastCode){lastCode=code;lastResult=ArmChallenge.verify(code)}
+      tip=resultText(lastResult);passed=lastResult.passed;
+    }else if(state.paused)tip=t('Paused · resume or give a command','已暂停 · 继续或输入新指令');
+    else if(!fresh)tip=state.held==='blue'&&state.target==='right'?
+      t('Redirected. Let blue land.','已改向，等蓝块落稳。'):
+      state.placed||state.queued?t('Checking the route…','正在检查路线…'):t('Wait for blue to move left…','等待蓝块向左平移…');
+    $('tip').dataset.ready=String(!!ready||passed);
+    if(stage)show($('tip'),tip);
+    $('startRun').classList.toggle('start',fresh);
+    show($('startRun'),fresh?t('Start challenge','开始挑战'):t('Retry','重试'));
+    $('sendBlue').hidden=!first||!!state.placed||state.target==='right'||done;
+    $('sendBlue').disabled=!ready;
+    $('yellowFirst').hidden=$('redFirst').hidden=!next;
+    $('shareScore').hidden=!passed;
+  }
   function renderInfo(){
     const state=sim.state();
     const phase=state.paused?'paused':state.status;
@@ -63,6 +119,7 @@
     show($('held'),state.held?label(state.held):Math.round(state.gap*1000)+' mm');
     show($('placed'),state.placed);show($('miss'),state.failed);
     show($('score'),state.sorted+' / 3');
+    if(challenge)updateChallenge(state);
     for(const n of names){
       const result=state.cubes[n].where;
       for(const side of ['left','right']){
@@ -83,6 +140,7 @@
     document.documentElement.lang=zh?'zh-CN':'en';
     document.querySelectorAll('[data-en]').forEach(el=>show(el,t(el.dataset.en,el.dataset.zh)));
     $('lang').textContent=t('中文','EN');
+    $('modeLink').href='?lang='+t('en','zh')+(challenge?'':'&task='+ArmChallenge.id);
     input.placeholder=t('Move blue to the right','把蓝色方块放到右边');
     for(const n of names){
       show(rows[n].block.querySelector('span'),label(n));
@@ -134,13 +192,21 @@
   $('reset').onclick=()=>{say('reset');input.value=''};
   $('stop').onclick=()=>say(sim.paused?'resume':'stop');
   $('sort').onclick=()=>say('sort');
+  $('startRun').onclick=()=>{
+    mute();sim.reset();input.value='';
+    command(t('Blue left','蓝色去左边'));
+  };
+  $('sendBlue').onclick=()=>command(t('Actually, right','改到右边'));
+  $('yellowFirst').onclick=()=>command(t('Yellow left, then red left','黄色放左边，然后红色放左边'));
+  $('redFirst').onclick=()=>command(t('Red left, then yellow left','红色放左边，然后黄色放左边'));
+  $('shareScore').onclick=()=>$('share').click();
   $('guide').onclick=()=>{mute();$('help').showModal()};
   $('lang').onclick=()=>{mute();zh=!zh;translate()};
   $('chips').querySelectorAll('button').forEach(btn=>btn.onclick=()=>say(btn.dataset.say));
   document.addEventListener('keydown',e=>{
     if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key==='Escape') {
-      if(!document.querySelector('dialog[open]'))e.preventDefault();
+    if (e.key==='Escape'&&!document.querySelector('dialog[open]')) {
+      e.preventDefault();
       say('stop');
     }
     if (e.key==='/'&&!document.querySelector('dialog[open]')){
@@ -211,7 +277,7 @@
     }
     mute();
     const base=location.protocol==='file:'?'https://cyanseek.github.io/OpenSkydive-Windows/arm/':location.origin+location.pathname;
-    $('replayURL').value=base+'#run='+captured;
+    $('replayURL').value=base+(challenge?'?task='+ArmChallenge.id:'')+'#run='+captured;
     show($('copy'),t('Copy link','复制链接'));$('replay').showModal();
   };
   $('review').onclick=()=>{$('replay').close();replay(captured)};
@@ -230,6 +296,21 @@
     if(prefill)input.value=prefill.slice(0,360);
   }
   window.addEventListener('hashchange',checkHash);
+  $('verifyFile').onclick=()=>{mute();$('file').click()};
+  $('file').onchange=async()=>{
+    const file=$('file').files[0];
+    $('file').value='';
+    if(!file)return;
+    let code;
+    if(file.size<=1024*1024){
+      try{code=ArmChallenge.fromExport(JSON.parse(await file.text()))}catch{}
+    }
+    const result=ArmChallenge.verify(code);
+    show($('verdict'),resultText(result));
+    $('watchFile').hidden=!result.passed;
+    $('watchFile').onclick=()=>{$('verified').close();replay(code)};
+    $('verified').showModal();
+  };
   $('export').onclick=()=>{
     const data=JSON.stringify({schema:'robodive-sim/1',dt,events:sim.trace,commands:sim.history,state:sim.state()},null,2);
     const a=document.createElement('a');

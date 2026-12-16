@@ -8,6 +8,7 @@ using System.Speech.Synthesis;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using F=System.Windows.Forms;
 
 namespace DeskPilot
@@ -78,16 +79,27 @@ namespace DeskPilot
                     await Task.Delay(180);
                     var w=fixture.MainWindowHandle;
                     Assert(w!=IntPtr.Zero && Native.Title(w)=="OpenSkydive test fixture","Own desktop fixture launched");
-                    host.Select(w);
-                    Assert(host.target!=null,"Choose test window");
+                    var owned=new Target(w);
+                    var b=owned.Bounds();
+                    var picker=host.ChooseWindow();
+                    Native.SetForegroundWindow(w);
+                    await Task.Delay(200);
+                    // A short press in our fixture's text field. No movement.
+                    await Native.Pointer(owned,b,new Step("drag"){ x=370,y=350,x2=370,y2=350 },240,CancellationToken.None);
+                    await picker;
+                    Assert(host.target!=null && host.target.Handle==w,"Pick a window with an explicit click");
                     var selected=host.target;
-                    var b=selected.Bounds();
                     Native.SetForegroundWindow(w);
                     await Task.Delay(200);
                     selected.EnsureActive(b);
                     var frame=await Task.Run(()=>selected.Capture(b));
                     Assert(frame.Length>800 && frame[0]==137 && frame[1]==80,"Capture only the selected test window");
                     host.Bar.Activate(); await Task.Delay(140);
+                    host.PreviewSpeech("Click Toggle chart");
+                    await Task.Delay(360);
+                    Assert(HasPreview() && host.review==null && Native.Title(w)=="OpenSkydive test fixture","Live preview over an external test control is read-only");
+                    host.PreviewSpeech("Type text");
+                    Assert(!HasPreview(),"Discard the mark when the spoken target changes");
                     await host.Run("Circle Toggle chart");
                     Assert(host.Status.StartsWith("Found"),"Find an external window control ["+host.Status+"]");
                     var denied=host.Run("Type Nobody");
@@ -96,6 +108,14 @@ namespace DeskPilot
                     var canceled=host.Run("Type Nobody");
                     await Pending(host,canceled); host.Stop(true); await canceled;
                     Assert(Native.Title(w)=="OpenSkydive test fixture" && host.review==null,"Stop cancels pending consent");
+                    var first=host.Run("Type old request");
+                    await Pending(host,first);
+                    host.ReceiveSpeech("Actually, revised text",true);
+                    await first;
+                    Assert(host.review!=null && host.Get<TextBlock>("ReviewText").Text.Contains("revised text") &&
+                        Native.Title(w)=="OpenSkydive test fixture","A correction needs a fresh approval");
+                    host.PreviewSpeech("stop");
+                    Assert(host.review==null && Native.Title(w)=="OpenSkydive test fixture","Stop during a voice correction");
                     var typing=host.Run("Type Hello世界");
                     await Pending(host,typing); host.Approve(true); await typing;
                     Assert(Native.Title(w)=="OpenSkydive field Hello世界","Unicode input to owned WinForms editor ["+host.Status+"]");
