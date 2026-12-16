@@ -192,3 +192,29 @@ button:focus-visible{outline:3px solid #087756;outline-offset:3px}
   #demo{max-width:calc((100vh - 238px)*1.11);min-width:min(410px,100%);justify-self:center}
   header{height:74px}
 }
+
+button.copy,#hear{font:inherit;cursor:pointer;border:none;border-radius:20px;font-weight:600;line-height:1.5;white-space:nowrap}
+button.copy{color:#075b42;background:#e2f7ed;padding:7px 12px}
+button.copy:hover{background:#ccf3de}
+#hear{color:#fff;background:#16392e;padding:9px 14px}
+#hear:hover{background:#175843}
+.cinema li{padding:0}
+.cinema .moment{display:flex;width:100%;padding:11px 6px;gap:14px;align-items:baseline;color:var(--ink)}
+.moment time{min-width:44px}
+.moment small{margin-left:auto;font-weight:600;color:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cinema .moment[aria-current="time"]{background:#eaf8f1}
+.cinema .moment:hover{background:#d5f5e7}
+.cinema .seek-note{font-size:14px;line-height:1.5;margin-top:-10px}
+@media(max-width:1150px){
+  #demo figcaption,.cinema figcaption,.sim figcaption{gap:7px;padding:10px 12px;font-size:13px}
+}
+@media(max-width:550px){
+  #demo figcaption,.cinema figcaption,.sim figcaption{font-size:12px;gap:5px;padding:10px 7px}
+  button.copy,#hear,#speak,#short{padding:7px 9px}
+  .cinema .moment{gap:8px}
+}
+@media(max-width:368px){
+  #demo figcaption,.cinema figcaption,.sim figcaption{font-size:11px;gap:5px}
+  button.copy,#hear,#speak,#short{padding:7px}
+  #speak span{margin-right:3px}
+}

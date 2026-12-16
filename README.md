@@ -62,6 +62,16 @@ If Windows provides partial speech results, a blue dashed outline previews a mat
 
 **Local** understands built-in commands and uses Windows accessibility labels. Apps with custom controls may expose few labels. For open-ended requests, choose **Vision** and configure OpenAI, Anthropic, Gemini or a local OpenAI-compatible vision server.
 
+### Can I talk to an AI that sees my screen, clicks buttons and edits charts on Windows 11?
+
+| What you want | What to try | What the demo shows |
+| --- | --- | --- |
+| Voice control | [Change the chart](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) | Four synthetic Mandarin commands recognized by Windows. [Time from speech end to screen change](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv) was 1.08 to 1.49 seconds in this recording. |
+| Point and click | [Circle a button, then say “Click it”](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/) | Scripted text exercises the Practice controls. Desktop clicks require approval. |
+| Edit Office | [Compare native Excel and PowerPoint exports](https://cyanseek.github.io/OpenSkydive-Windows/#office) | Select an embedded chart, request a change and check the document before approving. |
+
+Vision uses approved window screenshots, up to eight per task. It does not stream your entire desktop. [Read the setup guide as plain text](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.md) · [Agent skill](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
+
 ## What leaves my PC?
 
 - **Local** uses Windows UI Automation and the installed desktop speech recognizer. The microphone starts off. English and Mandarin voice commands need a matching recognizer.

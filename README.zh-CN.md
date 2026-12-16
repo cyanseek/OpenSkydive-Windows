@@ -62,6 +62,16 @@ cd OpenSkydive-Windows
 
 **本地** 模式通过 Windows 辅助功能标签识别控件并执行内置指令。有些自绘界面提供的标签很少。要处理更开放的需求，可切换到 **视觉**，配置 OpenAI、Anthropic、Gemini 或本机兼容 OpenAI 接口的视觉模型服务。
 
+### Windows 11 上能边说话边让 AI 看屏幕、点按钮、改图表吗？
+
+| 想做什么 | 直接看效果 | 演示范围 |
+| --- | --- | --- |
+| 语音控制电脑 | [四句话改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) | Windows 本地识别合成普通话。本次录制从语音结束到画面变化为 [1.08 至 1.49 秒](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv)。 |
+| 点屏幕上的按钮 | [圈出深色模式，再说“点击它”](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/) | 脚本输入驱动内置练习控件。点击外部控件需要确认。 |
+| 编辑 Office | [Excel 和 PowerPoint 原生导出对照](https://cyanseek.github.io/OpenSkydive-Windows/zh/#office) | 先选中嵌入图表，提出修改，核对文档再确认。 |
+
+视觉模式接收你批准的窗口截图，每个任务最多八帧，不持续传输整个桌面。[纯文本指南](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.zh-CN.md) · [Agent 技能](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
+
 ## 哪些数据会离开电脑？
 
 - **本地** 模式使用 Windows UI Automation 和已安装的桌面语音识别器。麦克风默认关闭。使用普通话或英语语音需要对应的识别器。

@@ -8,6 +8,9 @@
 - [Circle and click](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/) · [圈出按钮，再说点击它](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/). Scripted text in the desktop practice UI, 9.5 seconds.
 - [Redirect a moving arm](https://cyanseek.github.io/OpenSkydive-Windows/watch/robot/) · [机械臂改向](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/robot/). An 8.4-second WebGL simulation and a replay link.
 
+- [Plain-text installation guide](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.md) and [中文纯文本指南](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.zh-CN.md).
+- [Speech timing, one recording](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv). Time from the end of synthetic speech to the first changed frame was 1.08–1.49 seconds. This does not measure microphone accuracy or latency in Office.
+
 ## Quick answers
 
 - [Download the portable ZIP](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) and [check the release](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest). Unsigned. Extract all files. Run OpenSkydive.exe and choose Practice. No API key is needed for local commands.

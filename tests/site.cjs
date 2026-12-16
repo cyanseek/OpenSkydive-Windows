@@ -31,6 +31,14 @@ for (const url of urls) {
     assert.equal(data.url, url);
     assert.equal(new URL(page.match(/<source src="([^"]+)"/)[1], url).href, data.contentUrl);
     assert.equal(new URL(page.match(/poster="([^"]+)"/)[1], url).href, data.thumbnailUrl);
+    assert.equal(data.hasPart.length, (page.match(/class="moment"/g) || []).length);
+    for (const [i, clip] of data.hasPart.entries()) {
+      assert.equal(clip.url, url + '?t=' + clip.startOffset);
+      assert.equal(clip.startOffset, i ? data.hasPart[i - 1].endOffset : 0);
+      assert(clip.startOffset < clip.endOffset);
+      assert(page.includes('data-offset="' + clip.startOffset + '"'));
+    }
+    assert.equal(data.hasPart.at(-1).endOffset, Number(data.duration.slice(2, -1)));
     assert.match(data.duration, /^PT[\d.]+S$/);
     assert.match(page, /<video [^>]*playsinline controls/);
   }

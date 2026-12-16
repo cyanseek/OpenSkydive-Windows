@@ -17,9 +17,9 @@
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="./site.css?v=4">
+  <link rel="stylesheet" href="./site.css?v=5">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OpenSkydive for Windows","url":"https://cyanseek.github.io/OpenSkydive-Windows/","description":"Control Windows by voice or text. Find a button, highlight it and click it. Download the portable app or try a 3D robot arm in your browser. No API key needed for local commands.","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip","image":"https://cyanseek.github.io/OpenSkydive-Windows/desktop.png","license":"https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE","inLanguage":["en","zh-CN"],"softwareRequirements":".NET Framework 4.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-  <script src="./demo.js?v=4" defer></script>
+  <script src="./demo.js?v=5" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -66,7 +66,7 @@
           <button hidden id="short" type="button" aria-controls="quick">↻ 7s preview</button>
           <a class="textlink" href="watch/voice/">Synthetic voice · Transcript</a>
           <noscript><a class="textlink" href="./voice.mp4">Play with sound</a></noscript>
-        </figcaption>
+        <button type="button" class="copy" hidden data-copy="https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/" data-ok="Copied" aria-live="polite">Copy link</button></figcaption>
       </figure>
     </section>
     <section id="try">
@@ -91,7 +91,7 @@
           <track kind="descriptions" src="./clips/guide.en.vtt" srclang="en" label="English">
           <a href="./clips/guide.mp4">9.5s · Scripted input</a>
         </video>
-        <figcaption><a class="textlink" href="watch/point/">9.5s · See the four commands ↗</a></figcaption>
+        <figcaption><a class="textlink" href="watch/point/">9.5s · See the four commands ↗</a><button type="button" class="copy" hidden data-copy="https://cyanseek.github.io/OpenSkydive-Windows/watch/point/" data-ok="Copied" aria-live="polite">Copy link</button></figcaption>
       </figure>
     </section>
     <section id="office">
@@ -110,7 +110,7 @@
           <track kind="descriptions" src="./clips/blue-rescue.en.vtt" srclang="en" label="English">
           <a href="./clips/blue-rescue.mp4">8.4s · RoboDive Sim</a>
         </video>
-        <figcaption><a class="textlink" href="watch/robot/">8.4s · 1× then 2.5×</a><a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.93-B2Y1R1">Replay this run ↗</a></figcaption>
+        <figcaption><a class="textlink" href="watch/robot/">8.4s · 1× then 2.5×</a><a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.93-B2Y1R1">Replay this run ↗</a><button type="button" class="copy" hidden data-copy="https://cyanseek.github.io/OpenSkydive-Windows/watch/robot/" data-ok="Copied" aria-live="polite">Copy link</button></figcaption>
       </figure>
       <div>
         <div class="eyebrow">RoboDive Sim</div>
@@ -123,6 +123,7 @@
     <section id="faq">
       <h2>Questions</h2>
       <div><details open><summary>Can I use ChatGPT Skydive on Windows?</summary><p>As of December 16, 2026, <a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI lists Skydive for Mac only</a>. OpenSkydive is an independent Windows app. It uses Windows controls and optional vision models. It does not unlock the ChatGPT feature or use your ChatGPT plan.</p></details>
+      <details><summary>Can I talk to my PC while the assistant sees my screen?</summary><p>Use voice control or type in the floating bar. Local commands use the selected window’s controls. For visual questions, enable Vision and approve a screenshot. It sees individual frames, up to eight per task. There is no continuous video stream. For example, <a href="watch/point/">point at a button</a> or <a href="#office">edit a chart in Excel or PowerPoint</a>.</p></details>
       <details><summary>What works without an API key?</summary><p>Local mode handles built-in commands, including the practice chart, opening Notepad and finding named controls in compatible apps. It uses Windows UI Automation. A custom-drawn button with no accessible name may be invisible to it.</p></details>
       <details><summary>What do I need for voice control?</summary><p>Run the app on Windows with .NET Framework 4.8 and an installed English or Chinese Windows speech recognizer. Select the matching language in Settings. With the bar focused, press Ctrl+D to toggle the microphone. Typing works without a microphone.</p></details>
       <details><summary>Can I give it an example image?</summary><p>Choose a window and switch to Vision. Attach a PNG or JPEG. Describe what should match and check the preview. Your optional reference is sent with the first window image only. Use a model that accepts multiple images.</p></details>
