@@ -2,17 +2,21 @@
 
 **[Download for Windows](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · **[Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)** · [Website](https://cyanseek.github.io/OpenSkydive-Windows/) · [Release notes](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest)
 
-**“Circle dark mode.” → “Click it.”**
+**“Make it a column chart.” → “Move the legend to the right.” → “Actually, put it below.”**
 
 An open-source alternative to OpenAI Skydive for Windows. Speak or type into a floating bar to find controls, mark up a window and approve clicks or typing.
 
 [Quick start](#quick-start) · [Try a command](#try-a-command) · [RoboDive Sim](#robodive-sim) · [Privacy](#what-leaves-my-pc) · [简体中文](README.zh-CN.md)
 
-![OpenSkydive on Windows with Dark mode circled in the built-in practice chart](docs/desktop.png)
+[Watch Windows speech change the chart in 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/#demo) · Synthesized Mandarin, actual Windows recognition and practice UI.
+
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/#demo"><img src="docs/voice-cover.jpg" alt="Watch Windows speech change the chart in 16 seconds" width="540"></a>
 
 ## Quick start
 
 [Download the portable ZIP](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip), extract all files, then open **OpenSkydive.exe** and choose **Practice**. Keep the **arm** folder next to the app. The executable is unsigned. [Windows guide](manual/windows.md)
+
+Select **Voice demo** in Practice to hear four synthetic commands without using the microphone. It needs an installed Windows desktop recognizer and voice for the same language.
 
 ### Build from source
 
@@ -26,6 +30,12 @@ cd OpenSkydive-Windows
 ```
 
 Type **Make it a bar chart and move the legend right**. The sample chart changes in place. Now try **Circle dark mode**, then **Click it**. Pick **Reset** to start over.
+
+## Edit an Excel or PowerPoint chart
+
+Select the edge of a chart in desktop Excel or PowerPoint. Press Ctrl + Alt + Space and ask for a column chart with the legend on the right. Check the document and chart before approving. “Actually, put it below” moves just the legend. [See both examples](https://cyanseek.github.io/OpenSkydive-Windows/#office)
+
+Choose a window and switch to Vision. Attach a PNG or JPEG. Describe what should match and check the preview. Your optional reference is sent with the first window image only. Use a model that accepts multiple images.
 
 ## Try a command
 
@@ -53,7 +63,7 @@ If Windows provides partial speech results, a blue dashed outline previews a mat
 ## What leaves my PC?
 
 - **Local** uses Windows UI Automation and the installed desktop speech recognizer. The microphone starts off. English and Mandarin voice commands need a matching recognizer.
-- **Vision** asks before sharing the selected window, your request, custom instructions and action history. Each task can send up to eight still images. Review each proposed action. Keep sensitive content out of view. Provider fees and data policies may apply.
+- **Vision** asks before sharing the selected window, your request, custom instructions and action history. Each task can send up to eight window images and one optional reference. Review each proposed action. Keep sensitive content out of view. Provider fees and data policies may apply.
 - API keys stay in memory for the session. Saved preferences, including custom instructions, are kept on this PC.
 
 ## RoboDive Sim
@@ -61,6 +71,8 @@ If Windows provides partial speech results, a blue dashed outline previews a mat
 Open [`docs/arm/index.html`](docs/arm/index.html) locally in a WebGL 2 browser. Try **Pick up the red block**, **Put it on the left**, then **Actually, right**. Press **Esc** on the page to pause the simulation. Browser voice input is optional and may send audio to the browser provider. No robot hardware is connected.
 
 **[Beat 321 cm](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en&task=blue-rescue-v1)** · [Watch a run](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en&task=blue-rescue-v1#run=1.0-B1.7s-B2Y1R1) · [Share a replay](https://github.com/cyanseek/OpenSkydive-Windows/issues/new?template=run.yml)
+
+[Replay the 284 cm scripted run](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en&task=blue-rescue-v1#run=1.0-B1.6e-B2Y1.fq-GY1R1.rn-GR1) · [Run your own controller](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/BASELINES.md)
 
 Blue is heading for the wrong tray. Redirect it before release and sort all three blocks with the shortest simulated path. [Scoring and replay checks](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/README.md)
 

@@ -27,6 +27,10 @@ namespace DeskPilot
         }
         internal void Stop(bool message)
         {
+#if VISION
+            TakeReference();
+#endif
+            legendContext=null;
             ForgetGuide();
             CancelTask();
             voice.Dispose(); UpdateVoice();
@@ -46,15 +50,19 @@ namespace DeskPilot
         {
             var source=review;
             review=null;
+            Get<Image>("ReviewImage").Source=null;
+            Get<Image>("ReviewImage").Visibility=Visibility.Collapsed;
             Get<Border>("Review").Visibility=Visibility.Collapsed;
             if (source!=null) source.TrySetResult(yes);
         }
-        async Task<bool> Ask(string detail,CancellationToken token,string guide=null,bool followUp=false)
+        async Task<bool> Ask(string detail,CancellationToken token,string guide=null,bool followUp=false,System.Windows.Media.ImageSource preview=null)
         {
             token.ThrowIfCancellationRequested();
             var source=new TaskCompletionSource<bool>();
             review=source;
             Get<TextBlock>("ReviewText").Text=detail;
+            Get<Image>("ReviewImage").Source=preview;
+            Get<Image>("ReviewImage").Visibility=preview==null ? Visibility.Collapsed : Visibility.Visible;
             var include=Get<CheckBox>("ShareGuide");
             include.Visibility=guide==null ? Visibility.Collapsed : Visibility.Visible;
             include.IsChecked=guide!=null && followUp;
@@ -79,6 +87,11 @@ namespace DeskPilot
         internal async void Start(string goal) { await Run(goal); }
         internal async Task Run(string goal)
         {
+#if VISION
+            var attached=TakeReference();
+#endif
+            var legend=legendContext;
+            legendContext=null;
             var previous=pendingLocal ?? interruptedLocal ?? lastMark;
             CancelTask();
             interruptedLocal=null;
@@ -116,9 +129,17 @@ namespace DeskPilot
                 target.CheckTitle();
                 if (model) {
 #if VISION
-                    await ModelLoop(goal,token);
+                    await ModelLoop(goal,token,attached);
 #endif
                     return;
+                }
+                if (actions.Count==0 && IsOffice) {
+                    var edit=ChartRequest.Parse(goal);
+                    if (edit!=null) {
+                        lastMark=null;
+                        await ChangeOfficeChart(edit,legend,token);
+                        return;
+                    }
                 }
                 if (actions.Count==0) {
                     Status=T("Try Examples for local commands, or switch Local → Vision.","点击“示例”查看本地指令，或将“本地”切到“视觉”。");
@@ -281,8 +302,12 @@ namespace DeskPilot
                 if (step.kind=="key") Native.Press(step.text);
                 else if (step.kind=="type") Native.TypeText(step.text);
             }
+            // A user can change tabs in the same HWND while the app settles.
+            uint afterAction=viaModel ? Native.Last : 0;
             await Task.Delay(160,token);
-            if (Native.GetForegroundWindow()==selected.Handle) {
+            var front=Native.GetForegroundWindow();
+            if (viaModel && (Native.Last!=afterAction || front!=selected.Handle)) throw new OperationCanceledException();
+            if (front==selected.Handle) {
                 target=new Target(selected.Handle);
                 ShowTarget();
             }
@@ -336,7 +361,7 @@ namespace DeskPilot
         }
 
 #if VISION
-        async Task<Step> Predict(string goal, string history, byte[] png, Target selected, uint input, CancellationToken token)
+        async Task<Step> Predict(string goal, string history, byte[] png, Target selected, uint input, CancellationToken token, byte[] example)
         {
             // A reply may no longer match the desktop after a manual takeover.
             using (var pending=CancellationTokenSource.CreateLinkedTokenSource(token)) {
@@ -346,23 +371,24 @@ namespace DeskPilot
                 };
                 check.Start();
                 try {
-                    var step=await Vision.NextAsync(goal,prefs.Instructions,history,png,pending.Token);
+                    var step=await Vision.NextAsync(goal,prefs.Instructions,history,png,pending.Token,example);
                     pending.Token.ThrowIfCancellationRequested();
                     return step;
                 } finally { check.Stop(); }
             }
         }
 
-        async Task ModelLoop(string goal,CancellationToken token)
+        async Task ModelLoop(string goal,CancellationToken token,ReferenceImage attached)
         {
             if (String.IsNullOrWhiteSpace(Vision.Status)) { model=false; ShowTarget(); throw new InvalidOperationException(Ui.T("Configure Vision first.","请先配置视觉服务。")); }
             string provider=Vision.Status;
             var guide=priorGuide;
             bool followUp=guide!=null && Commands.Parse(goal,false,false).Any(step=>step.kind=="again");
-            bool include=await Ask(T("Share up to 8 images of this window with ","仅本次任务，最多发送 8 张窗口图像至 ")+provider+
+            string extra=attached==null ? "" : T("Plus one reference image, on the first request only","另附一张参考图，仅首个请求发送")+" · "+attached.Size+"\n";
+            bool include=await Ask(extra+T("Share up to 8 images of this window with ","仅本次任务，最多发送 8 张窗口图像至 ")+provider+
                 "\n"+target.App+"  ·  "+target.Title+"\n"+T("Also shared: task, custom instructions and step history. Keep private data out of view. Each action needs approval.",
                 "同时发送任务、自定义指令和操作历史。请移开私人信息。每个操作另行确认。"),token,
-                guide==null ? null : guide.Summary,followUp);
+                guide==null ? null : guide.Summary,followUp,attached==null ? null : attached.Preview);
             string history="", reference="";
             CheckGuide();
             if (include) {
@@ -382,7 +408,8 @@ namespace DeskPilot
                 token.ThrowIfCancellationRequested();
                 selected.EnsureActive(box); selected.CheckTitle();
                 if (Native.Last!=input || Vision.Status!=provider) throw new OperationCanceledException();
-                var step=await Predict(goal,i==1 ? reference : history,png,selected,input,token);
+                var step=await Predict(goal,i==1 ? reference : history,png,selected,input,token,attached==null ? null : attached.Png);
+                attached=null;
                 reference="";
                 token.ThrowIfCancellationRequested();
                 selected.EnsureActive(box); selected.CheckTitle();

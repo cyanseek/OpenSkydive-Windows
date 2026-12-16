@@ -24,4 +24,5 @@ jobs:
         with:
           persist-credentials: false
       - run: node docs/arm/test.cjs
+      - run: node docs/arm/strategy.test.cjs
       - run: node docs/arm/verify.cjs "1.0-B1.7s-B2Y1R1"

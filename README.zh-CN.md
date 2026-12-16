@@ -2,17 +2,21 @@
 
 **[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · **[在线玩 RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)** · [中文主页](https://cyanseek.github.io/OpenSkydive-Windows/zh/) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest)
 
-**“圈出深色模式。” → “点击它。”**
+**“改成柱状图。” → “图例放右边。” → “再改到底部。”**
 
 OpenSkydive 是面向 Windows 的开源 OpenAI Skydive 替代工具。在悬浮条里说话或打字，找到控件、圈出位置，确认后让它点击或输入文字。
 
 [快速开始](#快速开始) · [试几条指令](#试几条指令) · [RoboDive Sim](#robodive-sim) · [隐私](#哪些数据会离开电脑) · [English](README.md)
 
-![OpenSkydive 在 Windows 练习图表上圈出深色模式](docs/desktop.png)
+[点开听 16 秒 Windows 语音实录](https://cyanseek.github.io/OpenSkydive-Windows/zh/#demo) · 合成普通话，Windows 真实识别，练习窗口原速录制。
+
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/zh/#demo"><img src="docs/voice-cover.jpg" alt="点开听 16 秒 Windows 语音实录" width="540"></a>
 
 ## 快速开始
 
 [下载免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)，全部解压，双击 **OpenSkydive.exe**，选择 **图表练习**。请保留旁边的 **arm** 文件夹。程序未签名。[Windows 指南](manual/windows.zh-CN.md)
+
+练习窗口点 **语音演示**，本机合成四条指令，识别后直接修改练习图表。无需打开麦克风，需要同语言的 Windows 桌面语音识别器和合成音色。
 
 ### 从源码构建
 
@@ -26,6 +30,12 @@ cd OpenSkydive-Windows
 ```
 
 输入 **改成柱状图，图例移到右边**，示例图表会当场更新。接着试试 **圈出深色模式**，再说 **点击它**。点击 **重置** 就能重新开始。
+
+## 编辑 Excel 或 PowerPoint 图表
+
+在桌面版 Excel 或 PowerPoint 中选中图表边缘，按 Ctrl + Alt + Space。说“把图表改成柱状图，图例放右边”，核对文档和图表再确认。接着说“再改到底部”，只移动图例。 [看两种应用的前后对照](https://cyanseek.github.io/OpenSkydive-Windows/zh/#office)
+
+选定窗口，切到视觉模式，附上 PNG 或 JPEG。说出或输入要参照的地方，核对缩略图再确认。参考图只随第一张窗口图发送，需要支持多张图片的模型。
 
 ## 试几条指令
 
@@ -53,7 +63,7 @@ cd OpenSkydive-Windows
 ## 哪些数据会离开电脑？
 
 - **本地** 模式使用 Windows UI Automation 和已安装的桌面语音识别器。麦克风默认关闭。使用普通话或英语语音需要对应的识别器。
-- **视觉** 模式经确认后，会将所选窗口的图像、任务、自定义指令和动作历史发给你选择的服务。每项任务最多发送 8 张静态截图，操作前逐次确认。请避开敏感内容。服务商可能收费，并有各自的数据政策。
+- **视觉** 模式经确认后，会将所选窗口的图像、任务、自定义指令和动作历史发给你选择的服务。每项任务最多发送 8 张窗口截图和 1 张自选参考图，操作前逐次确认。请避开敏感内容。服务商可能收费，并有各自的数据政策。
 - API 密钥仅在本次运行期间保存在内存中。设置和自定义指令保存在本机。
 
 ## RoboDive Sim
@@ -61,6 +71,8 @@ cd OpenSkydive-Windows
 在支持 WebGL 2 的浏览器中打开本地 [`docs/arm/index.html`](docs/arm/index.html)。试试 **拿起红色方块**、**放到左边**，再改口 **不，改到右边**。在网页里按 **Esc** 暂停仿真。浏览器语音是可选功能，可能向浏览器服务商发送音频。仿真不连接实体机器人。
 
 **[挑战 321 厘米](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh&task=blue-rescue-v1)** · [看示例回放](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh&task=blue-rescue-v1#run=1.0-B1.7s-B2Y1R1) · [提交回放](https://github.com/cyanseek/OpenSkydive-Windows/issues/new?template=run.yml)
+
+[回放 284 厘米脚本路线](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh&task=blue-rescue-v1#run=1.0-B1.6e-B2Y1.fq-GY1R1.rn-GR1) · [运行自己的控制器](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/BASELINES.md)
 
 蓝块正被送往错误的托盘。在落下前改口，完成三次正确放置，比较仿真夹爪总路程。 [计分与离线复算](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/README.md#蓝块急转-v1)
 

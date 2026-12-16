@@ -17,7 +17,7 @@ $opts = @('/nologo','/warn:4','/codepage:65001','/optimize+','/platform:anycpu',
           "/win32manifest:$src\app.manifest",
           '/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
           '/r:System.Net.Http.dll','/r:System.Web.Extensions.dll','/r:System.Xml.dll','/r:System.Xaml.dll',
-          '/r:System.Security.dll','/r:System.Configuration.dll')
+          '/r:System.Security.dll','/r:System.Configuration.dll','/r:Microsoft.CSharp.dll')
 foreach ($assembly in @('WindowsBase','PresentationCore','PresentationFramework','UIAutomationClient','UIAutomationTypes','System.Speech')) {
     $opts += "/r:$framework\WPF\$assembly.dll"
 }

@@ -20,10 +20,16 @@ namespace DeskPilot
         void ConnectSpeech()
         {
             previewExpiry.Tick+=(s,e)=>CancelPreview();
+            ConnectMeter();
             voice.Preview=PreviewSpeech;
             voice.Heard=ReceiveSpeech;
-            voice.Failed=message=>{ UpdateVoice(); if (active==null) Status=message; };
+            voice.Failed=message=>{
+                bool demo=sample!=null;
+                UpdateVoice();
+                if (active==null) Status=demo ? T("Voice demo ended. Ctrl+D opens the microphone.","演示结束。按 Ctrl+D 可以自己说。") : message;
+            };
             voice.Rejected=()=>{
+                DisplayWords("",false);
                 CancelPreview();
                 if (active==null) Status=T("I missed that. Try again or type the request.","没有听清，可以再说一次或直接输入。");
             };
@@ -50,8 +56,9 @@ namespace DeskPilot
 
         void Edited()
         {
-            Get<TextBlock>("Hint").Visibility=Prompt.Text.Length==0 ? Visibility.Visible : Visibility.Collapsed;
+            DisplayWords("",false);
             if (Prompt.Text.Length==0 || appendingVoice) return;
+            if (preparing!=null) ReleaseSample();
             CancelChoice();
             InterruptForEdit();
             CancelPreview();
@@ -65,7 +72,12 @@ namespace DeskPilot
         {
             CancelPreview();
             if (Commands.IsStop(phrase)) { Stop(true); return; }
+            if (sample!=null && (!IsDemo || model || !confident || !sample.Accepts(phrase))) {
+                Status=T("Sample command skipped. Try it by typing.","未听清这条演示指令，可以试试直接输入。");
+                return;
+            }
             if (String.IsNullOrWhiteSpace(phrase)) return;
+            DisplayWords(phrase,true);
             bool draft=Prompt.Text.Length!=0;
             if (confident && !model && !draft && !Options.IsVisible) {
                 Start(phrase);
@@ -96,9 +108,12 @@ namespace DeskPilot
             // Interrupting is safe on a partial phrase. Only the finalized
             // recognition event may dispatch a local command.
             if (Commands.IsStop(text)) { Stop(true); return; }
-            if (active!=null && Commands.Correction(text)!=null) InterruptForEdit();
+            if (sample!=null && (!IsDemo || model)) return;
+            DisplayWords(text,false);
+            if (active!=null && (Commands.Correction(text)!=null ||
+                !model && IsOffice && ChartRequest.Parse(text)!=null)) InterruptForEdit();
             if (active!=null || Options.IsVisible || Prompt.Text.Length!=0) return;
-            Status="●  "+text;
+            if (!voice.Active) Status="●  "+text;
             if (model || !prefs.LiveGuide || target==null || target.Arm) return;
             string label=Commands.PreviewLabel(text,IsDemo);
             if (label==null) { CancelPreview(); return; }

@@ -33,6 +33,11 @@ namespace DeskPilot
         }
         static void Core()
         {
+            foreach (var phrase in new[]{"图例放到底部","再改到底部","把图例移到底部"}) {
+                var edit=Commands.Parse(phrase,true,false).Single();
+                Assert(edit.kind=="chart" && edit.text=="below","Practice follows the spoken legend change · "+phrase);
+            }
+            ChartCommands();
 #if VISION
             VisionTests();
 #endif
@@ -176,9 +181,14 @@ namespace DeskPilot
             try {
                 if (args.Contains("--fixture")) return Fixture();
                 if (args.Contains("--speech")) Speech();
+                if (args.Contains("--office-speech")) Speech(true);
+                bool multimodal=args.Contains("--multimodal");
+                bool references=args.Contains("--reference");
+                bool sample=args.Contains("--voice-demo");
+                if (sample || multimodal || references) RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
                 var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
                 Core();
-                if (args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model") || args.Contains("--listen")) {
+                if (sample || references || multimodal || args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model") || args.Contains("--listen") || args.Contains("--excel") || args.Contains("--powerpoint")) {
                     int result=0;
                     var host=new Session(new Preferences {Speed=2},false);
                     app.MainWindow=host.Bar;
@@ -187,12 +197,17 @@ namespace DeskPilot
                             if (args.Contains("--desktop") || args.Contains("--render"))
                                 await Desktop(host,args.Contains("--render") ? args[Array.IndexOf(args,"--render")+1] : null);
                             if (args.Contains("--listen")) await Listen(host);
+                            if (sample) await SampleVoice(host);
                             if (args.Contains("--external")) await External(host);
                             if (args.Contains("--arm")) await ArmBrowser(host);
+                            if (args.Contains("--excel") || args.Contains("--powerpoint"))
+                                await Office(host,args.Contains("--excel"),args.Contains("--office-export") ? args[Array.IndexOf(args,"--office-export")+1] : null);
 #if VISION
                             if (args.Contains("--model")) await VisionLoop(host);
+                            if (multimodal) await Multimodal(host);
+                            if (references) await ReferenceFlow(host);
 #else
-                            if (args.Contains("--model")) throw new InvalidOperationException("Vision build required.");
+                            if (references || multimodal || args.Contains("--model")) throw new InvalidOperationException("Vision build required.");
 #endif
                         } catch (Exception ex) { Console.Error.WriteLine(ex); result=1; }
                         finally { host.Bar.Close(); app.Shutdown(result); }

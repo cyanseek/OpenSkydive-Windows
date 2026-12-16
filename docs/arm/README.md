@@ -35,3 +35,6 @@ The verifier rebuilds the world at 120 Hz from the action stream. Supplied score
 ### Browser dependencies
 
 The browser uses bundled Three.js and cannon-es under their [respective](vendor/THREE-LICENSE.txt) [MIT licenses](vendor/CANNON-LICENSE.txt). Voice input is optional and may send audio to the browser's speech service. To reproduce the bundles, copy [build.mjs](vendor/build.mjs) into a scratch directory, install `three@0.186.0 cannon-es@0.20.0 esbuild@0.28.2` there and run `node build.mjs`.
+
+
+[284 cm scripted baseline, controller API and additional release checks · 脚本路线、控制器接口与放置校验](BASELINES.md)

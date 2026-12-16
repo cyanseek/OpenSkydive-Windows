@@ -5,13 +5,14 @@ using System.Windows.Threading;
 
 namespace DeskPilot
 {
-    internal sealed class Voice : IDisposable
+    internal sealed partial class Voice : IDisposable
     {
         SpeechRecognitionEngine engine;
         public bool Active { get { return engine!=null; } }
         public Action<string, bool> Heard;
         public Action<string> Failed;
         public Action<string> Preview;
+        public Action<int> Level;
         public Action Rejected;
         public string Language { get { return engine==null ? "" : engine.RecognizerInfo.Culture.Name; } }
 
@@ -51,6 +52,11 @@ namespace DeskPilot
             Dispose();
             var speech=Create(Ui.Zh);
             engine=speech;
+            pcmLevels=false;
+            speech.AudioLevelUpdated+=(s,e)=> {
+                int level=e.AudioLevel;
+                dispatcher.BeginInvoke(new Action(()=>{ if (engine==speech && !pcmLevels && Level!=null) Level(level); }));
+            };
             speech.SpeechHypothesized+=(s,e)=> {
                 string t=e.Result.Text;
                 dispatcher.BeginInvoke(new Action(()=>{ if (engine==speech) Preview(t); }));

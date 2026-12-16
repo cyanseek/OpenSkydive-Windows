@@ -13,8 +13,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("OpenSkydive")]
 [assembly: AssemblyDescription("Voice and text desktop guidance for Windows")]
 [assembly: AssemblyProduct("OpenSkydive")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
 
 namespace DeskPilot
 {
@@ -134,6 +134,10 @@ namespace DeskPilot
             Button("Guide").Click+=(s,e)=>Examples();
             Button("Go").Click+=(s,e)=>Submit();
             Button("Speak").Click+=(s,e)=>ToggleVoice();
+#if VISION
+            Button("AddImage").Click+=(s,e)=>ChooseReference();
+            Button("RemoveImage").Click+=(s,e)=>{ TakeReference(); Prompt.Focus(); };
+#endif
             Button("Settings").Click+=(s,e)=>ShowPreferences();
             Button("Mode").Click+=(s,e)=>SwitchMode();
             Button("Accept").Click+=(s,e)=>Approve(true);
@@ -201,10 +205,12 @@ namespace DeskPilot
             Button("Mode").Background=Ui.Color(model ? "#483727" : "#22362F");
             Button("Mode").Foreground=Ui.Color(model ? "#FFD69C" : "#91F9C7");
 #if VISION
+            UpdateImageButton();
             Ui.Label(Button("Mode"),model ? Vision.Status+T(" · Return to Local"," · 切换为本地") : T("Switch to Vision","切换到视觉模式"));
 #endif
             Get<TextBlock>("Hint").Text=model ? T("Describe what to do in the selected app","描述希望在目标应用中完成的任务") :
                 IsDemo ? T("Make it a bar chart and move the legend right","改成柱状图，图例移到右边") :
+                IsOffice ? T("Make it a column chart and move the legend right","改成柱状图，图例放右边") :
                 target!=null && target.Arm ? T("Arm, sort the blocks","机械臂，全部分拣") :
                 target!=null ? T("Circle File   ·   Click File   ·   Type Hello","圈出文件  ·  点击文件  ·  输入你好") :
                 T("Open Notepad, or try the practice chart","打开记事本，或试试下方的图表练习");
@@ -276,15 +282,18 @@ namespace DeskPilot
         }
         void UpdateVoice()
         {
-            if (!voice.Active) CancelPreview();
+            UpdateMeter();
+            if (!voice.Active) { CancelPreview(); ReleaseSample(); }
             var mic=Get<TextBlock>("MicStatus");
             mic.Visibility=voice.Active ? Visibility.Visible : Visibility.Collapsed;
-            mic.Text=voice.Active ? "● "+voice.Language+T(" live"," 收音中") : "";
+            mic.Text=sample!=null ? T("● Synthetic","● 合成语音") : voice.Active ? "● "+voice.Language+T(" live"," 收音中") : "";
             Button("Speak").Background=Ui.Color(voice.Active ? "#126751" : "#353B48");
-            Ui.Label(Button("Speak"),voice.Active ? T("Mute (Ctrl+D)","静音（Ctrl+D）") : T("Listen with Windows speech (Ctrl+D)","启用 Windows 语音（Ctrl+D）"));
+            Button("Speak").Content=sample==null ? "\uE720" : "\uE15D";
+            Ui.Label(Button("Speak"),sample!=null ? T("Stop the demo","停止演示") : voice.Active ? T("Mute (Ctrl+D)","静音（Ctrl+D）") : T("Listen with Windows speech (Ctrl+D)","启用 Windows 语音（Ctrl+D）"));
         }
         void ToggleVoice()
         {
+            if (sample!=null || preparing!=null) { Stop(true); return; }
             Options.Visibility=Visibility.Collapsed;
             CancelChoice();
             try {
@@ -331,6 +340,11 @@ namespace DeskPilot
         }
         internal void Select(IntPtr hwnd)
         {
+            if (sample!=null || preparing!=null) Stop(false);
+#if VISION
+            TakeReference();
+#endif
+            legendContext=null;
             CancelPreview();
             target=null;
             lastMark=null;
@@ -339,6 +353,8 @@ namespace DeskPilot
                 if (hwnd==Ui.Handle(Bar)) throw new InvalidOperationException(T("Choose another window.","请选择其他窗口。"));
                 target=new Target(hwnd);
                 Status=T("Selected ","已选择 ")+target.App+T("  ·  Type a request or press Ctrl+D to speak.","  ·  输入指令或按 Ctrl+D 说话。");
+                if (!model && IsOffice) Status=T("Select one chart in Office. Type here or press Ctrl+D to speak.",
+                    "在 Office 里选中一个图表。输入指令或按 Ctrl+D 说话。");
             } catch (Exception ex) { Status=ex.Message; }
             ShowTarget();
         }
@@ -350,6 +366,7 @@ namespace DeskPilot
             Options.Visibility=Visibility.Collapsed;
             if (practice==null) {
                 practice=new Practice();
+                ((Button)practice.Window.FindName("Sample")).Click+=async (s,e)=>await PlaySample(true);
                 var screen=SystemParameters.WorkArea;
                 practice.Window.Left=screen.Left+(screen.Width-practice.Window.Width)/2;
                 practice.Window.Top=screen.Top+Math.Max(0, Math.Min(Bar.Top+Bar.ActualHeight+6,screen.Bottom-practice.Window.Height));
@@ -368,6 +385,8 @@ namespace DeskPilot
         {
             string[] examples=IsDemo ? (Ui.Zh ? new[]{"改成柱状图，图例移到右边","圈出深色模式","点击它","切换成折线图","标题改为本周销售额","图例放下面","重置"}:
                 new[]{"Make it a bar chart and move the legend right","Circle dark mode","Click it","Switch to line chart","Title it Weekly sales","Put the legend below","Reset"}) :
+                !model && IsOffice ? (Ui.Zh ? new[]{"把图表改成柱状图，图例放右边","再改到底部","切换成折线图","把图例移到底部","图例放右边","改成条形图"} :
+                    new[]{"Make it a column chart and move the legend to the right","Actually, put it below","Switch to line chart","Move the legend to the bottom","Put the legend on the right","Make it a bar chart"}) :
                 target!=null && target.Arm ? (Ui.Zh ? new[]{"机械臂全部分拣","机械臂把红色方块放到左边","机械臂停止","机械臂重置"} : new[]{"Arm sort the blocks","Arm pick up the coral block","Arm stop","Arm reset"}) :
                 Ui.Zh ? new[]{"打开记事本","打开计算器","圈出文件","点击文件","输入你好，世界","标注下一步","向下滚动"} :
                 new[]{"Open Notepad","Open Calculator","Circle File","Click File","Type Hello, world","Note Next step","Scroll down"};

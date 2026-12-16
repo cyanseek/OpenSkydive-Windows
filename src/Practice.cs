@@ -55,6 +55,15 @@ namespace DeskPilot
             }
             Apply("reset");
         }
+        internal bool Playing;
+        internal void SampleActive(bool playing)
+        {
+            Playing=playing;
+            var b=Get<Button>("Sample");
+            b.Content=playing ? Ui.T("■  Stop demo","■  停止演示") : Ui.T("▶  Voice demo","▶  语音演示");
+            Ui.Label(b,playing ? Ui.T("Stop the demo","停止演示") :
+                Ui.T("Reset and try synthesized commands. Your microphone stays off.","重置图表并播放合成指令。不会打开麦克风。"));
+        }
         internal void Apply(string op)
         {
             if (op=="reset") { Bars=false; Right=false; Dark=false; Get<TextBlock>("Headline").Text=Ui.T("Weekly visits","本周访问量"); }
@@ -100,12 +109,13 @@ namespace DeskPilot
             Get<TextBlock>("Eyebrow").Text=Ui.T("OPENSKYDIVE    /    PRACTICE WORKSPACE","OPENSKYDIVE    /    练习窗口");
             Get<TextBlock>("Subtitle").Foreground=soft;
             Get<TextBlock>("Subtitle").Text=Ui.T("Monday to Sunday    ·    Sample data","周一至周日    ·    示例数据");
+            SampleActive(Playing);
             Get<Button>("Reset").Content=Ui.T("Reset","重置");
             Get<Button>("Line").Content=Ui.T("Line chart","折线图");
             Get<Button>("Bars").Content=Ui.T("Bar chart","柱状图");
             Get<Button>("Legend").Content=Ui.T("Legend","图例") + (Right ? "   →" : "   ↓");
             Get<Button>("Theme").Content=Dark ? Ui.T("Light mode","浅色模式") : Ui.T("Dark mode","深色模式");
-            foreach (string name in new[]{"Line","Bars","Legend","Theme","Reset","Close"}) {
+            foreach (string name in new[]{"Line","Bars","Legend","Theme","Reset","Sample","Close"}) {
                 bool chosen=(Bars && name=="Bars") || (!Bars && name=="Line");
                 var button=Get<Button>(name);
                 button.Background=Ui.Color(chosen ? "#8AF5C5" : Dark ? "#2E3B4D" : "#EEF2F6");

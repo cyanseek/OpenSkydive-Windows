@@ -21,6 +21,7 @@
    <DockPanel x:Name="Head" Cursor="SizeAll" Background="Transparent">
     <Button DockPanel.Dock="Right" x:Name="Close" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets"/>
     <Button DockPanel.Dock="Right" x:Name="Reset" Content="Reset"/>
+    <Button DockPanel.Dock="Right" x:Name="Sample" Content="▶  Voice demo"/>
     <TextBlock x:Name="Eyebrow" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Text="STUDIO     /     PRACTICE WORKSPACE" Foreground="#0E8362"/>
    </DockPanel>
    <TextBlock x:Name="Headline" Text="Weekly visits" Margin="0,13,0,1" FontSize="30" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>

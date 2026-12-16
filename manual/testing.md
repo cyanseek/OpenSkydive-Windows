@@ -27,6 +27,18 @@ These optional tests create visible windows. Use an unlocked Windows session. Ke
 
 The test host approves actions only in its own fixtures. The desktop executable does not expose test switches that approve requests.
 
+## Optional desktop Office checks
+
+Run each test separately. The Office fixtures require the corresponding desktop app. They skip work with an error if either PowerPoint or Excel is already running. They create a new unsaved document with two charts, verify cancellation, changes of selection and document, a compound edit and a follow-up, then close their own temporary documents. Wait for Office to exit before starting the next fixture.
+
+```powershell
+.\dist\Checks.exe --office-speech
+.\dist\Checks.exe --excel --office-export .\dist\charts
+.\dist\Checks.exe --powerpoint --office-export .\dist\charts
+```
+
+The speech test passes three synthesized commands through Windows recognition in memory. The Office tests separately inject a final transcript and require a fresh approval. Omit `--office-export` for a run without files. When supplied, the path receives native Office PNG exports of the sample chart or slide before the change, with the legend at right and with it below. Existing files are left alone.
+
 ## Source map
 
 - [Program.cs](../src/Program.cs) manages the bar, settings, shortcut and voice controls.
@@ -39,6 +51,9 @@ The test host approves actions only in its own fixtures. The desktop executable 
 - [WindowPicker.cs](../src/WindowPicker.cs) lets the user select a window with a deliberate click.
 - [Ink.cs](../src/Ink.cs) places a click-through guide over the target.
 - [Practice.cs](../src/Practice.cs) drives the sample chart.
+- [ChartRequest.cs](../src/ChartRequest.cs) recognizes English and Chinese chart commands.
+- [OfficeFlow.cs](../src/OfficeFlow.cs) previews the change, waits for approval and checks focus.
+- [OfficeChart.cs](../src/OfficeChart.cs) uses [the Windows native object model](https://learn.microsoft.com/en-us/windows/win32/api/oleacc/nf-oleacc-accessibleobjectfromwindow) to access the selected window. It checks the [active Excel chart](https://learn.microsoft.com/en-us/office/vba/api/excel.application.activechart) or [PowerPoint chart shape](https://learn.microsoft.com/en-us/office/vba/api/powerpoint.shape.haschart) again before applying a change.
 
 Review desktop changes with a disposable test document. Include the Windows build, scale, active application and expected versus observed behavior in a bug report. Exclude private content and API keys.
 
@@ -47,3 +62,19 @@ Review desktop changes with a disposable test document. Include the Windows buil
 From a Git checkout, run `.\package.ps1` in PowerShell with Git and Node.js 18 or newer on PATH. This exports HEAD, builds and tests the exported sources, bundles the arm simulator, and verifies every file after extraction. Use `-Revision v0.2.0` to select a tag or `-OutputDirectory .\dist\package2` for a new destination. Choose a fresh directory each time. Compiler timestamps can change the binary hash between builds.
 
 The provider tests check four request formats, response parsing and input limits offline. The loopback test uses synthetic provider responses and real clicks in the test fixture, including an optional reference to the preceding visual guide. These checks do not validate a paid API or the microphone.
+
+## Speech, typing and images
+
+Build with `.\build.ps1 -Test` on Windows and run the checks separately. The desktop tests need an idle, unlocked session. They use generated speech and the built-in practice window. No personal apps or microphone are needed.
+
+```powershell
+.\dist\Checks.exe --voice-demo
+.\dist\Checks.exe --multimodal
+.\dist\Checks.exe --reference
+```
+
+- `--voice-demo` runs the in-app sample, including Stop during synthesis and playback. The harness turns speaker playback off. This check works in the offline build too.
+- `--multimodal` requires a desktop voice and recognizer for the same supported language. It checks synthetic dictation, WPF input, intervening edits, task cancellation and the actual PNG colors over loopback. Each available language runs. If neither is available the test fails.
+- `--reference` checks removal, decline, retry, Stop and a two-frame request. Only the initial request can carry a reference. The normal build checks provider payloads, image orientation, transparent pixels and metadata removal without credentials.
+
+The loopback replies are scripted. These tests measure data flow and actions. For the [recorded example](https://cyanseek.github.io/OpenSkydive-Windows/voice.mp4), Mandarin speech synthesis drove the WPF practice chart through Windows speech recognition in real time. The two Office examples use separate unsaved desktop documents.

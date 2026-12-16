@@ -214,6 +214,7 @@
     }
   });
   function listen(){
+    if(document.hidden)return;
     const Speech=window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!Speech){notice(t('Try browser dictation or type a command.','可用系统听写或键入指令。'));return}
     const engine=new Speech(),partial=new Map();

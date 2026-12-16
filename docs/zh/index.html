@@ -5,20 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbfcf9">
   <title>OpenSkydive for Windows · 开源的 OpenAI Skydive Windows 替代方案</title>
-  <meta name="description" content="用语音或文字在 Windows 上定位、标注和点击控件。下载免安装桌面程序，或在浏览器里试玩 3D 机械臂。本地指令无需 API 密钥。">
+  <meta name="description" content="用语音或键盘改 Excel、PowerPoint 图表，圈出按钮，确认后点击。开源的 OpenAI Skydive Windows 替代方案，本地指令免 API 密钥。">
   <link rel="canonical" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
   <link rel="alternate" hreflang="en" href="https://cyanseek.github.io/OpenSkydive-Windows/">
   <link rel="alternate" hreflang="zh-CN" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
   <link rel="alternate" hreflang="x-default" href="https://cyanseek.github.io/OpenSkydive-Windows/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="OpenSkydive for Windows · 开源的 OpenAI Skydive Windows 替代方案">
-  <meta property="og:description" content="用语音或文字在 Windows 上定位、标注和点击控件。下载免安装桌面程序，或在浏览器里试玩 3D 机械臂。本地指令无需 API 密钥。">
+  <meta property="og:description" content="用语音或键盘改 Excel、PowerPoint 图表，圈出按钮，确认后点击。开源的 OpenAI Skydive Windows 替代方案，本地指令免 API 密钥。">
   <meta property="og:image" content="https://cyanseek.github.io/OpenSkydive-Windows/desktop.png">
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
   <meta property="og:locale" content="zh_CN">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../site.css?v=3">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OpenSkydive for Windows","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/","description":"用语音或文字在 Windows 上定位、标注和点击控件。下载免安装桌面程序，或在浏览器里试玩 3D 机械臂。本地指令无需 API 密钥。","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip","image":"https://cyanseek.github.io/OpenSkydive-Windows/desktop.png","license":"https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE","inLanguage":["en","zh-CN"],"softwareRequirements":".NET Framework 4.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <script src="../demo.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -39,8 +40,8 @@
     <section class="hero">
       <div>
         <div class="eyebrow">OpenSkydive Windows 桌面版</div>
-        <h1>告诉电脑，<br>你想点哪里。</h1>
-        <p class="lead">说一句话，或输入一句指令，让电脑找到按钮、圈出位置，再帮你点击。OpenSkydive 是独立开发的开源 OpenAI Skydive Windows 替代方案。</p>
+        <h1>把图例<br>移到右边。</h1>
+        <p class="lead">在 Excel 或 PowerPoint 里选中图表，说出想改的地方。也可以圈出按钮，接着说“点击它”。OpenSkydive 是独立开发的开源 OpenAI Skydive Windows 替代方案。</p>
         <div class="cta">
           <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M0 0h8v8H0zM10 0h8v8h-8zM0 10h8v8H0zM10 10h8v8h-8z"/></svg>下载 Windows 版</a>
           <a class="action" href="../arm/?lang=zh">在线试玩机械臂 <span aria-hidden="true">↗</span></a>
@@ -48,17 +49,33 @@
         <div class="meta">免安装 ZIP · 本地指令无需 API 密钥 · <a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest">版本说明</a></div>
       </div>
       <figure id="demo">
-        <img src="../desktop.png" width="1880" height="1372" fetchpriority="high" alt="OpenSkydive 在 Windows 练习窗口里将图表切换为柱状图，并圈出深色模式按钮。">
+        <video id="voice" poster="../voice-cover.jpg" width="1440" height="1296" muted playsinline controls preload="metadata" aria-label="Windows 语音控制练习图表">
+          <source src="../voice.mp4" type="video/mp4">
+          <track kind="captions" src="../voice.zh.vtt" srclang="zh" label="简体中文">
+          <track kind="subtitles" src="../voice.en.vtt" srclang="en" label="English">
+          <a href="../voice.mp4">从头听指令</a>
+        </video>
+        <figcaption><button hidden id="speak" type="button"><span aria-hidden="true">▶</span> 从头听指令</button>
+        <a class="textlink" href="../voice.mp4">16 秒 · 合成语音 · 原速录屏</a></figcaption>
       </figure>
     </section>
     <section id="try">
       <h2>先拿一张图表试试。</h2>
       <ol>
-        <li><span class="step">01</span><h3>打开图表练习</h3><p>解压 ZIP，运行 <code>OpenSkydive.exe</code>，选择「图表练习」。这里用的是示例数据。</p></li>
+        <li><span class="step">01</span><h3>打开图表练习</h3><p>解压 ZIP，运行 <code>OpenSkydive.exe</code>，选择「图表练习」。这里用的是示例数据。点“语音演示”可在不开麦的情况下试用。</p></li>
         <li><span class="step">02</span><h3>“切换成柱状图。”</h3><p>说出或输入指令，再试试「图例移到右边」。想改主意，接着说「图例放下面」。</p></li>
         <li><span class="step">03</span><h3>“圈出深色模式。”</h3><p>看清屏幕上圈出的位置后，接着说「点击它」，图表就会切换主题。</p></li>
       </ol>
       <div class="keyline"><span><kbd>Ctrl + Alt + Space</kbd> 选择目标窗口</span><span><kbd>Ctrl + D</kbd> 开关语音</span><span><kbd>Esc</kbd><kbd>Esc</kbd> 停止任务</span></div>
+    </section>
+    <section id="office">
+      <div class="eyebrow">Excel + PowerPoint</div>
+      <h2>“把图表改成柱状图。”</h2>
+      <p class="office-intro">在桌面版 Excel 或 PowerPoint 中选中图表边缘，按 Ctrl + Alt + Space。说“把图表改成柱状图，图例放右边”，核对文档和图表再确认。接着说“再改到底部”，只移动图例。</p>
+      <h3>Excel</h3>
+      <div class="examples"><figure><a href="../excel-before.png"><img loading="lazy" src="../excel-before.png" alt="Excel · 原图"></a><figcaption>原图</figcaption></figure><figure><a href="../excel-right.png"><img loading="lazy" src="../excel-right.png" alt="Excel · 柱状图 · 右侧图例"></a><figcaption>柱状图 · 右侧图例</figcaption></figure><figure><a href="../excel-bottom.png"><img loading="lazy" src="../excel-bottom.png" alt="Excel · 图例移到底部"></a><figcaption>图例移到底部</figcaption></figure></div>
+      <details><summary>看 PowerPoint 的效果</summary><div class="examples"><figure><a href="../powerpoint-before.png"><img loading="lazy" src="../powerpoint-before.png" alt="Powerpoint · 原图"></a><figcaption>原图</figcaption></figure><figure><a href="../powerpoint-right.png"><img loading="lazy" src="../powerpoint-right.png" alt="Powerpoint · 柱状图 · 右侧图例"></a><figcaption>柱状图 · 右侧图例</figcaption></figure><figure><a href="../powerpoint-bottom.png"><img loading="lazy" src="../powerpoint-bottom.png" alt="Powerpoint · 图例移到底部"></a><figcaption>图例移到底部</figcaption></figure></div></details>
+      <p class="meta">图片由桌面版 Office 导出。两份示例文档均未保存，修改由测试程序逐次确认。</p>
     </section>
     <section id="sim" class="sim">
       <a href="../arm/?lang=zh"><img src="../arm-view.png" loading="lazy" alt="仿真机械臂在两个托盘间夹起红色方块。"></a>
@@ -67,7 +84,7 @@
         <h2>抓起来，再改口。</h2>
         <p class="lead">让机械臂「把红色放到左边」。在它搬运时改口说「不，改到右边」。3D 仿真直接在浏览器里运行，不控制桌面，也不连接实体机器人。</p>
         <div class="cta"><a href="../arm/?lang=zh" class="action primary">打开仿真 <span aria-hidden="true">↗</span></a><a class="action" href="../arm/?lang=zh#run=1.0-R1.57-R2.c2-R1Y1B2">体验回放</a></div>
-        <p class="meta"><a class="textlink" href="../arm/?lang=zh&amp;task=blue-rescue-v1">蓝块急转挑战</a> · 在蓝块落下前改口。 <a class="textlink" href="../arm/?lang=zh&amp;task=blue-rescue-v1#run=1.0-B1.7s-B2Y1R1">看 321 厘米回放</a></p>
+        <p class="meta"><a class="textlink" href="../arm/?lang=zh&amp;task=blue-rescue-v1">蓝块急转挑战</a> · 在蓝块落下前改口。 <a class="textlink" href="../arm/?lang=zh&amp;task=blue-rescue-v1#run=1.0-B1.7s-B2Y1R1">看 321 厘米回放</a> · <a class="textlink" href="../arm/?lang=zh&amp;task=blue-rescue-v1#run=1.0-B1.6e-B2Y1.fq-GY1R1.rn-GR1">脚本 284 厘米</a></p>
       </div>
     </section>
     <section id="faq">
@@ -75,7 +92,8 @@
       <div><details open><summary>Windows 现在能用 ChatGPT Skydive 吗？</summary><p>截至 2026 年 12 月 16 日，<a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI 帮助中心</a>列出的 Skydive 仍只支持 Mac。OpenSkydive 是独立开发的 Windows 应用，使用 Windows 控件和可选的视觉模型。它不能开通 ChatGPT 的官方功能，也不使用你的 ChatGPT 套餐。</p></details>
       <details><summary>不填 API 密钥能做什么？</summary><p>本地模式支持内置指令，可以编辑练习图表、打开记事本、查找兼容应用中的具名控件。它依靠 Windows UI 自动化接口工作，可能找不到缺少无障碍名称的自绘按钮。</p></details>
       <details><summary>如何使用语音控制？</summary><p>桌面版需要 Windows 和 .NET Framework 4.8。要说话操作，请安装中文或英文 Windows 语音识别包，并在设置中选择对应语言。控制条获得焦点后按 Ctrl+D 开关麦克风，也可以全程打字。</p></details>
-      <details><summary>什么情况下会发送截图？</summary><p>本地指令不会上传截图。可选的视觉模式会在你同意后把选中窗口的截图、请求、偏好及近期动作发给所选服务。请先隐藏敏感内容，并核对云服务计费和数据保留规则。RoboDive Sim 的浏览器语音识别独立运行，可能使用远端服务。</p></details></div>
+      <details><summary>能让它照着参考图改吗？</summary><p>选定窗口，切到视觉模式，附上 PNG 或 JPEG。说出或输入要参照的地方，核对缩略图再确认。参考图只随第一张窗口图发送，需要支持多张图片的模型。</p></details>
+      <details><summary>什么情况下会发送截图？</summary><p>本地指令不会上传截图。可选的视觉模式会在你同意后把选中窗口的截图、可选参考图、请求、偏好及近期动作发给所选服务。请先隐藏敏感内容，并核对云服务计费和数据保留规则。RoboDive Sim 的浏览器语音识别独立运行，可能使用远端服务。</p></details></div>
     </section>
   </main>
   <footer>

@@ -20,11 +20,14 @@ Expand-Archive -LiteralPath "$dir\source.zip" -DestinationPath $src
 & "$src\build.ps1" -Test
 node "$src\docs\arm\test.cjs"
 if ($LASTEXITCODE) { throw "Robot tests failed." }
+node "$src\docs\arm\strategy.test.cjs"
+if ($LASTEXITCODE) { throw "Robot strategy tests failed." }
 Copy-Item -LiteralPath "$src\dist\OpenSkydive.exe","$src\LICENSE" -Destination $stage
 Copy-Item -LiteralPath "$src\docs\arm" -Destination "$stage\arm" -Recurse
 Copy-Item -LiteralPath "$src\manual" -Destination $stage -Recurse
 New-Item -ItemType Directory -Path "$stage\docs" | Out-Null
 Get-ChildItem -LiteralPath "$src\docs" -File -Filter "*.png" | Copy-Item -Destination "$stage\docs"
+Copy-Item -LiteralPath "$src\docs\voice-cover.jpg" -Destination "$stage\docs"
 foreach ($name in "README.md","README.zh-CN.md") {
     Copy-Item -LiteralPath "$src\$name" -Destination $stage
 }

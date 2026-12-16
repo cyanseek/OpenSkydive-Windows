@@ -5,20 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbfcf9">
   <title>OpenSkydive for Windows — Open-source alternative to OpenAI Skydive</title>
-  <meta name="description" content="Control Windows by voice or text. Find a button, highlight it and click it. Download the portable app or try a 3D robot arm in your browser. No API key needed for local commands.">
+  <meta name="description" content="Use your voice or keyboard to edit Excel and PowerPoint charts, mark a control and approve clicks on Windows. An independent OpenAI Skydive alternative.">
   <link rel="canonical" href="https://cyanseek.github.io/OpenSkydive-Windows/">
   <link rel="alternate" hreflang="en" href="https://cyanseek.github.io/OpenSkydive-Windows/">
   <link rel="alternate" hreflang="zh-CN" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/">
   <link rel="alternate" hreflang="x-default" href="https://cyanseek.github.io/OpenSkydive-Windows/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="OpenSkydive for Windows — Open-source alternative to OpenAI Skydive">
-  <meta property="og:description" content="Control Windows by voice or text. Find a button, highlight it and click it. Download the portable app or try a 3D robot arm in your browser. No API key needed for local commands.">
+  <meta property="og:description" content="Use your voice or keyboard to edit Excel and PowerPoint charts, mark a control and approve clicks on Windows. An independent OpenAI Skydive alternative.">
   <meta property="og:image" content="https://cyanseek.github.io/OpenSkydive-Windows/desktop.png">
   <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./site.css?v=3">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OpenSkydive for Windows","url":"https://cyanseek.github.io/OpenSkydive-Windows/","description":"Control Windows by voice or text. Find a button, highlight it and click it. Download the portable app or try a 3D robot arm in your browser. No API key needed for local commands.","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip","image":"https://cyanseek.github.io/OpenSkydive-Windows/desktop.png","license":"https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE","inLanguage":["en","zh-CN"],"softwareRequirements":".NET Framework 4.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <script src="./demo.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -39,8 +40,8 @@
     <section class="hero">
       <div>
         <div class="eyebrow">OpenSkydive for Windows</div>
-        <h1>Tell Windows <br>what to click.</h1>
-        <p class="lead">Speak or type to find a button, circle it and click it. OpenSkydive is an independent, open-source alternative to OpenAI Skydive for Windows.</p>
+        <h1>Move the legend to the right.</h1>
+        <p class="lead">Talk to Excel or PowerPoint. Change the chart, move the legend or point to a button. OpenSkydive is an independent, open-source alternative to OpenAI Skydive for Windows.</p>
         <div class="cta">
           <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M0 0h8v8H0zM10 0h8v8h-8zM0 10h8v8H0zM10 10h8v8h-8z"/></svg>Download for Windows</a>
           <a class="action" href="./arm/?lang=en">Try the robot arm <span aria-hidden="true">↗</span></a>
@@ -48,17 +49,33 @@
         <div class="meta">Portable ZIP · Local commands need no API key · <a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest">Release notes</a></div>
       </div>
       <figure id="demo">
-        <img src="./desktop.png" width="1880" height="1372" fetchpriority="high" alt="OpenSkydive highlights Dark mode below a bar chart in its Windows practice workspace.">
+        <video id="voice" poster="./voice-cover.jpg" width="1440" height="1296" muted playsinline controls preload="metadata" aria-label="Windows speech controlling the practice chart">
+          <source src="./voice.mp4" type="video/mp4">
+          <track kind="captions" src="./voice.zh.vtt" srclang="zh" label="简体中文">
+          <track kind="subtitles" src="./voice.en.vtt" srclang="en" label="English">
+          <a href="./voice.mp4">Hear the commands</a>
+        </video>
+        <figcaption><button hidden id="speak" type="button"><span aria-hidden="true">▶</span> Hear the commands</button>
+        <a class="textlink" href="./voice.mp4">16s · Synthetic voice · Real time</a></figcaption>
       </figure>
     </section>
     <section id="try">
       <h2>Try it on a chart.</h2>
       <ol>
-        <li><span class="step">01</span><h3>Open Practice</h3><p>Extract the ZIP, run <code>OpenSkydive.exe</code> and select <strong>Practice</strong>. The chart uses sample data.</p></li>
+        <li><span class="step">01</span><h3>Open Practice</h3><p>Extract the ZIP, run <code>OpenSkydive.exe</code> and select <strong>Practice</strong>. Select Voice demo to try synthetic speech with the microphone off.</p></li>
         <li><span class="step">02</span><h3>“Make it a bar chart.”</h3><p>Say it or type it. Then try “Move the legend to the right” and “Put the legend below.”</p></li>
         <li><span class="step">03</span><h3>“Circle dark mode.”</h3><p>Check the ring on the screen. Follow up with “Click it” to see the chart switch themes.</p></li>
       </ol>
       <div class="keyline"><span><kbd>Ctrl + Alt + Space</kbd> Select a window</span><span><kbd>Ctrl + D</kbd> Toggle voice</span><span><kbd>Esc</kbd><kbd>Esc</kbd> Stop a task</span></div>
+    </section>
+    <section id="office">
+      <div class="eyebrow">Excel + PowerPoint</div>
+      <h2>“Make it a column chart.”</h2>
+      <p class="office-intro">Select the edge of a chart in desktop Excel or PowerPoint. Press Ctrl + Alt + Space and ask for a column chart with the legend on the right. Check the document and chart before approving. “Actually, put it below” moves just the legend.</p>
+      <h3>Excel</h3>
+      <div class="examples"><figure><a href="./excel-before.png"><img loading="lazy" src="./excel-before.png" alt="Excel · Before"></a><figcaption>Before</figcaption></figure><figure><a href="./excel-right.png"><img loading="lazy" src="./excel-right.png" alt="Excel · Column chart · right"></a><figcaption>Column chart · right</figcaption></figure><figure><a href="./excel-bottom.png"><img loading="lazy" src="./excel-bottom.png" alt="Excel · Legend · bottom"></a><figcaption>Legend · bottom</figcaption></figure></div>
+      <details><summary>View the PowerPoint example</summary><div class="examples"><figure><a href="./powerpoint-before.png"><img loading="lazy" src="./powerpoint-before.png" alt="Powerpoint · Before"></a><figcaption>Before</figcaption></figure><figure><a href="./powerpoint-right.png"><img loading="lazy" src="./powerpoint-right.png" alt="Powerpoint · Column chart · right"></a><figcaption>Column chart · right</figcaption></figure><figure><a href="./powerpoint-bottom.png"><img loading="lazy" src="./powerpoint-bottom.png" alt="Powerpoint · Legend · bottom"></a><figcaption>Legend · bottom</figcaption></figure></div></details>
+      <p class="meta">Native exports from two unsaved sample documents. Each edit was approved in a test session.</p>
     </section>
     <section id="sim" class="sim">
       <a href="./arm/?lang=en"><img src="./arm-view.png" loading="lazy" alt="A simulated arm holding the red block above two trays."></a>
@@ -67,7 +84,7 @@
         <h2>Change your mind mid-move.</h2>
         <p class="lead">Tell the simulated arm “Red left.” While it carries the block, say “Actually, right.” The 3D scene runs in your browser, with no desktop access or physical robot.</p>
         <div class="cta"><a href="./arm/?lang=en" class="action primary">Open simulator <span aria-hidden="true">↗</span></a><a class="action" href="./arm/?lang=en#run=1.0-R1.57-R2.c2-R1Y1B2">Try a replay</a></div>
-        <p class="meta"><a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1">Blue Rescue challenge</a> · Redirect blue before it drops. <a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.7s-B2Y1R1">Replay 321 cm</a></p>
+        <p class="meta"><a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1">Blue Rescue challenge</a> · Redirect blue before it drops. <a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.7s-B2Y1R1">Replay 321 cm</a> · <a class="textlink" href="./arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6e-B2Y1.fq-GY1R1.rn-GR1">Scripted 284 cm</a></p>
       </div>
     </section>
     <section id="faq">
@@ -75,7 +92,8 @@
       <div><details open><summary>Can I use ChatGPT Skydive on Windows?</summary><p>As of December 16, 2026, <a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI lists Skydive for Mac only</a>. OpenSkydive is an independent Windows app. It uses Windows controls and optional vision models. It does not unlock the ChatGPT feature or use your ChatGPT plan.</p></details>
       <details><summary>What works without an API key?</summary><p>Local mode handles built-in commands, including the practice chart, opening Notepad and finding named controls in compatible apps. It uses Windows UI Automation. A custom-drawn button with no accessible name may be invisible to it.</p></details>
       <details><summary>What do I need for voice control?</summary><p>Run the app on Windows with .NET Framework 4.8 and an installed English or Chinese Windows speech recognizer. Select the matching language in Settings. With the bar focused, press Ctrl+D to toggle the microphone. Typing works without a microphone.</p></details>
-      <details><summary>When does a screenshot leave my PC?</summary><p>Local commands do not upload screenshots. In optional Vision mode, review what is visible before approving. The selected window image, request, preferences and recent actions go to your chosen provider. Cloud API fees and retention policies may apply. Browser speech in RoboDive Sim is separate and may use a remote service.</p></details></div>
+      <details><summary>Can I give it an example image?</summary><p>Choose a window and switch to Vision. Attach a PNG or JPEG. Describe what should match and check the preview. Your optional reference is sent with the first window image only. Use a model that accepts multiple images.</p></details>
+      <details><summary>When does a screenshot leave my PC?</summary><p>Local commands do not upload screenshots. In optional Vision mode, review what is visible before approving. The selected window image, optional reference, request, preferences and recent actions go to your chosen provider. Cloud API fees and retention policies may apply. Browser speech in RoboDive Sim is separate and may use a remote service.</p></details></div>
     </section>
   </main>
   <footer>

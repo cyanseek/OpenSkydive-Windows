@@ -56,6 +56,7 @@ namespace DeskPilot
                     Assert(parsed.kind=="click" && parsed.text=="Bar chart" && parsed.x==211 && parsed.y==864,p.Provider+" click");
                 }
             }
+            ReferenceTests(profiles);
             var rejected=new string[] {
                 "{\"kind\":\"click\",\"y\":33}",
                 "{\"kind\":\"click\",\"x\":1.5,\"y\":33}",

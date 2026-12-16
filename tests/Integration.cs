@@ -38,26 +38,30 @@ namespace DeskPilot
             }
             return 0;
         }
-        static void Speech()
+        static void Speech(bool office=false)
         {
             var available=System.Speech.Recognition.SpeechRecognitionEngine.InstalledRecognizers();
             var lang=available.FirstOrDefault(i=>i.Culture.TwoLetterISOLanguageName=="zh" || i.Culture.TwoLetterISOLanguageName=="en");
             if (lang==null) throw new InvalidOperationException("Install a desktop speech recognizer first.");
             bool zh=lang.Culture.TwoLetterISOLanguageName=="zh";
+            string[] phrases=office ? (zh ? new[]{"把图表改成柱状图","图例放右边","再改到底部"} :
+                new[]{"make it a column chart","put the legend on the right","actually put it below"}) :
+                new[]{zh ? "打开计算器" : "open calculator"};
+            foreach (string phrase in phrases)
             using (var recognizer=Voice.Create(zh))
             using (var speaker=new SpeechSynthesizer())
             using (var wave=new MemoryStream()) {
                 var voice=speaker.GetInstalledVoices(lang.Culture).First(v=>v.Enabled);
                 speaker.SelectVoice(voice.VoiceInfo.Name);
                 speaker.SetOutputToWaveStream(wave);
-                string phrase=zh ? "打开计算器" : "open calculator";
                 speaker.Speak(phrase);
                 speaker.SetOutputToNull();
                 wave.Position=0;
                 recognizer.SetInputToWaveStream(wave);
                 var result=recognizer.Recognize(TimeSpan.FromSeconds(8));
                 Assert(result!=null && String.Equals(result.Text.Replace(" ",""),phrase.Replace(" ",""),StringComparison.OrdinalIgnoreCase),
-                    "Synthetic command through "+lang.Culture.Name+" SAPI "+(result==null ? "(no recognition)" : "confidence "+result.Confidence.ToString("0.00",CultureInfo.InvariantCulture)));
+                    "Synthetic command “"+phrase+"” through "+lang.Culture.Name+" SAPI "+(result==null ? "(no recognition)" : "confidence "+result.Confidence.ToString("0.00",CultureInfo.InvariantCulture)));
+                if (office) Assert(ChartRequest.Parse(result.Text)!=null,"Recognized Office command maps to a chart request");
             }
         }
         static async Task Pending(Session host, Task task)

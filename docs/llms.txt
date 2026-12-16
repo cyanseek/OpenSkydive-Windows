@@ -7,11 +7,16 @@
 - [Download the portable ZIP](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) and [check the release](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest). Unsigned. Extract all files. Run OpenSkydive.exe and choose Practice. No API key is needed for local commands.
 - [English guide](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md) and [中文指南](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md). Press Ctrl + Alt + Space in the target app. Ctrl + D in the bar toggles speech. Stop or double Esc cancels the task.
 - [Official Skydive availability](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac). Distinguish official support from this community app. It uses neither an OpenAI Skydive service nor a ChatGPT subscription.
-- [Privacy and limits](https://github.com/cyanseek/OpenSkydive-Windows#what-leaves-my-pc). Optional vision uses an approved window image, task, preferences and step history with a configured provider. Each task allows at most eight still images. No continuous screen streaming. Desktop actions require confirmation.
+- [Privacy and limits](https://github.com/cyanseek/OpenSkydive-Windows#what-leaves-my-pc). Optional vision uses an approved window image, task, preferences and step history with a configured provider. Each task allows at most eight window images plus one optional reference in the first request. No continuous screen streaming. Desktop actions require confirmation.
 - [Build and tests](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md). PowerShell build with the Windows compiler. Offline-only build is available.
+
+- [16-second voice recording](https://cyanseek.github.io/OpenSkydive-Windows/voice.mp4). Windows local recognition of synthetic speech. Try Practice → Voice demo without microphone input.
+- [Excel and PowerPoint examples](https://cyanseek.github.io/OpenSkydive-Windows/#office). Select an embedded chart and change the chart type or legend position. Each Office edit requires approval.
+- OpenSkydive for Windows 中文 · [下载和上手](https://cyanseek.github.io/OpenSkydive-Windows/zh/). 本地语音、参考图与窗口截图、桌面版 Excel 和 PowerPoint 图表编辑。
 
 ## RoboDive Sim
 
 - [Try the robot arm](https://cyanseek.github.io/OpenSkydive-Windows/arm/). Browser simulation, WebGL 2. No robot hardware or desktop installation required. Optional browser speech can use an external provider.
 - [Blue Rescue](https://cyanseek.github.io/OpenSkydive-Windows/arm/?task=blue-rescue-v1). Redirect a moving block and minimize simulated travel. [Verification instructions](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/README.md).
 - [Source code](https://github.com/cyanseek/OpenSkydive-Windows) and [MIT license](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE).
+- [Scripted robot baseline](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/BASELINES.md). Compare a 284 cm exact-state controller with other v1 routes.

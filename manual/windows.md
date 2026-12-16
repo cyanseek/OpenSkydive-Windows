@@ -29,6 +29,18 @@ Use the exact wording visible in the target app for a control name. A language s
 
 Supported keys are `enter`, `tab`, `escape`, `backspace`, `up`, `down`, `left`, `right`, `home`, `end`, `ctrl+a` and `ctrl+z`. OpenSkydive may decline inputs to terminals, password fields, elevated apps and controls that Windows cannot identify. Confirmations do not guarantee that a command is safe. Check the content yourself, especially before pressing Enter.
 
+## PowerPoint and Excel charts
+
+In **Local** mode, click the edge of one editable native chart in a slide or an embedded chart in an Excel worksheet. With that window active press **Ctrl + Alt + Space**. The bar offers chart commands in **Examples**. This feature uses the installed Windows desktop app. No model, screenshot, add-in or macro is needed.
+
+1. Say or type **Make it a column chart and move the legend to the right**. Check the document, slide or sheet, chart and proposed changes, then choose **Allow once**.
+2. Keep the chart selected. Say **Actually, put it below**. Approve the new legend position. If the first change was still pending, the new request replaces it and only the new proposal can run.
+3. Try **Switch to line chart** or **Make it a bar chart**. Columns are vertical and bars are horizontal. A position request for a hidden legend also proposes showing it.
+
+Cancel, stop or switch to another window to discard a pending approval. Changing the selection, document, chart type or legend position invalidates the corresponding proposal. If the bar cannot identify your chart, select the chart border and invoke the shortcut again. Pictures of charts, whole chart sheets, protected documents and browser editors are outside this command set.
+
+OpenSkydive does not save the document. Office AutoSave, add-ins or events may still affect a live file. Try a disposable copy first. Check the result before continuing, especially after an interruption. A change that Office has already applied stays in the file.
+
 ## Voice and text
 
 Click the microphone or press **Ctrl + D** in the bar. Settings lists the available Windows desktop recognizer for the chosen language. A green language indicator stays visible while the mic is on.
@@ -82,3 +94,14 @@ If the browser hides its accessibility tree, enter the command directly on the p
 - **Shortcut already used** — Open Settings and select a different shortcut. Closing OpenSkydive releases the binding.
 
 [Build and integration tests](testing.md)
+
+
+## Try a voice demo without a microphone
+
+In Practice, **Voice demo** resets the sample chart and sends synthesized audio to the local Windows speech recognizer. A matching desktop voice and recognizer are required. Only the four practice phrases are accepted. Stop cancels playback. The green audio meter follows reported levels. Interim transcripts may change. [Watch the recorded example](https://cyanseek.github.io/OpenSkydive-Windows/#demo)
+
+## Can I give it an example image?
+
+Choose a window and switch to Vision. Attach a PNG or JPEG. Describe what should match and check the preview. Your optional reference is sent with the first window image only. Use a model that accepts multiple images.
+
+Use a single local PNG or JPEG of at most 16 MB and 24 megapixels. A new PNG is rendered at up to 1440 pixels on its longest side. Some high-detail images can exceed the compressed limit. Visible content remains visible. File paths and original metadata are omitted. Stop, decline, changing window or switching mode drops the reference. Attach it again to include it in another request.

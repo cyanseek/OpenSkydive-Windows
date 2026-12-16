@@ -44,13 +44,17 @@ namespace DeskPilot
             "click it", "open notepad", "open calculator", "scroll down", "scroll up", "open arm", "sort the blocks",
             "show me where dark mode is", "point to the bar chart", "switch to dark mode", "turn off dark mode",
             "where do I turn on dark mode", "how do I change the chart type", "can you turn it on for me",
-            "actually put it on the right", "actually put it below", "cancel", "never mind", "hold on", "stop listening"
+            "actually put it on the right", "actually put it below", "cancel", "never mind", "hold on", "stop listening",
+            "make it a column chart", "move the legend to the bottom", "put the legend on the right",
+            "make it a column chart and move the legend to the right", "actually put it at the bottom"
         };
         internal static readonly string[] SpeechZh = {
             "停止", "清除", "打开演示", "指出图例", "圈出深色模式", "打开深色模式", "切换成柱状图",
             "切换成折线图", "图例移到右边", "图例放下面", "点击它", "打开记事本", "打开计算器", "向下滚动", "向上滚动", "打开机械臂", "全部分拣",
             "深色模式在哪里", "改成柱状图", "改成折线图", "圈出柱状图", "关闭深色模式", "不，右边", "改到下面", "停一下", "停下", "取消", "关闭麦克风",
-            "在哪里打开深色模式", "怎么改图表类型", "帮我打开它"
+            "在哪里打开深色模式", "怎么改图表类型", "帮我打开它",
+            "把图表改成柱状图", "图例放右边", "图例放到底部", "再改到底部", "改到底部",
+            "把图表改成柱状图图例放右边", "把图例移到底部", "改成条形图"
         };
 
         static string Tail(string input, string pattern)
@@ -59,7 +63,7 @@ namespace DeskPilot
             return m.Success ? m.Groups[1].Value.Trim().Trim('"','“','”') : null;
         }
 
-        static string Normalize(string input)
+        internal static string Normalize(string input)
         {
             string q=Regex.Replace(input.Trim().ToLowerInvariant().TrimEnd('?', '？', '。', '!', '！','.'), @"\s+", " ");
             q=Regex.Replace(q, @"(?<=[\u3400-\u9FFF]) (?=[\u3400-\u9FFF])", "");
@@ -145,9 +149,9 @@ namespace DeskPilot
                 else {
                     if (Regex.IsMatch(q, @"\b(bar|bars|column) (graph|chart)\b|柱状图|柱形图|条形图")) steps.Add(new Step("chart","bars"));
                     if (Regex.IsMatch(q, @"\bline (graph|chart)\b|折线图")) steps.Add(new Step("chart","line"));
-                    if (amendment!=null || Regex.IsMatch(q, "legend|图例|^改到|^放到|^put it|^move it")) {
+                    if (amendment!=null || Regex.IsMatch(q, "legend|图例|^再?改到|^放到|^put it|^move it")) {
                         if (Regex.IsMatch(q, @"\bright\b|右")) steps.Add(new Step("chart","right"));
-                        else if (Regex.IsMatch(q, "below|bottom|under|下")) steps.Add(new Step("chart","below"));
+                        else if (Regex.IsMatch(q, "below|bottom|under|下|底部")) steps.Add(new Step("chart","below"));
                     }
                     if (Regex.IsMatch(q, "light mode|light theme|turn off (the )?dark mode|disable dark mode|浅色模式|关闭深色")) steps.Add(new Step("chart","light"));
                     else if (Regex.IsMatch(q, "dark mode|dark theme|深色模式|暗黑模式")) steps.Add(new Step("chart","dark"));
