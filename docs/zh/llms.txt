@@ -2,7 +2,7 @@
 
 > Windows 10 和 11 上的开源屏幕助手。可用中文语音或文字完成屏幕标注、点击按钮和修改 Office 图表。它是独立社区项目，与 OpenAI 官方 Skydive 分开维护。
 
-窗口最小化或收进托盘，按 Ctrl+O 打开“应用”。选过的窗口收到新指令时可以恢复。输入“打开微信”“打开QQ”或“打开计算器”可唤起应用或启动已安装的软件。多开时可按进程号选择。“读取窗口文字”经确认后使用本机 Windows OCR。“查看 QQ 群名”“查看微信群名”能直接找窗口，确认后只筛选可见文字。可能有漏读或误读。不会自动导出聊天或上传内容。[窗口操作](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md#打开或恢复应用)
+窗口最小化或收进托盘，按 Ctrl+O 打开“应用”。选过的窗口收到新指令时可以恢复。输入“打开微信”“打开QQ”或“打开计算器”可唤起应用或启动已安装的软件。多开时可按进程号选择。“读取窗口文字”经确认后使用本机 Windows OCR。“查看 QQ 群名”“查看微信群名”能直接找窗口，确认后只筛选可见文字。可能有漏读或误读。不会自动导出聊天或上传内容。[看 9 秒实录，最小化后读出 1048](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/window/) · [窗口操作](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md#打开或恢复应用)
 
 [English](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt)
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/</loc><lastmod>2026-12-16</lastmod></url>
-  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/zh/</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/zh/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/arm/</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/watch/point/</loc><lastmod>2026-12-16</lastmod></url>
@@ -19,6 +19,8 @@
   <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/watch/cursor/</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/cursor/</loc><lastmod>2026-12-16</lastmod></url>
-  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/windows/</loc><lastmod>2026-12-16</lastmod></url>
-  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/windows/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/watch/window/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/window/</loc><lastmod>2026-12-17</lastmod></url>
 </urlset>

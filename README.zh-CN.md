@@ -1,6 +1,6 @@
 # OpenSkydive for Windows
 
-**[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [快速开始](#快速开始) · [直接看三种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [English](README.md)
+**[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [快速开始](#快速开始) · [直接看四种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [English](README.md)
 
 OpenSkydive 是一款开源的 Windows 屏幕助手。要用中文语音控制电脑，先把鼠标停在按钮上，说“点击这里”，核对标记后再确认。也可以打字、修改 Excel 和 PowerPoint 图表，或框选一张截图问 AI。它是 Windows 10 和 11 上独立开发的 OpenAI Skydive 替代方案。
 
@@ -37,7 +37,7 @@ cd OpenSkydive-Windows
 
 在悬浮条按 **Ctrl + O**，按窗口名或进程号选择。也可以直接输入 **打开微信**、**打开QQ** 或 **打开计算器**。有匹配窗口就恢复，没启动就打开。选过的窗口最小化后，直接说下一条指令即可。普通话可以试试“打开扣扣”。
 
-试试 **查看 QQ 群名** 或 **查看微信群名**。程序先找窗口，核对后点「仅允许本次」。Windows 在本机识别当前画面，只列出疑似群名的行，可能遗漏或混入消息。普通话可以说“查看扣扣群名”。[支持的应用、托盘恢复和命令行](manual/windows.zh-CN.md#打开或恢复应用)
+试试 **查看 QQ 群名** 或 **查看微信群名**。程序先找窗口，核对后点「仅允许本次」。Windows 在本机识别当前画面，只列出疑似群名的行，可能遗漏或混入消息。普通话可以说“查看扣扣群名”。[看 9 秒实录，最小化后读出 1048](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/window/) · [支持的应用、托盘恢复和命令行](manual/windows.zh-CN.md#打开或恢复应用)
 
 ## 可以用中文语音控制电脑，又不上传截图吗？
 

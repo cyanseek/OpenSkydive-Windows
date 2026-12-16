@@ -1,6 +1,6 @@
 # OpenSkydive for Windows
 
-**[Download for Windows](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Quick start](#quick-start) · [Watch three demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [Release notes](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [简体中文](README.zh-CN.md)
+**[Download for Windows](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Quick start](#quick-start) · [Watch four demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [Release notes](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [简体中文](README.zh-CN.md)
 
 OpenSkydive is a portable, open-source Windows screen assistant. Point your mouse at a button and say “Click here.” Check the mark and approve. You can also type, edit charts in Excel and PowerPoint, or ask about a screenshot. It’s an independent OpenAI Skydive alternative for Windows 10 and 11.
 
@@ -37,7 +37,7 @@ Type **Make it a bar chart and move the legend right**. The sample chart changes
 
 Press **Ctrl + O** in the bar. Pick a window by name or process ID. Or type **Open WeChat**, **Open QQ** or **Open Calculator**. OpenSkydive checks for a matching window before starting the app. Once selected, a minimized window comes back when you give the next command.
 
-Try **Read Calculator text** with Calculator closed. Check the window and allow one capture. Windows OCR reads it on this PC. **Read QQ group names** and **Read WeChat group names** find possible matches in the visible text. No image goes to a model. [Supported apps, tray behavior and command line](manual/windows.md#open-or-restore-an-app)
+Try **Read Calculator text** with Calculator closed. Check the window and allow one capture. Windows OCR reads it on this PC. **Read QQ group names** and **Read WeChat group names** find possible matches in the visible text. No image goes to a model. [Watch a minimized chart come back in 9 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/window/) · [Supported apps, tray behavior and command line](manual/windows.md#open-or-restore-an-app)
 
 ## Can I use voice control without sharing a screenshot?
 

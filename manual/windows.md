@@ -31,6 +31,8 @@ From the extracted directory in PowerShell, use one command. The last example us
 
 ### Read visible text on this PC
 
+[Watch a minimized chart come back in 9 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/window/)
+
 Try **Read Calculator text** even when Calculator is closed. For a client in the system tray, try **Read WeChat group names** or **Read QQ group names**. If several windows match, choose the right one. A launcher that opens another process may also require a selection.
 
 With a specific instance, try `OpenSkydive.exe --app qq --pid 1234 --groups` and replace 1234 with its process ID. Use `--read` for all visible text or `--groups` for likely group names in QQ or WeChat. Both wait for your confirmation. A group search with no matches stays empty unless you turn off the filter.

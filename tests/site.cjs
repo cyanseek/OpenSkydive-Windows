@@ -50,13 +50,13 @@ for (const url of urls) {
 }
 for (const lang of ['', 'zh/']) {
   const home = read(lang + 'index.html');
-  for (const name of ['voice', 'point', 'cursor', 'region', 'robot']) {
+  for (const name of ['voice', 'point', 'cursor', 'region', 'window', 'robot']) {
     assert(home.includes('href="watch/' + name + '/"'));
     assert(seen.has(root + lang + 'watch/' + name + '/'));
   }
   // Without JavaScript each choice still opens a real video page.
   const choices = Array.from(home.matchAll(/<a href="watch\/(\w+)\/" data-demo="(\w+)"/g), m => [m[1], m[2]]);
-  assert.deepEqual(choices, [['voice','chart'], ['cursor','cursor'], ['region','region']]);
+  assert.deepEqual(choices, [['voice','chart'], ['cursor','cursor'], ['region','region'], ['window','window']]);
   assert(home.includes('id="alternative"'));
   assert.equal(home.includes('id="alt-sound"'), !!lang);
   const schema = JSON.parse(home.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
@@ -126,6 +126,14 @@ for (const zh of [false, true]) {
   assert(region.includes('clips/region.' + tag + '.mp4'));
   assert(region.includes('clips/region.' + tag + '-crop.png'));
   assert(region.includes(zh ? '(475, 935)' : '(477, 936)'));
+  const restore = read(lang + 'watch/window/index.html');
+  for (const route of routes) assert(route.includes(root + lang + 'watch/window/'));
+  assert(restore.includes('clips/window.' + tag + '.mp4'));
+  assert(restore.includes('clips/window.' + tag + '.vtt'));
+  assert.equal(restore.includes('id="hear"'), zh);
+  assert.equal((restore.match(/class="moment"/g) || []).length, 5);
+  assert.equal(restore.includes('1048'), true);
+  assert(guide.includes('href="../watch/window/"'));
   const cursor = read(lang + 'watch/cursor/index.html');
   for (const route of routes) assert(route.includes(root + lang + 'watch/cursor/'));
   assert(cursor.includes('clips/cursor.' + tag + '.mp4'));
