@@ -34,7 +34,7 @@ namespace DeskPilot
             choosing=choice;
             Button("Choose").Background=Ui.Color("#305047");
             Get<TextBlock>("Target").Text=T("Click a window…","点击目标窗口…");
-            Status=T("Click inside the app you want to use within 10 seconds. Esc cancels.","请在 10 秒内点进要使用的应用。按 Esc 取消。");
+            Status=T("Click a window within 10s. Minimized or closed? Press Ctrl+O. Esc cancels.","10 秒内点进目标窗口。最小化或还没打开？按 Ctrl+O。按 Esc 取消。");
             try {
                 var watch=Stopwatch.StartNew();
                 IntPtr clicked=IntPtr.Zero;

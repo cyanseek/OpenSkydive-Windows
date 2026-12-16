@@ -39,6 +39,8 @@ Type **Make it a bar chart and move the legend right**. The sample chart changes
 
 Press **Ctrl + O** in the bar. Pick a window by name or process ID. Or type **Open WeChat**, **Open QQ** or **Open Calculator**. OpenSkydive checks for a matching window before starting the app. Once selected, a minimized window comes back when you give the next command.
 
+Prefer using the mouse? In **Apps**, check **Read text after opening**. Open the app, check the window and click **Allow once**. Enter `PID 1234` with the full process ID to find one instance.
+
 Try **Read Character Map window text** with the app closed. Pick Character Map from **Installed**, check the path and allow launch. Approve one local read after the window appears. [Watch Character Map start and return its title in 11 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/installed/)
 
 **Microsoft Store apps and shortcuts.** Say **Open Clock** or press **Ctrl + O**. Choose the matching **Windows app** and check the publisher if it needs to start. For a local shortcut, select **Other app** and check the underlying program path. [Supported entries and command line](https://cyanseek.github.io/OpenSkydive-Windows/windows/#store)

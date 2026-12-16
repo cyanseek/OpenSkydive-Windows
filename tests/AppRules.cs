@@ -26,6 +26,12 @@ namespace DeskPilot
                 Assert(Commands.Parse(sample,false,false).All(x=>x.kind!="launch"),"No launch · "+sample);
             foreach (var key in AppCatalog.Names)
                 Assert(AppCatalog.Key(AppCatalog.Name(key))==key,"App name maps to its key · "+key);
+            Assert(Session.PickerPid("PID 123")==123 && Session.PickerPid("pid: 001234")==1234 &&
+                Session.PickerPid("进程号：1234")==1234,"Explicit PID filters accept a complete number");
+            Assert(Session.PickerPid("PID -1")==0 && Session.PickerPid("PID 0")==0 &&
+                Session.PickerPid("PID 2147483648")==0,"An invalid numeric PID never becomes a name");
+            Assert(Session.PickerPid("123")==null && Session.PickerPid("Editor PID 123")==null,
+                "Ordinary numeric titles and application names keep text search");
             Assert(Session.StartupMatch(53,false,53,"mspaint.exe",false,1) &&
                 Session.StartupMatch(53,true,111,"calc.exe",true,1),
                 "A single launched process or the Calculator package can bind");
@@ -81,8 +87,40 @@ namespace DeskPilot
             Assert(!Session.LocalProgram(@"\\server\share\example.exe") && !Session.LocalProgram(@"relative.exe") &&
                 !Session.LocalProgram(System.IO.Path.Combine(Environment.SystemDirectory,"cmd.exe")),
                 "Other app selection excludes network shares, relative names and the command shell");
+            var option=(CheckBox)Ui.Load("Apps.xaml").FindName("ReadAfter");
+            Assert(option.Visibility==Visibility.Collapsed && option.IsChecked==false,"Read option starts hidden and off");
             Assert(Ui.Load("Apps.xaml").FindName("Filter") is TextBox &&
                 ((TextBox)Ui.Load("Text.xaml").FindName("Result")).IsReadOnly,"Load window list and local OCR viewer");
+        }
+
+        static async Task ReopenDuringRead(Session host,int pid)
+        {
+            var first=host.Run("Open apps");
+            var panel=await AwaitApps(host,first);
+            var check=(CheckBox)panel.FindName("ReadAfter");
+            Assert(check.IsVisible && check.IsChecked==false,"Typed Apps command starts with a fresh choice");
+            ((TextBox)panel.FindName("Filter")).Text="pid: "+pid;
+            check.IsChecked=true;
+            ((Button)panel.FindName("Use")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Pending(host,first);
+            var next=host.ShowApps();
+            panel=await AwaitApps(host,next);
+            await first;
+            Assert(host.review==null && host.textView==null && ((CheckBox)panel.FindName("ReadAfter")).IsChecked==false,
+                "Reopening Apps cancels the old approval without requesting another read");
+            ((Button)panel.FindName("Cancel")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await next;
+        }
+
+        static async Task<Window> AwaitApps(Session host,Task request)
+        {
+            Window panel=null;
+            for (int i=0;i<100 && !request.IsCompleted && panel==null;i++) {
+                await Task.Delay(75);
+                panel=host.Bar.OwnedWindows.Cast<Window>().FirstOrDefault(x=>x.IsVisible && x.FindName("Choices")!=null);
+            }
+            Assert(panel!=null,"Find the open Apps picker");
+            return panel;
         }
 
         static async Task WindowMenu(Session host,bool read)
@@ -110,34 +148,53 @@ namespace DeskPilot
                     host.Bar.Activate();
                     Assert(Native.IsIconic(w),"Different process is minimized");
                     var pick=host.ShowApps();
-                    Window panel=null;
-                    for (int i=0;i<100 && !pick.IsCompleted && panel==null;i++) {
-                        await Task.Delay(75);
-                        panel=host.Bar.OwnedWindows.Cast<Window>().FirstOrDefault(x=>x.IsVisible && x.FindName("Choices")!=null);
-                    }
-                    Assert(panel!=null,"Open Apps in the command bar");
+                    Window panel=await AwaitApps(host,pick);
+                    var readAfter=(CheckBox)panel.FindName("ReadAfter");
+                    Assert(readAfter.IsVisible && readAfter.IsChecked==false &&
+                        ((TextBlock)panel.FindName("ReadLabel")).Text.Contains(Ui.T("asks first","再确认")),
+                        "Reading after opening is optional and requires its own confirmation");
                     var find=(TextBox)panel.FindName("Filter");
-                    find.Text="PID "+fixture.Id;
                     var list=(ListBox)panel.FindName("Choices");
+                    find.Text="PID "+(fixture.Id/10);
+                    Assert(!list.Items.Cast<object>().Any(row=>row.ToString().Contains("OpenSkydive test fixture")),
+                        "A PID prefix never selects the test window");
+                    find.Text="PID 9999999999999";
+                    Assert(list.Items.Count==0 && !((Button)panel.FindName("Use")).IsEnabled,"An out-of-range PID leaves nothing to select");
+                    find.Text="PID "+fixture.Id;
                     Assert(list.Items.Count==1 && list.SelectedIndex==0 && list.Items[0].ToString().Contains("test fixture"),
                         "Local filter narrows list by process ID");
                     ((Button)panel.FindName("Use")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     await pick;
                     var frame=host.target;
                     Assert(frame!=null && frame.Handle==w && !Native.IsIconic(w),"Menu restores the selected external window");
+                    Assert(host.review==null && host.textView==null,"Ordinary selection never reads");
                     await AppSearch(host);
                     host.Bar.Activate();
                     await Task.Delay(150);
                     var cancel=host.ShowApps();
-                    panel=null;
-                    for (int i=0;i<100 && !cancel.IsCompleted && panel==null;i++) {
-                        await Task.Delay(75);
-                        panel=host.Bar.OwnedWindows.Cast<Window>().FirstOrDefault(x=>x.IsVisible && x.FindName("Choices")!=null);
-                    }
-                    Assert(panel!=null,"Reopen Apps");
+                    panel=await AwaitApps(host,cancel);
+                    ((CheckBox)panel.FindName("ReadAfter")).IsChecked=true;
                     ((Button)panel.FindName("Cancel")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     await cancel;
                     Assert(host.target==frame && host.review==null,"Dismissing Apps keeps the original target");
+                    ShowWindowAsync(w,7);
+                    await Task.Delay(320);
+                    Assert(Native.IsIconic(w),"Minimize before opening and reading");
+                    var combined=host.ShowApps();
+                    panel=await AwaitApps(host,combined);
+                    readAfter=(CheckBox)panel.FindName("ReadAfter");
+                    Assert(readAfter.IsChecked==false,"Cancelled read choice does not carry over");
+                    ((TextBox)panel.FindName("Filter")).Text="PID "+fixture.Id;
+                    readAfter.IsChecked=true;
+                    Assert(host.review==null && host.textView==null && Native.IsIconic(w),"Checking the option has no side effects");
+                    ((Button)panel.FindName("Use")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await Pending(host,combined);
+                    Assert(host.target!=null && host.target.Handle==w && !Native.IsIconic(w) && host.textView==null,
+                        "Open and read restores only the chosen window before asking");
+                    host.Approve(false);
+                    await combined;
+                    Assert(host.textView==null && host.review==null,"Declining a picker read has no output");
+                    await ReopenDuringRead(host,fixture.Id);
                     host.Bar.Activate();
                     await Task.Delay(140);
                     var decline=host.Run("Read window text");
@@ -165,12 +222,9 @@ namespace DeskPilot
                     await host.StartApp(new[]{"--app","QQ","--pid",fixture.Id.ToString()});
                     Assert(host.target==null && host.active==null,"A mismatched process never opens a new instance");
                     var chooseForRead=host.Run("Read window text");
-                    panel=null;
-                    for (int i=0;i<100 && !chooseForRead.IsCompleted && panel==null;i++) {
-                        await Task.Delay(75);
-                        panel=host.Bar.OwnedWindows.Cast<Window>().FirstOrDefault(x=>x.IsVisible && x.FindName("Choices")!=null);
-                    }
-                    Assert(panel!=null && host.review==null,"Unbound read opens the picker before approval");
+                    panel=await AwaitApps(host,chooseForRead);
+                    Assert(host.review==null,"Unbound read opens the picker before approval");
+                    Assert(!((CheckBox)panel.FindName("ReadAfter")).IsVisible,"An explicit read has no second read option");
                     ((TextBox)panel.FindName("Filter")).Text="PID "+fixture.Id;
                     Assert(((ListBox)panel.FindName("Choices")).Items.Count==1,"Only the test fixture matches");
                     ((Button)panel.FindName("Use")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

@@ -34,6 +34,10 @@
    <Button x:Name="Browse" DockPanel.Dock="Left" FontSize="12" Padding="10,8" Margin="0,0,9,0"/>
    <TextBlock x:Name="Count" Foreground="#AAB7C9" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
   </DockPanel>
+  <CheckBox x:Name="ReadAfter" DockPanel.Dock="Bottom" Visibility="Collapsed" IsChecked="False"
+            Margin="1,9,0,0" Padding="5,2" VerticalContentAlignment="Center" Cursor="Hand">
+   <TextBlock x:Name="ReadLabel" TextWrapping="Wrap" Foreground="#D9E1EF" FontSize="13"/>
+  </CheckBox>
   <ListBox x:Name="Choices" Foreground="#E9F0F9" Background="Transparent" BorderThickness="0"
            ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
    <ListBox.ItemContainerStyle>

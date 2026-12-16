@@ -4,10 +4,12 @@
 
 ## Choose a window
 
-1. Start `OpenSkydive.exe`. Click **Practice** for a sample chart or click inside another application.
-2. With the intended application in front, press **Ctrl + Alt + Space**. Or click **Choose a window** in the bar and click inside the target app within ten seconds. A normal click still reaches the app, so choose a harmless spot. Check the window name at the top. Drag the OpenSkydive name to move the bar away from the controls.
+1. Start `OpenSkydive.exe`. Type **Read Calculator text** and press Enter. OpenSkydive can restore a minimized window or start Calculator. Check the window before allowing a local read.
+2. For another app press **Ctrl + O**. Pick a window or an installed app. To read it too, check **Read text after opening**. You can cancel the read after the window opens. [See both recordings and copy commands](https://cyanseek.github.io/OpenSkydive-Windows/apps/)
 3. Type a command and press Enter. The **Examples** menu fills the box without running a command. **↑** in an empty box recalls the previous request.
 4. When a review appears, check the destination, the proposed action and any highlighted point. Choose **Allow once** or **Cancel**. Give Windows a moment to return focus to the target.
+
+For a sample chart, choose **Practice**. If your target is already in front, press **Ctrl + Alt + Space** to select it. Or click **Choose a window** in the bar and click inside the app within ten seconds. A normal click reaches the app, so choose a harmless spot. Check the window name. Drag the OpenSkydive name to move the bar away from the controls.
 
 Press **Stop** to cancel a desktop task, mute the microphone and clear marks. **Esc** in the bar also stops it. Elsewhere, press **Esc twice within a second**. A completed click or text entry stays in the target app. To replace an unfinished request, submit a new one.
 
@@ -16,6 +18,8 @@ Settings let you pick a different shortcut, choose English or Chinese, change th
 ## Open or restore an app
 
 Press **Ctrl + O** or click **Apps**. Search by title, app name or PID. Select the exact window if several accounts or documents are open. **Other app** lets you choose a trusted local desktop program or a simple shortcut. Check its full path before allowing the launch. Text, speech and model replies cannot supply a program path.
+
+For an exact process match, type `PID 1234` with the complete ID. This ignores titles that contain the number. If one process owns several windows, choose the right one. **Read text after opening** starts off each time. Approval to launch an app does not authorize a read. If you already asked to read text, the picker skips the checkbox.
 
 - **Already selected**. Minimize the window and give a fresh command. The bar restores that window before locating the control. Moving to another window, changing the title or minimizing during a pending click can stop the request. A pointer reference needs a new point after restoration. If the original window has closed or its title has changed, **Read window text** offers a fresh selection filtered by program name. You choose the new window before the next approval.
 - **In the tray**. Try `Open WeChat` or `Open QQ`. For a single supported hidden WeChat client, OpenSkydive asks its verified installation to show the same window. Some clients keep only a background service or a sign-in panel. Unlock the app yourself. The tool cannot bypass a login, look inside a closed conversation or switch accounts.

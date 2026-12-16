@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -92,7 +93,7 @@ namespace DeskPilot
             var token=op.Token;
             active=op;
             try {
-                await Launch(key,token,pid,filter);
+                await Launch(key,token,pid,filter,offerRead:key==null && pid==0 && !read && !groups);
                 token.ThrowIfCancellationRequested();
                 if (read && target!=null && (filter!=null || (key!=null && AppCatalog.Matches(key,target.App))) &&
                     (pid==0 || target.Identity.Pid==pid)) await ReadText(groups,token);
@@ -149,7 +150,7 @@ namespace DeskPilot
             await FocusBar(w.Handle,token);
         }
 
-        async Task Launch(string key,CancellationToken token,int pid=0,string search=null)
+        async Task Launch(string key,CancellationToken token,int pid=0,string search=null,bool offerRead=false)
         {
             if (key!=null && !AppCatalog.Names.Contains(key)) throw new InvalidOperationException(T("Unknown app.","不支持的应用名称。"));
             var preferred=target;
@@ -162,7 +163,7 @@ namespace DeskPilot
                 try {
                     var programs=DesktopProgram.List();
                     var options=await Task.Run(()=>AppCatalog.Windows(),token);
-                    choice=await PickWindow(options,true,token,search,programs);
+                    choice=await PickWindow(options,true,token,search,programs,offerRead);
                     token.ThrowIfCancellationRequested();
                 } catch (OperationCanceledException) {
                     if (!token.IsCancellationRequested && target==preferred && preferred!=null &&
@@ -175,16 +176,23 @@ namespace DeskPilot
             }
             target=null;
             ShowTarget();
-            if (choice!=null) {
-                if (choice.Frame!=null) { await BindWindow(choice.Frame,token); return; }
-                if (choice.Browse) { await BrowseInstalled(token); return; }
-                if (choice.Installed!=null) {
-                    if (choice.Installed.AppId!=null) await OpenPackage(choice.Installed,token);
-                    else await OpenInstalled(choice.Installed.FilePath,choice.Installed,token);
-                    return;
-                }
-                key=choice.Key;
+            if (choice==null) {
+                await OpenNamed(key,pid,preferred,token);
+                return;
             }
+            if (choice.Frame!=null) await BindWindow(choice.Frame,token);
+            else if (choice.Browse) await BrowseInstalled(token);
+            else if (choice.Installed==null) await OpenNamed(choice.Key,pid,preferred,token);
+            else if (choice.Installed.AppId!=null) await OpenPackage(choice.Installed,token);
+            else await OpenInstalled(choice.Installed.FilePath,choice.Installed,token);
+
+            // This option belongs to exactly one selection. Never carry it
+            // over to another picker or treat a launch approval as a read.
+            token.ThrowIfCancellationRequested();
+            if (offerRead && choice.RequestRead && target!=null) await ReadText(false,token);
+        }
+        async Task OpenNamed(string key,int pid,Target preferred,CancellationToken token)
+        {
             var frames=await Task.Run(()=>AppCatalog.Find(key,pid),token);
             token.ThrowIfCancellationRequested();
             if (frames.Count>0) {
@@ -246,11 +254,24 @@ namespace DeskPilot
             return count==1 && ((!exited && child==pid) || (key=="calc.exe" && calculatorFrame));
         }
 
+        // PID is an explicit selector. Never compare it to a title or treat it
+        // as a prefix. A malformed numeric selector cannot start an app.
+        internal static int? PickerPid(string query)
+        {
+            var m=Regex.Match(query.Trim(),@"^(?:PID|进程号)(?:\s*[:：]\s*|\s+)([+-]?[0-9]+)$",
+                RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+            if (!m.Success) return null;
+            int pid;
+            return Int32.TryParse(m.Groups[1].Value,System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture,out pid) && pid>0 ? pid : 0;
+        }
+
         sealed class AppRow
         {
             internal WindowIdentity Frame;
             internal string Key;
             internal bool Browse;
+            internal bool RequestRead;
             internal DesktopProgram Installed;
             public string Label { get;set; }
             public string Detail { get;set; }
@@ -258,7 +279,7 @@ namespace DeskPilot
             public override string ToString() { return Label+" "+Detail+" "+State; }
         }
         async Task<AppRow> PickWindow(List<WindowIdentity> frames,bool includeApps,CancellationToken token,string initial=null,
-            Task<List<DesktopProgram>> programs=null)
+            Task<List<DesktopProgram>> programs=null,bool offerRead=false)
         {
             token.ThrowIfCancellationRequested();
             var panel=Ui.Load("Apps.xaml");
@@ -271,6 +292,14 @@ namespace DeskPilot
             browse.Content=T("Other app…","其他应用…");
             browse.ToolTip=T("Choose a trusted local program or a shortcut (.exe or .lnk)",
                 "选择信任的本机程序或快捷方式（.exe 或 .lnk）");
+            var readAfter=(CheckBox)panel.FindName("ReadAfter");
+            bool canRequestRead=includeApps && offerRead;
+            if (canRequestRead) {
+                var label=T("Read text after opening (asks first)","打开后读字（识别前会再确认）");
+                ((TextBlock)panel.FindName("ReadLabel")).Text=label;
+                System.Windows.Automation.AutomationProperties.SetName(readAfter,label);
+                readAfter.Visibility=Visibility.Visible;
+            }
             var choices=(ListBox)panel.FindName("Choices");
             var filter=(TextBox)panel.FindName("Filter");
             var hint=(TextBlock)panel.FindName("Hint");
@@ -283,7 +312,7 @@ namespace DeskPilot
                 frames.Count>1 ? T("Several windows match. Select by title and process ID.","找到多个窗口，请按窗口标题和进程号选择。") :
                 T("Confirm the window opened by the launcher. Check the title and process ID.",
                   "请确认启动器打开的窗口，核对标题和进程号。");
-            hint.Text=T("Search by name, window title or PID","搜索应用、窗口标题或进程号");
+            hint.Text=T("Search by name, title or PID 1234","搜索应用名、窗口标题或 PID 1234");
             System.Windows.Automation.AutomationProperties.SetName(filter,hint.Text);
             accept.Content=T("Open","打开");
             cancel.Content=T("Cancel","取消");
@@ -313,8 +342,11 @@ namespace DeskPilot
             filter.Text=initial ?? "";
             Action refresh=()=>{
                 string query=filter.Text.Trim();
-                var items=rows.Where(x=>x.ToString().IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0 ||
-                    (x.Installed!=null && x.Installed.MatchesLabel(query))).ToList();
+                var pid=PickerPid(query);
+                var items=rows.Where(x=>pid.HasValue
+                    ? x.Frame!=null && !x.Frame.Detached && x.Frame.Pid==pid.Value
+                    : x.ToString().IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0 ||
+                      (x.Installed!=null && x.Installed.MatchesLabel(query))).ToList();
                 updating=true;
                 choices.ItemsSource=items;
                 choices.SelectedIndex=-1;
@@ -322,7 +354,7 @@ namespace DeskPilot
                     choices.SelectedItem=explicitChoice;
                 // A title match can precede an installed program of the same
                 // name. Enter must not act on an ambiguous or partial list.
-                if (items.Count==1 && (!loading || query.StartsWith("PID ",StringComparison.OrdinalIgnoreCase)))
+                if (items.Count==1 && (!loading || pid.HasValue))
                     choices.SelectedIndex=0;
                 updating=false;
                 hint.Visibility=filter.Text.Length==0 ? Visibility.Visible : Visibility.Collapsed;
@@ -339,6 +371,7 @@ namespace DeskPilot
             Action choose=()=>{
                 if (choices.SelectedItem==null) return;
                 pick=(AppRow)choices.SelectedItem;
+                pick.RequestRead=canRequestRead && readAfter.IsChecked==true;
                 panel.Close();
             };
             choices.MouseDoubleClick+=(s,e)=>{
@@ -347,7 +380,7 @@ namespace DeskPilot
             };
             accept.Click+=(s,e)=>choose();
             browse.Click+=(s,e)=>{
-                pick=new AppRow { Browse=true };
+                pick=new AppRow { Browse=true, RequestRead=canRequestRead && readAfter.IsChecked==true };
                 panel.Close();
             };
             panel.PreviewKeyDown+=(s,e)=>{ if (e.Key==Key.Escape) { e.Handled=true; panel.Close(); } };

@@ -13,8 +13,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("OpenSkydive")]
 [assembly: AssemblyDescription("Voice and text desktop guidance for Windows")]
 [assembly: AssemblyProduct("OpenSkydive")]
-[assembly: AssemblyVersion("0.8.0.0")]
-[assembly: AssemblyFileVersion("0.8.0.0")]
+[assembly: AssemblyVersion("0.8.1.0")]
+[assembly: AssemblyFileVersion("0.8.1.0")]
 
 namespace DeskPilot
 {
@@ -183,8 +183,8 @@ namespace DeskPilot
         void Ready()
         {
             if (!hotkeyRegistered && register && Bar.IsLoaded) {
-                Status=T("Shortcut in use. Choose a window above or change the shortcut in Settings.","快捷键已占用。请点击上方选择窗口，或在设置中更换快捷键。");
-            } else Status=T("Choose a window above or press ","点上方选择窗口，或在应用内按 ")+Shortcut+T(" in an app  ·  Esc twice stops","  ·  双按 Esc 停止");
+                Status=T("Shortcut in use. Press Ctrl+O to find an app, or change the shortcut in Settings.","快捷键已占用。按 Ctrl+O 查找应用，或在设置中更换快捷键。");
+            } else Status=T("Ctrl+O open or restore  ·  ","Ctrl+O 打开或恢复应用  ·  ")+Shortcut+T(" select  ·  Esc twice stops"," 选择窗口  ·  双按 Esc 停止");
         }
         void Localize()
         {
@@ -231,7 +231,7 @@ namespace DeskPilot
                 IsOffice ? T("Make it a column chart and move the legend right","改成柱状图，图例放右边") :
                 target!=null && target.Arm ? T("Arm, sort the blocks","机械臂，全部分拣") :
                 target!=null ? T("Circle File   ·   Click File   ·   Type Hello","圈出文件  ·  点击文件  ·  输入你好") :
-                T("Open Notepad, or try the practice chart","打开记事本，或试试下方的图表练习");
+                T("Try “Read Calculator text”","试试“读取计算器文字”");
         }
         void ShowPreferences()
         {

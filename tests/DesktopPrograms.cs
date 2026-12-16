@@ -131,6 +131,7 @@ namespace DeskPilot
                     dialog=host.Bar.OwnedWindows.Cast<Window>().FirstOrDefault(x=>x.IsVisible && x.FindName("Choices")!=null);
                 }
                 Assert(dialog!=null && host.review==null && host.textView==null,"A named local read gets the picker in Vision");
+                Assert(!((CheckBox)dialog.FindName("ReadAfter")).IsVisible,"Do not offer duplicate reads for a named request");
                 var filter=(TextBox)dialog.FindName("Filter");
                 var choices=(ListBox)dialog.FindName("Choices");
                 Assert(filter.Text=="样例程序","Filter contains only the application name");

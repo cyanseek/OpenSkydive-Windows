@@ -157,7 +157,7 @@ namespace DeskPilot
                 // An explicit local read stays on this PC even with a robot
                 // target or an attached screenshot.
                 if (search!=null && (localRead || search.Length==0 || DesktopProgram.ExplicitApp(goal))) {
-                    await Launch(null,token,0,search);
+                    await Launch(null,token,0,search,offerRead:!localRead);
                     token.ThrowIfCancellationRequested();
                     if (localRead && target!=null) await ReadText(false,token);
                     return;
@@ -204,11 +204,11 @@ namespace DeskPilot
                     }
                 }
                 if (!model && search!=null && actions.Count==0 && (!IsOffice || ChartRequest.Parse(goal)==null)) {
-                    await Launch(null,token,0,search);
+                    await Launch(null,token,0,search,offerRead:!localRead);
                     return;
                 }
                 if (target==null) {
-                    Status=T("Choose a window above, press ","点上方选择窗口，或在目标应用里按 ")+Shortcut+T(" in an app, or try Practice.","。也可以试试图表练习。");
+                    Status=T("Press Ctrl+O to open or restore an app, or use ","按 Ctrl+O 打开或恢复应用，也可以在窗口中按 ")+Shortcut+T(" in a window.","。");
                     return;
                 }
                 // A new request may restore the same window. Approvals, previews,
