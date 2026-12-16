@@ -1,0 +1,49 @@
+& {
+    $ErrorActionPreference = 'Stop'
+    if ($PSVersionTable.PSEdition -ne 'Desktop' -or
+        ([Environment]::Is64BitOperatingSystem -and ![Environment]::Is64BitProcess)) {
+        'Use Windows PowerShell 5.1 (not PowerShell 7 or x86).'
+        return
+    }
+    $key = 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full'
+    try { $release = Get-ItemPropertyValue -LiteralPath $key -Name Release }
+    catch {
+        'Framework 4.8+: unknown'
+        return
+    }
+    if ($release -lt 528040) {
+        'Framework 4.8+: missing'
+        return
+    }
+    'Framework 4.8+: OK'
+    try {
+        Add-Type -AssemblyName System.Speech
+        $engines = [System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers()
+    } catch {
+        'Speech: unknown'
+        return
+    }
+
+    $synth = $null
+    try {
+        foreach ($preferred in 'en-US','zh-CN') {
+            $lang = $preferred.Substring(0,2)
+            $all = @($engines | Where-Object { $_.Culture.TwoLetterISOLanguageName -eq $lang })
+            if (!$all.Count) {
+                "$lang  typing only"
+                continue
+            }
+            $pick = $all | Where-Object { $_.Culture.Name -eq $preferred } | Select-Object -First 1
+            if (!$pick) { $pick = $all[0] }
+            $demo = 'demo unknown'
+            try {
+                if (!$synth) { $synth = [System.Speech.Synthesis.SpeechSynthesizer]::new() }
+                $voices = $synth.GetInstalledVoices($pick.Culture) | Where-Object { $_.Enabled }
+                $demo = if ($voices) { 'demo voice found' } else { 'no demo voice' }
+            } catch { $demo = 'demo unknown' }
+            "$lang  speech $($pick.Culture.Name) / $demo"
+        }
+    } finally {
+        if ($synth) { $synth.Dispose() }
+    }
+}

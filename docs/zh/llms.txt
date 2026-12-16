@@ -6,6 +6,8 @@
 
 ## 下载和使用
 
+- [Windows 能用 Skydive 吗？](https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/) 说明官方支持范围，提供免安装下载、[本机语音自检](https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/#speech)和[指定版本的 ZIP 校验](https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/#verify)。打字无需识别器。自检不打开麦克风，ZIP 校验不上传文件。
+
 - [怎么用中文语音控制电脑](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor)。解压免安装包，选「图表练习 → 语音演示」可先听合成语音。自己说话时需匹配的 Windows 桌面语音识别器。按 Ctrl + D，指向按钮说“点击这里”。本地模式通过 Windows 读取名称，无需截图。[要让模型看截图时，框选后确认发送](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=region)。
 
 - [中文首页](https://cyanseek.github.io/OpenSkydive-Windows/zh/) · [代码和中文说明](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/README.zh-CN.md) · [OpenAI 官方说明](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)。

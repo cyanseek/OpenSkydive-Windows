@@ -18,7 +18,7 @@ OpenSkydive is a portable, open-source Windows screen assistant. Point your mous
 2. Open **OpenSkydive.exe** and choose **Practice**. Type **Circle dark mode**, then **Click it**. Choose **Reset** to start over.
 3. Select **Voice demo** to hear four synthetic commands. This uses Windows speech recognition and a matching installed voice. The microphone stays off.
 
-[Windows guide](manual/windows.md) · [Command cheat sheet (PDF)](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.pdf) · [Try a command](#try-a-command) · [Privacy](#what-leaves-my-pc)
+[Windows guide](manual/windows.md) · [Check voice support and verify the ZIP](https://cyanseek.github.io/OpenSkydive-Windows/windows/) · [Command cheat sheet (PDF)](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.pdf) · [Try a command](#try-a-command) · [Privacy](#what-leaves-my-pc)
 
 ### Build from source
 

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfcf9">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+  <title>Can I use OpenAI Skydive on Windows? Check voice support and try OpenSkydive</title>
+  <meta name="description" content="See which Windows 10 and 11 features work locally. Check for desktop speech recognition, verify the portable OpenSkydive ZIP, then try a button or an Excel chart.">
+  <link rel="canonical" href="https://cyanseek.github.io/OpenSkydive-Windows/windows/">
+  <link rel="alternate" hreflang="en" href="https://cyanseek.github.io/OpenSkydive-Windows/windows/">
+  <link rel="alternate" hreflang="zh-CN" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/">
+  <link rel="alternate" hreflang="x-default" href="https://cyanseek.github.io/OpenSkydive-Windows/windows/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Can I use OpenAI Skydive on Windows? Check voice support and try OpenSkydive">
+  <meta property="og:description" content="See which Windows 10 and 11 features work locally. Check for desktop speech recognition, verify the portable OpenSkydive ZIP, then try a button or an Excel chart.">
+  <meta property="og:image" content="https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.en-cover.jpg">
+  <meta property="og:image:alt" content="Two Preview buttons. The mark remains on South while the cursor moves to North.">
+  <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/windows/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../site.css?v=7">
+  <link rel="stylesheet" href="../windows/guide.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Can I use Skydive on Windows?","description":"See which Windows 10 and 11 features work locally. Check for desktop speech recognition, verify the portable OpenSkydive ZIP, then try a button or an Excel chart.","inLanguage":"en","url":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","mainEntityOfPage":"https://cyanseek.github.io/OpenSkydive-Windows/windows/","dateModified":"2026-12-16","image":"https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.en-cover.jpg","about":{"@type":"SoftwareApplication","name":"OpenSkydive for Windows","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","url":"https://cyanseek.github.io/OpenSkydive-Windows/","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"},"citation":["https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac","https://learn.microsoft.com/en-us/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed"]}</script>
+  <script src="../windows/guide.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="../">
+      <svg viewBox="0 0 21 19" aria-hidden="true"><path d="M1 3 10 10 20 1 13 16 9 17Z M1 10 7 17 4 17Z"/></svg>
+      OpenSkydive
+    </a>
+    <nav aria-label="Main">
+      <a href="../office/" class="voice">Office</a>
+      <a href="https://github.com/cyanseek/OpenSkydive-Windows">GitHub</a>
+      <a id="language" href="../zh/windows/" lang="zh-CN">简体中文</a>
+    </nav>
+  </header>
+  <main>
+    <section class="answer">
+      <div class="copy">
+        <p class="eyebrow">Windows 10 and 11 · December 16, 2026</p>
+        <h1>Can I use Skydive on Windows?</h1>
+        <p class="lead"><a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI lists Skydive for Mac only</a>. Upgrading a ChatGPT plan won’t enable it on Windows.</p>
+        <p class="product">OpenSkydive is an independent, open-source Windows app. You can point to a button, mark it and approve one click. Try typing first or use an installed desktop speech recognizer.</p>
+        <div class="cta">
+          <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip">Download ZIP<span aria-hidden="true">↓</span></a>
+          <a class="action" href="#speech">Check voice support</a>
+        </div>
+        <p class="meta">Portable · Unsigned · .NET Framework 4.8 · <a href="#verify">Verify the ZIP</a></p>
+      </div>
+      <figure>
+        <video id="button-test" width="1440" height="1296" muted playsinline controls preload="metadata" poster="../clips/cursor.en-cover.jpg" aria-label="Two Preview buttons. The mark remains on South while the cursor moves to North.">
+          <source src="../clips/cursor.en.mp4" type="video/mp4">
+          <track kind="descriptions" src="../clips/cursor.en.vtt" srclang="en" label="English">
+        </video>
+        <figcaption><span>8 seconds · Typed “Click here” in an English test window. The pointer moves, the mark stays on South and only South gets the click.</span></figcaption>
+      </figure>
+    </section>
+    <section class="start">
+      <p class="eyebrow">No microphone or API key needed</p>
+      <h2>Try two commands.</h2>
+      <ol>
+        <li><span class="step">01</span><h3>Open Practice</h3><p>Extract the ZIP. Keep the <code>arm</code> folder beside <code>OpenSkydive.exe</code>. Open the app and choose <strong>Practice</strong>.</p></li>
+        <li><span class="step">02</span><h3>“Circle dark mode”</h3><p>Type the command and press Enter. Look for the mark. Then type <strong>Click it</strong> to switch the sample chart to dark mode.</p></li>
+        <li><span class="step">03</span><h3>“Click here”</h3><p>For another app, select its window with <kbd>Ctrl + Alt + Space</kbd>. In Local mode, point at a named button, say <strong>Click here</strong> or type it and press Enter. Check the mark before approving. <a href="../watch/cursor/">See the difference</a>.</p></li>
+      </ol>
+    </section>
+    <section id="speech" class="tools">
+      <div>
+        <h2>Will voice work on this PC?</h2>
+        <p>Typing works without a recognizer. To speak, choose the matching language in Settings and press <strong>Ctrl + D</strong> in the bar. The built-in Voice demo also needs a matching synthetic voice.</p>
+        <h3>Check before downloading</h3>
+        <p>This optional check reads the .NET release number, installed recognizers and enabled voices. It does not use the microphone, send results or install anything.</p>
+        <p>Review the commands first. Run them in <strong>Windows PowerShell 5.1</strong> on the PC you’ll use. On 64-bit Windows, choose the 64-bit shell.</p>
+        <details id="script">
+          <summary>Review the PowerShell check</summary>
+          <div class="commands">
+            <a href="../windows/speech.txt" id="raw" class="textlink">Open as plain text</a>
+            <button id="copy" hidden type="button">Copy commands</button>
+            <span id="copied" role="status"></span>
+          </div>
+          <pre tabindex="0" hidden><code id="snippet"></code></pre>
+        </details>
+      </div>
+      <div class="result">
+        <h3>What the results mean</h3>
+        <p>Check for <code>Framework 4.8+: OK</code> first. If it’s missing or unknown, <a href="https://learn.microsoft.com/en-us/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed">verify .NET Framework</a> before starting the app.</p>
+        <p>Read the <code>en</code> row for English or <code>zh</code> for Chinese.</p>
+        <dl>
+          <dt>typing only</dt><dd>Type commands in the bar. No matching desktop recognizer was found.</dd>
+          <dt>speech</dt><dd>A desktop recognizer is installed. The locale follows the word “speech”. Check microphone access separately.</dd>
+          <dt>demo voice found</dt><dd>A matching voice was also found. Choose Practice → Voice demo to try four synthetic commands with the microphone off.</dd>
+        </dl>
+        <p class="fine">“No demo voice” only affects the synthetic demo. “Unknown” means the check could not verify that item. It does not test audio devices or recognition accuracy.</p>
+      </div>
+    </section>
+    <section id="verify" class="tools">
+      <div>
+        <p class="eyebrow">OpenSkydive · v0.5.1</p>
+        <h2>Does your ZIP match the release?</h2>
+        <p>Select the original ZIP to compare its SHA-256 with the published value for version 0.5.1. The browser reads the file locally and does not upload it. A match checks the bytes. The executable remains unsigned.</p>
+        <p><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.5.1/OpenSkydive-Windows.zip">Download v0.5.1</a> · <a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.5.1/OpenSkydive-Windows.zip.sha256">Published checksum</a></p>
+        <p class="fine"><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases">For other versions, use that release’s checksum.</a></p>
+      </div>
+      <div class="result">
+        <div id="choose" hidden>
+          <label for="zip">Select the ZIP to verify</label>
+          <input type="file" id="zip" accept=".zip,application/zip">
+          <p id="status" role="status">Select OpenSkydive-Windows.zip</p>
+        </div>
+        <p class="fine">Expected SHA-256</p>
+        <code class="hash" id="expected" data-bytes="3021845">25e5786d76975e42940151f42e4059d5cda3d3ff2c3ca6d3e182bfe374d09eac</code>
+      </div>
+    </section>
+    <section class="next">
+      <h2>What would you like to try next?</h2>
+      <div class="tools">
+        <div><h3><a class="textlink" href="../office/">Edit an Excel or PowerPoint chart ↗</a></h3><p>In desktop Office, select a chart’s border, choose the window and say “Make it a column chart”. Review and approve. This controls editable charts. It cannot sum a column of cells by pointing at it.</p></div>
+        <div><h3><a class="textlink" href="../watch/region/">Ask about part of a window ↗</a></h3><p>Set up a Vision provider, select the window and press Ctrl + R. Review the crop before sending it. Local button commands work without sending an image.</p></div>
+      </div>
+      <p class="fine">How the check works　<a href="https://learn.microsoft.com/en-us/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed">.NET Framework</a> · <a href="https://learn.microsoft.com/en-us/dotnet/api/system.speech.recognition.speechrecognitionengine.installedrecognizers?view=netframework-4.8.1">Desktop recognizers</a> · <a href="https://learn.microsoft.com/en-us/dotnet/api/system.speech.synthesis.speechsynthesizer.getinstalledvoices?view=netframework-4.8.1">Installed voices</a> · <a href="https://github.com/cyanseek/OpenSkydive-Windows/tree/main/src">App source</a></p>
+    </section>
+  </main>
+  <footer><a href="../">← All demos</a><a href="https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md">Windows guide</a></footer>
+</div>
+</body>
+</html>

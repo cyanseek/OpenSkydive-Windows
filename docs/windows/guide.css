@@ -1,0 +1,64 @@
+[hidden] { display: none !important }
+.wrap { max-width: 1130px }
+main > section { padding: clamp(38px,5vw,68px) 0; border-top: 1px solid var(--line) }
+.answer, .tools { display: grid; grid-template-columns: 1.12fr 1fr; gap: clamp(24px,5vw,68px) }
+.answer { border: 0; align-items: center; padding-top: clamp(22px,3.25vw,48px) }
+.answer h1 { font-size: clamp(46px,5vw,71px); line-height: 1.04; margin: 19px 0 24px; text-wrap: balance }
+:lang(zh) .answer h1 { font-size: clamp(44px,4.7vw,64px); word-break: keep-all; line-height: 1.15 }
+.lead { max-width: 31em }
+.product { margin-top: 16px; max-width: 34em }
+.answer figure { max-width: 476px; justify-self: center }
+video { border-radius: 21px; background: #172624 }
+figcaption { margin-top: 12px; font-size: 13.5px; line-height: 1.5; color: #47605a; display: flex; align-items: center; gap: 14px }
+button, input { font: inherit }
+button, input::file-selector-button { line-height: 1.3; font-size: 14px; font-weight: 600; color: #153b2c; border: 1px solid #a7c2b4; border-radius: 10px; padding: 10px 14px; cursor: pointer; background: white; white-space: nowrap }
+button:hover, input::file-selector-button:hover { background: #edfff6 }
+:where(button,input,pre):focus-visible { outline: 3px solid var(--green); outline-offset: 3px }
+.start h2, #verify h2 { margin-top: 16px }
+.start ol { margin-top: 30px }
+.tools > *, .answer > * { min-width: 0 }
+.tools h2, .next h2, .start h2 { font-size: clamp(32px,3.6vw,48px); line-height: 1.14; letter-spacing: -.045em }
+.tools h3 { margin-top: 26px }
+.tools p { margin-top: 14px }
+.tools h3 + p { margin-top: 0 }
+.tools details { margin-top: 15px; border-bottom: 0; border-top: 1px solid var(--line) }
+.tools summary { color: var(--green); font-size: 16px; font-weight: 620 }
+.commands { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; font-size: 14px }
+pre { max-height: 340px; overflow: auto; background: #162825; color: #e3fff0; padding: 20px; border-radius: 14px; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.38 }
+pre code { font-size: 13px }
+.result { background: #eef4ef; border: 1px solid #dce7de; border-radius: 24px; padding: clamp(20px,2.6vw,34px); align-self: start }
+.result h3 { margin-top: 0 }
+.result dl { margin: 8px 0 0 }
+dt { font: 600 14px/1.5 "Cascadia Mono",Consolas,monospace; color: #075d44; margin-top: 16px }
+dd { color: var(--txt); font-size: 15px; margin: 3px 0 0 }
+.fine { font-size: 14px; color: #4d625c }
+#choose { padding-bottom: 18px; border-bottom: 1px solid #c6d7cc; margin-bottom: 15px }
+#choose label { display: block; font-weight: 640; margin-bottom: 12px }
+#choose input { max-width: 100%; font-size: 14px }
+#choose input::file-selector-button { margin-right: 12px }
+#status { overflow-wrap: anywhere; font-size: 15px }
+#status[data-matched="true"] { color: #006744; font-weight: 620 }
+#status[data-matched="false"] { color: #8d3520; font-weight: 620 }
+.hash { display: block; margin-top: 6px; color: #1b382f; overflow-wrap: anywhere; line-height: 1.55 }
+.next .fine { margin-top: 32px }
+code, kbd { overflow-wrap: anywhere }
+@media (max-width: 910px) {
+  .answer, .tools { grid-template-columns: 1fr }
+  .answer { gap: 24px }
+  .answer .copy { max-width: 670px }
+  .answer .cta { margin: 22px 0 12px }
+  .answer figure { max-width: 515px; width: 100% }
+  .next .tools { gap: 0 }
+  .product, .lead { max-width: none }
+}
+@media (max-width: 620px) {
+  .answer { padding-top: 22px }
+  .answer h1, :lang(zh) .answer h1 { font-size: clamp(37px,8.6vw,48px); margin: 14px 0 17px }
+  .answer .product { margin-top: 12px; font-size: 15.5px }
+  .answer .action { min-height: 45px; padding: 11px 14px; font-size: 14px }
+  .answer .cta { gap: 9px }
+  .answer .meta { font-size: 12px }
+  video { border-radius: 15px }
+  .tools h2, .next h2, .start h2 { font-size: 32px }
+  summary { align-items: center }
+}

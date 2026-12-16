@@ -4,6 +4,8 @@
 
 [简体中文](https://cyanseek.github.io/OpenSkydive-Windows/zh/llms.txt) · [User guide](https://cyanseek.github.io/OpenSkydive-Windows/)
 
+- [Can I use Skydive on Windows?](https://cyanseek.github.io/OpenSkydive-Windows/windows/) Check official availability and download the independent Windows app. [Check installed voices and recognizers](https://cyanseek.github.io/OpenSkydive-Windows/windows/#speech) without using the microphone. [Verify the indicated ZIP version](https://cyanseek.github.io/OpenSkydive-Windows/windows/#verify) in the browser without uploading the file.
+
 ## Watch a task
 
 - [Can I use voice control without sending a screenshot?](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) Yes. In Local mode the desktop agent reads button names from Windows. English and Mandarin Chinese need a matching Windows speech recognizer. Practice → Voice demo uses synthesized speech with the mic off. [Select a screen region](https://cyanseek.github.io/OpenSkydive-Windows/?demo=region) only if you want a model to see the crop.

@@ -18,7 +18,7 @@ OpenSkydive 是一款开源的 Windows 屏幕助手。要用中文语音控制�
 2. 双击 **OpenSkydive.exe**，选择「图表练习」。输入“圈出深色模式”，再输入“点击它”。点「重置」即可重新开始。
 3. 点「语音演示」，听四句合成指令，看图表随之变化。需要对应语言的 Windows 桌面语音识别器和合成音色，麦克风保持关闭。
 
-[Windows 指南](manual/windows.zh-CN.md) · [一页指令速查表 (PDF)](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.zh-CN.pdf) · [试几条指令](#试几条指令) · [隐私](#哪些数据会离开电脑)
+[Windows 指南](manual/windows.zh-CN.md) · [检查中文语音和下载包](https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/) · [一页指令速查表 (PDF)](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.zh-CN.pdf) · [试几条指令](#试几条指令) · [隐私](#哪些数据会离开电脑)
 
 ### 从源码构建
 

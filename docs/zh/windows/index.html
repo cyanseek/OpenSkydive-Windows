@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfcf9">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+  <title>Windows 能用 OpenAI Skydive 吗？中文语音自检与 OpenSkydive 免安装下载</title>
+  <meta name="description" content="了解 Windows 10 和 11 上的独立开源替代方案。先在本机确认中文语音识别器能不能用，再核对免安装包，试试指向按钮和修改 Excel 图表。">
+  <link rel="canonical" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/">
+  <link rel="alternate" hreflang="en" href="https://cyanseek.github.io/OpenSkydive-Windows/windows/">
+  <link rel="alternate" hreflang="zh-CN" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/">
+  <link rel="alternate" hreflang="x-default" href="https://cyanseek.github.io/OpenSkydive-Windows/windows/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Windows 能用 OpenAI Skydive 吗？中文语音自检与 OpenSkydive 免安装下载">
+  <meta property="og:description" content="了解 Windows 10 和 11 上的独立开源替代方案。先在本机确认中文语音识别器能不能用，再核对免安装包，试试指向按钮和修改 Excel 图表。">
+  <meta property="og:image" content="https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.zh-cover.jpg">
+  <meta property="og:image:alt" content="两个同名的预览按钮。鼠标移到北区，标记仍留在南区。">
+  <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../../site.css?v=7">
+  <link rel="stylesheet" href="../../windows/guide.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Windows 能用 Skydive 吗？","description":"了解 Windows 10 和 11 上的独立开源替代方案。先在本机确认中文语音识别器能不能用，再核对免安装包，试试指向按钮和修改 Excel 图表。","inLanguage":"zh-CN","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/","mainEntityOfPage":"https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/","dateModified":"2026-12-16","image":"https://cyanseek.github.io/OpenSkydive-Windows/clips/cursor.zh-cover.jpg","about":{"@type":"SoftwareApplication","name":"OpenSkydive for Windows","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","url":"https://cyanseek.github.io/OpenSkydive-Windows/zh/","downloadUrl":"https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip"},"citation":["https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac","https://learn.microsoft.com/zh-cn/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed"]}</script>
+  <script src="../../windows/guide.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="../">
+      <svg viewBox="0 0 21 19" aria-hidden="true"><path d="M1 3 10 10 20 1 13 16 9 17Z M1 10 7 17 4 17Z"/></svg>
+      OpenSkydive
+    </a>
+    <nav aria-label="主导航">
+      <a href="../office/" class="voice">Office</a>
+      <a href="https://github.com/cyanseek/OpenSkydive-Windows">GitHub</a>
+      <a id="language" href="../../windows/" lang="en">English</a>
+    </nav>
+  </header>
+  <main>
+    <section class="answer">
+      <div class="copy">
+        <p class="eyebrow">Windows 10 / 11 · 2026 年 12 月 16 日</p>
+        <h1>Windows 能用<br>Skydive 吗？</h1>
+        <p class="lead"><a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI 官方的 Skydive 目前仅支持 Mac</a>。升级 ChatGPT 套餐也不会在 Windows 上开通它。</p>
+        <p class="product">OpenSkydive 是独立开发的开源 Windows 屏幕助手。指着按钮说“点击这里”，核对标记后再确认。没装中文语音识别器也可以打字。</p>
+        <div class="cta">
+          <a class="action primary" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip">下载 Windows 免安装版<span aria-hidden="true">↓</span></a>
+          <a class="action" href="#speech">检查中文语音</a>
+        </div>
+        <p class="meta">未签名 · 需要 .NET Framework 4.8 · <a href="#verify">核对下载包</a></p>
+      </div>
+      <figure>
+        <video id="button-test" width="1440" height="1296" muted playsinline controls preload="metadata" poster="../../clips/cursor.zh-cover.jpg" aria-label="两个同名的预览按钮。鼠标移到北区，标记仍留在南区。">
+          <source src="../../clips/cursor.zh.mp4" type="video/mp4">
+          <track kind="captions" src="../../clips/cursor.zh.vtt" srclang="zh" label="简体中文">
+        </video>
+        <figcaption><button id="listen" type="button" hidden>听中文</button><span>8 秒 · Windows 识别合成普通话。鼠标从南区移到北区，标记留在原处。确认后，只有南区的“预览”被点击。</span></figcaption>
+      </figure>
+    </section>
+    <section class="start">
+      <p class="eyebrow">不用开麦，也不用 API 密钥</p>
+      <h2>先试两句。</h2>
+      <ol>
+        <li><span class="step">01</span><h3>打开图表练习</h3><p>解压 ZIP，保留 <code>OpenSkydive.exe</code> 旁的 <code>arm</code> 文件夹。打开程序，点「图表练习」。</p></li>
+        <li><span class="step">02</span><h3>“圈出深色模式”</h3><p>输入这句话，按回车。看到标记后再输入<strong>“点击它”</strong>，示例图表就切换到深色模式。</p></li>
+        <li><span class="step">03</span><h3>“点击这里”</h3><p>切到其他应用，按 <kbd>Ctrl + Alt + Space</kbd> 选中窗口。在本地模式下用鼠标指着有名称的按钮，说<strong>“点击这里”</strong>或输入后按回车。核对标记后再确认。<a href="../watch/cursor/">看同名按钮实测</a></p></li>
+      </ol>
+    </section>
+    <section id="speech" class="tools">
+      <div>
+        <h2>这台电脑能识别中文语音吗？</h2>
+        <p>打字无需语音识别器。想用普通话，在设置里选择中文，在指令栏按 <strong>Ctrl + D</strong>。内置的「语音演示」还需要对应语言的合成音色。</p>
+        <h3>下载前可以先自检</h3>
+        <p>这段可选命令只读取 .NET 版本号、已安装的语音识别器和可用音色。不会打开麦克风、回传结果或安装软件。</p>
+        <p>先展开核对命令，再到准备使用的电脑上，用 <strong>Windows PowerShell 5.1</strong> 运行。64 位系统请选择 64 位版本。</p>
+        <details id="script">
+          <summary>查看 PowerShell 检查命令</summary>
+          <div class="commands">
+            <a href="../../windows/speech.txt" id="raw" class="textlink">查看纯文本</a>
+            <button id="copy" hidden type="button">复制命令</button>
+            <span id="copied" role="status"></span>
+          </div>
+          <pre tabindex="0" hidden><code id="snippet"></code></pre>
+        </details>
+      </div>
+      <div class="result">
+        <h3>怎么看结果</h3>
+        <p>先找 <code>Framework 4.8+: OK</code>。如果显示 missing 或 unknown，运行前请<a href="https://learn.microsoft.com/zh-cn/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed">核实 .NET Framework 版本</a>。</p>
+        <p>中文看 <code>zh</code> 那一行，英文看 <code>en</code>。</p>
+        <dl>
+          <dt>typing only</dt><dd>没找到匹配的桌面识别器，仍可在指令栏打字。</dd>
+          <dt>speech</dt><dd>检测到桌面语音识别器，后面显示具体语言。麦克风能否使用需另行确认。</dd>
+          <dt>demo voice found</dt><dd>同时找到了匹配的音色。点「图表练习 → 语音演示」，不开麦也能听四句合成语音。</dd>
+        </dl>
+        <p class="fine">no demo voice 表示缺少演示音色，自己说话不需要它。unknown 表示无法核实这一项。自检不测试音频设备或识别准确率。</p>
+      </div>
+    </section>
+    <section id="verify" class="tools">
+      <div>
+        <p class="eyebrow">OpenSkydive · v0.5.1</p>
+        <h2>下载包对得上吗？</h2>
+        <p>选择原始 ZIP，浏览器会在本机核对 0.5.1 的 SHA-256，不上传文件。校验一致只说明文件与该版发布包相同，程序仍未签名。</p>
+        <p><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.5.1/OpenSkydive-Windows.zip">下载 0.5.1</a> · <a href="https://github.com/cyanseek/OpenSkydive-Windows/releases/download/v0.5.1/OpenSkydive-Windows.zip.sha256">查看发行校验值</a></p>
+        <p class="fine"><a href="https://github.com/cyanseek/OpenSkydive-Windows/releases">其他版本请以对应发行页的校验值为准。</a></p>
+      </div>
+      <div class="result">
+        <div id="choose" hidden>
+          <label for="zip">选择要校验的 ZIP</label>
+          <input type="file" id="zip" accept=".zip,application/zip">
+          <p id="status" role="status">请选择 OpenSkydive-Windows.zip</p>
+        </div>
+        <p class="fine">预期 SHA-256</p>
+        <code class="hash" id="expected" data-bytes="3021845">25e5786d76975e42940151f42e4059d5cda3d3ff2c3ca6d3e182bfe374d09eac</code>
+      </div>
+    </section>
+    <section class="next">
+      <h2>接下来试什么？</h2>
+      <div class="tools">
+        <div><h3><a class="textlink" href="../office/">修改 Excel 或 PowerPoint 图表 ↗</a></h3><p>用桌面版 Office 打开练习文件，选中原生图表边框和窗口，试试“改成柱状图”。核对后再确认。这项功能只改可编辑图表，不能指着一列单元格让它求和。</p></div>
+        <div><h3><a class="textlink" href="../watch/region/">框选一部分屏幕问 AI ↗</a></h3><p>先配置视觉模型，选好窗口后按 Ctrl + R。发送前能看清具体的裁剪范围。用本地指令点按钮时无需发送截图。</p></div>
+      </div>
+      <p class="fine">自检依据　<a href="https://learn.microsoft.com/zh-cn/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed">.NET Framework</a> · <a href="https://learn.microsoft.com/zh-cn/dotnet/api/system.speech.recognition.speechrecognitionengine.installedrecognizers?view=netframework-4.8.1">桌面语音识别器</a> · <a href="https://learn.microsoft.com/zh-cn/dotnet/api/system.speech.synthesis.speechsynthesizer.getinstalledvoices?view=netframework-4.8.1">已安装音色</a> · <a href="https://github.com/cyanseek/OpenSkydive-Windows/tree/main/src">程序源码</a></p>
+    </section>
+  </main>
+  <footer><a href="../">← 全部演示</a><a href="https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md">Windows 指南</a></footer>
+</div>
+</body>
+</html>
