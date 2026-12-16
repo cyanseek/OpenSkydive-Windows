@@ -1,0 +1,59 @@
+# OpenSkydive for Windows
+
+**“Circle dark mode.” → “Click it.”**
+
+An open-source alternative to OpenAI Skydive for Windows. Speak or type into a floating bar to find controls, mark up a window and approve clicks or typing.
+
+[Quick start](#quick-start) · [Try a command](#try-a-command) · [RoboDive Sim](#robodive-sim) · [Privacy](#what-leaves-my-pc) · [简体中文](README.zh-CN.md)
+
+![OpenSkydive on Windows with Dark mode circled in the built-in practice chart](docs/desktop.png)
+
+## Quick start
+
+Windows 10 or 11 with .NET Framework 4.8. Run in PowerShell. The build uses the Windows C# compiler. No package install, account or API key is needed for local commands.
+
+```powershell
+git clone https://github.com/cyanseek/OpenSkydive-Windows.git
+cd OpenSkydive-Windows
+.\build.ps1
+.\dist\OpenSkydive.exe --demo --en
+```
+
+Type **Make it a bar chart and move the legend right**. The sample chart changes in place. Now try **Circle dark mode**, then **Click it**. Pick **Reset** to start over.
+
+## Try a command
+
+Click inside the app you want to use. Press **Ctrl + Alt + Space** to select its window. Check the name in the bar. Type a request or press **Ctrl + D** to toggle Windows speech.
+
+| Say or type | What happens |
+| --- | --- |
+| `Open Notepad` | Opens the Windows text editor. |
+| `Type Hello, world` | Shows the text for approval before typing in the focused field. |
+| `Circle File` | Marks a visible control named File. Use the label shown in your app. |
+| `Click it` | Checks the control again and asks before clicking. |
+| `Scroll down` | Asks before scrolling the selected window. |
+| `Note Start here` | Leaves a note over the window. Choose **Clear** to remove it. |
+
+**Stop** or press **Esc twice within one second** to cancel the desktop task and mute the mic. Drag the bar by its name. Change the shortcut, language and action speed in Settings.
+
+## Can I use ChatGPT Skydive on Windows?
+
+[OpenAI currently lists Skydive for Mac](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac). OpenSkydive is an independent Windows app. It runs its own command and vision loop, with no connection to your ChatGPT subscription.
+
+**Local** understands built-in commands and uses Windows accessibility labels. Apps with custom controls may expose few labels. For open-ended requests, choose **Vision** and configure OpenAI, Anthropic, Gemini or a local OpenAI-compatible vision server.
+
+## What leaves my PC?
+
+- **Local** uses Windows UI Automation and the installed desktop speech recognizer. The microphone starts off. English and Mandarin voice commands need a matching recognizer.
+- **Vision** asks before sharing the selected window, your request, custom instructions and action history. Each task can send up to eight still images. Review each proposed action. Keep sensitive content out of view. Provider fees and data policies may apply.
+- API keys stay in memory for the session. Saved preferences, including custom instructions, are kept on this PC.
+
+## RoboDive Sim
+
+Open [`docs/arm/index.html`](docs/arm/index.html) locally in a WebGL 2 browser. Try **Pick up the red block**, **Put it on the left**, then **Actually, right**. Press **Esc** on the page to pause the simulation. Browser voice input is optional and may send audio to the browser provider. No robot hardware is connected.
+
+## Test and contribute
+
+Run `.\build.ps1 -Test` for offline checks. For a useful bug report, include the Windows version, app, display scale, command and where the pointer landed. Omit private screenshots and keys.
+
+[MIT license](LICENSE) · [Report an issue](https://github.com/cyanseek/OpenSkydive-Windows/issues)

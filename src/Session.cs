@@ -1,0 +1,327 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Threading;
+
+namespace DeskPilot
+{
+    internal sealed partial class Session
+    {
+        internal CancellationTokenSource active;
+        internal TaskCompletionSource<bool> review;
+        string previousGoal="";
+
+        void Submit()
+        {
+            string text=Prompt.Text.Trim();
+            if (text.Length==0) { Prompt.Focus(); return; }
+            Prompt.Clear();
+            Start(text);
+        }
+        internal void Stop(bool message)
+        {
+            CancelTask();
+            voice.Dispose(); UpdateVoice();
+            ink.Clear(); lastMark=null;
+            if (message) Status=T("Stopped. Microphone off.","已停止，麦克风已关闭。");
+        }
+        void CancelTask()
+        {
+            var current=active;
+            active=null;
+            if (current!=null) current.Cancel();
+            Approve(false);
+        }
+        internal void Approve(bool yes)
+        {
+            var source=review;
+            review=null;
+            Get<Border>("Review").Visibility=Visibility.Collapsed;
+            if (source!=null) source.TrySetResult(yes);
+        }
+        async Task Ask(string detail,CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            var source=new TaskCompletionSource<bool>();
+            review=source;
+            Get<TextBlock>("ReviewText").Text=detail;
+            Get<Border>("Review").Visibility=Visibility.Visible;
+            Status=T("Review before running. You can stop or change the request.","执行前请确认。你可以停止或改口。");
+            Button("Decline").Focus();
+            bool yes=await source.Task;
+            token.ThrowIfCancellationRequested();
+            if (!yes) throw new OperationCanceledException();
+        }
+        internal async void Start(string goal) { await Run(goal); }
+        internal async Task Run(string goal)
+        {
+            CancelTask();
+            ink.Clear();
+            Options.Visibility=Visibility.Collapsed;
+            previousGoal=goal;
+            var task=new CancellationTokenSource();
+            var token=task.Token;
+            active=task;
+            try {
+                Status=T("Working…","正在执行…");
+                var actions=Commands.Parse(goal,IsDemo,target!=null && target.Arm);
+                if (actions.Count==1) {
+                    var first=actions[0];
+                    switch(first.kind) {
+                        case "stop": Stop(true); return;
+                        case "clear": lastMark=null; Status=T("Cleared.","已清除。"); return;
+                        case "demo": ShowPractice(); return;
+                        case "openarm": OpenArm(); return;
+                        case "launch":
+                            await Launch(first.text,token);
+                            return;
+                    }
+                }
+                if (target==null) {
+                    Status=T("Select an app with ","在目标应用里按 ")+Shortcut+T(" or choose Practice.","，或点击“图表练习”。");
+                    return;
+                }
+                target.CheckTitle();
+                if (model) {
+#if VISION
+                    await ModelLoop(goal,token);
+#endif
+                    return;
+                }
+                if (actions.Count==0) {
+                    Status=T("Try Examples for local commands, or switch Local → Vision.","点击“示例”查看本地指令，或将“本地”切到“视觉”。");
+                    return;
+                }
+                foreach (var step in actions) {
+                    token.ThrowIfCancellationRequested();
+                    if (step.kind=="again") {
+                        if (lastMark==null || lastMark.kind=="note") throw new InvalidOperationException(T("Point to a control first.","请先指出一个控件。"));
+                        step.kind="click"; step.text=lastMark.text;
+                    }
+                    if (IsDemo && step.kind=="chart") {
+                        await Task.Delay(Delay,token);
+                        practice.Apply(step.text);
+                        Status=T("Updated the practice chart. Try another instruction.","图表已更新，试试继续调整。");
+                        continue;
+                    }
+                    step.Validate(false);
+                    var b=target.Bounds();
+                    if (step.IsMark && step.kind!="note" || step.kind=="click") {
+                        if (IsDemo) {
+                            string id=practice.Locate(step,b);
+                            if (step.kind=="click") {
+                                await Task.Delay(Delay,token);
+                                practice.Apply(id);
+                                lastMark=null;
+                                Status=T("Updated the practice chart.","已更新图表。");
+                                continue;
+                            }
+                        } else {
+                            var selected=target;
+                            await Task.Run(()=>selected.Locate(step,b,token),token);
+                            token.ThrowIfCancellationRequested();
+                        }
+                    }
+                    step.Validate(false);
+                    if (step.IsMark) {
+                        lastMark=step;
+                        ink.Draw(Bar,target,b,step,step.text);
+                        Status=step.kind=="note" ? T("Note added. Clear removes it.","已添加备注，点“清除标注”移除。") :
+                            T("Found it. Say “Click it” to continue.","找到了。可以说“点击它”继续。");
+                    } else {
+                        if (IsDemo) throw new InvalidOperationException(T("Try a chart command from Examples.","请试试“示例”中的图表指令。"));
+                        await RequestAction(step,b,false,token);
+                        lastMark=null;
+                        Status=T("Action sent to ","已向目标窗口发送动作 · ")+target.App;
+                    }
+                }
+            } catch (OperationCanceledException error) {
+                System.Diagnostics.Debug.WriteLine(error.StackTrace);
+#if CHECKS
+                if (active==task) Console.WriteLine(error.StackTrace);
+#endif
+                if (active==task) Status=T("Stopped. Check the window, then press ↑ to retry.","已停止。检查窗口后按 ↑ 可重试。");
+            } catch (Exception ex) {
+                if (active==task) Status=ex.GetBaseException().Message;
+            } finally {
+                if (active==task) { active=null; Approve(false); }
+                task.Dispose();
+            }
+        }
+
+        async Task Launch(string file,CancellationToken token)
+        {
+            string[] permitted={"notepad.exe","calc.exe","mspaint.exe"};
+            if (!permitted.Contains(file)) throw new InvalidOperationException("Unknown app.");
+            string path=Path.Combine(Environment.SystemDirectory,file);
+            using (var proc=Process.Start(new ProcessStartInfo(path) { UseShellExecute=false })) {
+                string name=Path.GetFileNameWithoutExtension(file);
+                for (int i=0;i<28;i++) {
+                    await Task.Delay(100,token);
+                    var w=Native.GetForegroundWindow();
+                    int pid;
+                    if (w==Ui.Handle(Bar) || Native.GetWindowThreadProcessId(w,out pid)==0) continue;
+                    try {
+                        using (var opened=Process.GetProcessById(pid)) {
+                            string actual=opened.ProcessName.ToLowerInvariant();
+                            if (actual!=name && !(name=="calc" && actual=="calculatorapp")) continue;
+                            Select(w);
+                            Bar.Activate(); Prompt.Focus();
+                            return;
+                        }
+                    } catch (ArgumentException) { }
+                }
+            }
+            target=null;
+            ShowTarget(); Ready();
+        }
+        void OpenArm()
+        {
+            Stop(false);
+            model=false;
+            string root=AppDomain.CurrentDomain.BaseDirectory;
+            string[] paths={ Path.Combine(root,"arm","index.html"), Path.Combine(root,"..","docs","arm","index.html") };
+            string path=paths.FirstOrDefault(File.Exists);
+            if (path==null) { Status=T("Include the arm folder next to OpenSkydive.exe.","请将 arm 文件夹放在 OpenSkydive.exe 旁。"); return; }
+            try {
+                Process.Start(new ProcessStartInfo(Path.GetFullPath(path)) { UseShellExecute=true });
+                target=null; ShowTarget();
+                Status=T("In Arm Desk, press ","在 Arm Desk 页面按 ")+Shortcut+T(", then try “Arm sort the blocks”.","，再试试“机械臂全部分拣”。");
+            } catch (Exception ex) { Status=ex.Message; }
+        }
+
+        async Task Focus(Target selected, Native.Box b, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!b.Equals(selected.Bounds())) throw new OperationCanceledException();
+            if (Native.GetForegroundWindow()!=selected.Handle && Native.GetForegroundWindow()!=Ui.Handle(Bar))
+                throw new OperationCanceledException();
+            if (Native.GetForegroundWindow()!=selected.Handle) Native.SetForegroundWindow(selected.Handle);
+            await Task.Delay(140,token);
+            selected.EnsureActive(b);
+            if (Native.Held) throw new OperationCanceledException();
+        }
+        async Task RequestAction(Step step, Native.Box box, bool viaModel, CancellationToken token)
+        {
+            step.Validate(viaModel);
+            var selected=target;
+            if (step.kind=="arm" && !selected.Arm)
+                throw new InvalidOperationException(T("Select the Arm Desk browser tab first.","请先选择 Arm Desk 浏览器窗口。"));
+            var title=Native.Title(selected.Handle);
+            string detail=selected.App+"  ·  "+title+"\n"+step.kind+"   "+step.text;
+            if (step.IsPointer || step.kind=="scroll") {
+                detail+="   ("+step.x+", "+step.y+")";
+                if (step.kind=="drag") detail+=" → ("+step.x2+", "+step.y2+")";
+                ink.Draw(Bar,selected,box,step,step.kind);
+            }
+            try {
+                await Ask(detail+"\n"+T("Check the destination and any side effects before allowing.","请确认目标位置和执行后果。"),token);
+            } finally { if (!token.IsCancellationRequested) ink.Clear(); }
+            await Focus(selected,box,token);
+            if (title!=Native.Title(selected.Handle)) throw new OperationCanceledException();
+            uint input=Native.Last;
+            await Task.Delay(Delay/2,token);
+            selected.EnsureActive(box);
+            if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
+            if (step.IsPointer || step.kind=="scroll") {
+                if (!viaModel && step.kind=="click") {
+                    var fresh = new Step("click",step.text);
+                    await Task.Run(()=>selected.Locate(fresh,box,token),token);
+                    token.ThrowIfCancellationRequested();
+                    if (fresh.x!=step.x || fresh.y!=step.y || Native.Last!=input) throw new OperationCanceledException();
+                }
+                await Native.Pointer(selected,box,step,Delay,token);
+            } else if (step.kind=="arm") {
+                await Arm(selected,box,step.text,input,token);
+            } else {
+                await Task.Run(()=>selected.CheckFocus(step.kind=="type",false),token);
+                token.ThrowIfCancellationRequested();
+                selected.EnsureActive(box);
+                if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
+                if (step.kind=="key") Native.Press(step.text);
+                else if (step.kind=="type") Native.TypeText(step.text);
+            }
+            await Task.Delay(160,token);
+            if (Native.GetForegroundWindow()==selected.Handle) {
+                target=new Target(selected.Handle);
+                ShowTarget();
+            }
+        }
+
+        static async Task Arm(Target selected, Native.Box box,string text,uint input,CancellationToken token)
+        {
+            if (text.Length<1 || text.Length>160) throw new InvalidOperationException("Use a short arm instruction.");
+            await Task.Run(()=>{
+                var edit=selected.Find("Arm Desk command",box,token,true);
+                token.ThrowIfCancellationRequested();
+                selected.EnsureActive(box);
+                if (Native.Last!=input) throw new OperationCanceledException();
+                edit.SetFocus();
+            },token);
+            await Task.Delay(140,token);
+            await Task.Run(()=>selected.CheckFocus(true,true),token);
+            token.ThrowIfCancellationRequested();
+            selected.EnsureActive(box); selected.CheckTitle();
+            if (Native.Last!=input || Native.Held) throw new OperationCanceledException();
+            Native.Press("ctrl+a");
+            Native.TypeText(text);
+            uint after=Native.Last;
+            await Task.Delay(130,token);
+            await Task.Run(()=>selected.CheckFocus(true,true),token);
+            token.ThrowIfCancellationRequested();
+            selected.EnsureActive(box); selected.CheckTitle();
+            if (Native.Last!=after || Native.Held) throw new OperationCanceledException();
+            Native.Press("enter");
+        }
+
+#if VISION
+        async Task ModelLoop(string goal,CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(Vision.Status)) { model=false; ShowTarget(); throw new InvalidOperationException("Configure Vision first."); }
+            string provider=Vision.Status;
+            await Ask(T("Share up to 8 images of this window with ","仅本次任务，最多发送 8 张窗口图像至 ")+provider+
+                "\n"+target.App+"  ·  "+target.Title+"\n"+T("Also shared: task, custom instructions and step history. Keep private data out of view. Each action needs approval.",
+                "同时发送任务、自定义指令和操作历史。请移开私人信息。每个操作另行确认。"),token);
+            string history="";
+            for (int i=1;i<=8;i++) {
+                var selected=target;
+                var box=selected.Bounds();
+                selected.CheckTitle();
+                await Focus(selected,box,token);
+                Status=T("Looking at the selected window","正在观察所选窗口")+"  ·  "+i+"/8";
+                uint input=Native.Last;
+                var png=await Task.Run(()=>selected.Capture(box),token);
+                token.ThrowIfCancellationRequested();
+                selected.EnsureActive(box); selected.CheckTitle();
+                if (Native.Last!=input || Vision.Status!=provider) throw new OperationCanceledException();
+                var step=await Vision.NextAsync(goal,prefs.Instructions,history,png,token);
+                token.ThrowIfCancellationRequested();
+                selected.EnsureActive(box); selected.CheckTitle();
+                if (Native.Last!=input) throw new OperationCanceledException();
+                if (step==null) throw new InvalidOperationException("No model action.");
+                step.Validate(true);
+                if (step.kind=="done" || step.kind=="ask") { Status=step.text; return; }
+                if (step.IsMark) {
+                    ink.Draw(Bar,selected,box,step,step.text); Status=step.text;
+                    return;
+                }
+                if (step.kind=="wait") {
+                    await Task.Delay(750,token);
+                    if (Native.Last!=input) throw new OperationCanceledException();
+                } else {
+                    await RequestAction(step,box,true,token);
+                }
+                history+="\n"+i+" "+step.kind+" "+step.x+","+step.y+" "+step.text;
+            }
+            Status=T("Eight steps reached. Review the window before continuing.","已达到 8 步，检查窗口后可继续。");
+        }
+#endif
+    }
+}

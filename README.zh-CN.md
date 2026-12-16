@@ -1,0 +1,59 @@
+# OpenSkydive for Windows
+
+**“圈出深色模式。” → “点击它。”**
+
+OpenSkydive 是面向 Windows 的开源 OpenAI Skydive 替代工具。在悬浮条里说话或打字，找到控件、圈出位置，确认后让它点击或输入文字。
+
+[快速开始](#快速开始) · [试几条指令](#试几条指令) · [RoboDive Sim](#robodive-sim) · [隐私](#哪些数据会离开电脑) · [English](README.md)
+
+![OpenSkydive 在 Windows 练习图表上圈出深色模式](docs/desktop.png)
+
+## 快速开始
+
+使用装有 .NET Framework 4.8 的 Windows 10 或 11，在 PowerShell 里运行以下命令。程序用 Windows 自带的 C# 编译器构建。本地指令无需安装额外依赖、注册账号或填写 API 密钥。
+
+```powershell
+git clone https://github.com/cyanseek/OpenSkydive-Windows.git
+cd OpenSkydive-Windows
+.\build.ps1
+.\dist\OpenSkydive.exe --demo --zh
+```
+
+输入 **改成柱状图，图例移到右边**，示例图表会当场更新。接着试试 **圈出深色模式**，再说 **点击它**。点击 **重置** 就能重新开始。
+
+## 试几条指令
+
+先点进要操作的应用，按 **Ctrl + Alt + Space** 选中窗口，核对悬浮条上的窗口名称。可以直接打字，也可以按 **Ctrl + D** 开关 Windows 语音识别。
+
+| 说出或输入 | 会发生什么 |
+| --- | --- |
+| `打开记事本` | 打开 Windows 记事本。 |
+| `输入你好，世界` | 先显示待输入文字，确认后写入当前文本框。 |
+| `圈出文件` | 标出名为“文件”的可见控件。请使用应用实际显示的名称。 |
+| `点击它` | 再次核对刚才的控件，确认后点击。 |
+| `向下滚动` | 确认后向下滚动目标窗口。 |
+| `标注从这里开始` | 在窗口上方留一条备注。点击 **清除标注** 即可移除。 |
+
+点击 **停止** 或在 **1 秒内按两次 Esc** 可取消桌面任务并关闭麦克风。拖动应用名可移动悬浮条。设置里可以更改快捷键、语言和动作速度。
+
+## Windows 能用 ChatGPT Skydive 吗？
+
+[OpenAI 帮助中心目前只列出 Mac 版 Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)。OpenSkydive 是独立的 Windows 应用，使用自己的指令与视觉处理流程，不连接你的 ChatGPT 订阅。
+
+**本地** 模式通过 Windows 辅助功能标签识别控件并执行内置指令。有些自绘界面提供的标签很少。要处理更开放的需求，可切换到 **视觉**，配置 OpenAI、Anthropic、Gemini 或本机兼容 OpenAI 接口的视觉模型服务。
+
+## 哪些数据会离开电脑？
+
+- **本地** 模式使用 Windows UI Automation 和已安装的桌面语音识别器。麦克风默认关闭。使用普通话或英语语音需要对应的识别器。
+- **视觉** 模式经确认后，会将所选窗口的图像、任务、自定义指令和动作历史发给你选择的服务。每项任务最多发送 8 张静态截图，操作前逐次确认。请避开敏感内容。服务商可能收费，并有各自的数据政策。
+- API 密钥仅在本次运行期间保存在内存中。设置和自定义指令保存在本机。
+
+## RoboDive Sim
+
+在支持 WebGL 2 的浏览器中打开本地 [`docs/arm/index.html`](docs/arm/index.html)。试试 **拿起红色方块**、**放到左边**，再改口 **不，改到右边**。在网页里按 **Esc** 暂停仿真。浏览器语音是可选功能，可能向浏览器服务商发送音频。仿真不连接实体机器人。
+
+## 测试与贡献
+
+运行 `.\build.ps1 -Test` 执行离线检查。反馈问题时，请附上 Windows 版本、应用、显示缩放比例、指令和实际点击位置。请勿上传私人截图或密钥。
+
+[MIT 许可证](LICENSE) · [反馈问题](https://github.com/cyanseek/OpenSkydive-Windows/issues)
