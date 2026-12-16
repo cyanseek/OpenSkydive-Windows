@@ -1,28 +1,24 @@
 # OpenSkydive for Windows
 
-**[Download for Windows](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · **[Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)** · [Website](https://cyanseek.github.io/OpenSkydive-Windows/) · [Release notes](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest)
+**[Download for Windows](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Quick start](#quick-start) · [Demos](https://cyanseek.github.io/OpenSkydive-Windows/) · [Release notes](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [简体中文](README.zh-CN.md)
 
-**“Make it a column chart.” → “Move the legend to the right.” → “Actually, put it below.”**
+OpenSkydive is an open-source alternative to OpenAI Skydive for Windows 10 and 11. Use voice or text to highlight a button, click it, or edit a native Excel or PowerPoint chart. Local commands need no API key.
 
-<a href="https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/voice-cover.jpg"><img src="docs/voice-preview.gif" alt="The sample chart changes from lines to columns, the legend moves twice and the theme turns dark." width="520"></picture></a>
+**“Circle dark mode.” → “Click it.” → “Where is the bar chart?” → “Click it.”**
 
-**[Hear all 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/)** · [Point and click](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/) · [Redirect the robot arm](https://cyanseek.github.io/OpenSkydive-Windows/watch/robot/)
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/watch/point/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/clips/guide-cover.jpg"><img src="docs/clips/guide.gif" alt="The first click switches to dark mode. The second changes a line chart to bars." width="620"></picture></a>
 
-Seven-second cut from Practice. Synthesized Mandarin, recognized locally by Windows.
+The same command clicks two different buttons. This silent demo uses scripted input in **Practice**. You approve clicks in other apps.
 
-An open-source alternative to OpenAI Skydive for Windows. Use voice or text to control Windows 10 and 11. Find a button, circle it, then say “Click it.” Edit a selected Excel or PowerPoint chart with your approval. Local commands need no API key.
-
-[Quick start](#quick-start) · [Try a command](#try-a-command) · [RoboDive Sim](#robodive-sim) · [Privacy](#what-leaves-my-pc) · [简体中文](README.zh-CN.md)
-
-**Windows 中文语音控制与屏幕标注**　[下载开源桌面版](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) · [看 16 秒演示](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) · [中文指南](manual/windows.zh-CN.md)
-
-选中 Excel 或 PowerPoint 图表，说“改成柱状图，图例放右边”，核对后确认。想试试圈选按钮？在图表练习里说“圈出深色模式”，再说“点击它”。[看屏幕标注的效果](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/)
+[Hear four voice commands in 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [See the Office edits](https://cyanseek.github.io/OpenSkydive-Windows/#office) · [Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)
 
 ## Quick start
 
-[Download the portable ZIP](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip), extract all files, then open **OpenSkydive.exe** and choose **Practice**. Keep the **arm** folder next to the app. The executable is unsigned. [Windows guide](manual/windows.md)
+1. [Download the portable ZIP](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) and extract it. Keep the **arm** folder next to **OpenSkydive.exe**. The executable is unsigned.
+2. Open **OpenSkydive.exe** and choose **Practice**. Type **Circle dark mode**, then **Click it**. Choose **Reset** to start over.
+3. Select **Voice demo** to hear four synthetic commands. This uses Windows speech recognition and a matching installed voice. The microphone stays off.
 
-Select **Voice demo** in Practice to hear four synthetic commands without using the microphone. It needs an installed Windows desktop recognizer and voice for the same language.
+[Windows guide](manual/windows.md) · [Try a command](#try-a-command) · [Privacy](#what-leaves-my-pc)
 
 ### Build from source
 
@@ -35,17 +31,19 @@ cd OpenSkydive-Windows
 .\dist\OpenSkydive.exe --demo --en
 ```
 
-Type **Make it a bar chart and move the legend right**. The sample chart changes in place. Now try **Circle dark mode**, then **Click it**. Pick **Reset** to start over.
+Type **Make it a bar chart and move the legend right**. The sample chart changes in place.
 
 ## Edit an Excel or PowerPoint chart
 
-Select the edge of a chart in desktop Excel or PowerPoint. Press Ctrl + Alt + Space and ask for a column chart with the legend on the right. Check the document and chart before approving. “Actually, put it below” moves just the legend. [See both examples](https://cyanseek.github.io/OpenSkydive-Windows/#office)
+Select the border of an editable chart in desktop Excel or PowerPoint. Press **Ctrl + Alt + Space** and say “Make it a column chart and move the legend to the right.” Check the file and chart, then choose **Allow once**. Say “Actually, put it below” to move just the legend. This works with native charts in a worksheet or slide. [See both examples](https://cyanseek.github.io/OpenSkydive-Windows/#office)
 
-Choose a window and switch to Vision. Attach a PNG or JPEG. Describe what should match and check the preview. Your optional reference is sent with the first window image only. Use a model that accepts multiple images.
+## Use a reference image
+
+Choose a window and switch to **Vision**. Attach a PNG or JPEG. Describe what should match and check the preview. Your optional reference is sent with the first window image only. Use a model that accepts multiple images.
 
 ## Try a command
 
-Click inside the app you want to use. Press **Ctrl + Alt + Space** to select its window. Check the name in the bar. Type a request or press **Ctrl + D** to toggle Windows speech.
+Click inside the app you want to use. Press **Ctrl + Alt + Space** to select its window. Check the name in the bar. In the bar, type a request or press **Ctrl + D** to toggle Windows speech recognition.
 
 | Say or type | What happens |
 | --- | --- |
@@ -56,7 +54,7 @@ Click inside the app you want to use. Press **Ctrl + Alt + Space** to select its
 | `Scroll down` | Asks before scrolling the selected window. |
 | `Note Start here` | Leaves a note over the window. Choose **Clear** to remove it. |
 
-**Stop** or press **Esc twice within one second** to cancel the desktop task and mute the mic. Drag the bar by its name. Change the shortcut, language and action speed in Settings.
+Choose **Stop** or press **Esc twice within one second** to cancel the desktop task and mute the mic. Drag the bar by its name. Change the shortcut, language and action speed in Settings.
 
 If Windows provides partial speech results, a blue dashed outline previews a match. Start typing to take over. In Vision you can choose to include the last pointer location and label in a follow-up about the same window.
 
@@ -66,7 +64,7 @@ If Windows provides partial speech results, a blue dashed outline previews a mat
 
 **Local** understands built-in commands and uses Windows accessibility labels. Apps with custom controls may expose few labels. For open-ended requests, choose **Vision** and configure OpenAI, Anthropic, Gemini or a local OpenAI-compatible vision server.
 
-### Can I talk to an AI that sees my screen, clicks buttons and edits charts on Windows 11?
+### Voice control, screen annotation and Office demos
 
 | What you want | What to try | What the demo shows |
 | --- | --- | --- |
@@ -95,6 +93,8 @@ Open [`docs/arm/index.html`](docs/arm/index.html) locally in a WebGL 2 browser. 
 [Replay the 284 cm scripted run](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en&task=blue-rescue-v1#run=1.0-B1.6e-B2Y1.fq-GY1R1.rn-GR1) · [Run your own controller](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/BASELINES.md)
 
 Blue is heading for the wrong tray. Redirect it before release and sort all three blocks with the shortest simulated path. [Scoring and replay checks](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/README.md)
+
+[RoboShift](https://github.com/cyanseek/RoboShift) reuses the [local speech code](https://github.com/cyanseek/RoboShift/tree/main/integrations/windows_voice) in a robot simulation. Point to a kit and say “Send this to West.” The order changes only after you confirm. [Watch the same words select two orders](https://github.com/cyanseek/RoboShift/blob/main/docs/media/voice-en.mp4)
 
 ## Test and contribute
 

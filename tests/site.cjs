@@ -53,4 +53,22 @@ for (const lang of ['', 'zh/']) {
   assert.match(home, /<noscript>.*voice\.mp4/);
   assert.doesNotMatch(home, /<video [^>]*autoplay/);
 }
+// GitHub renders the default README before a visitor can switch languages.
+for (const zh of [false, true]) {
+  const file = zh ? 'README.zh-CN.md' : 'README.md';
+  const source = read('../' + file);
+  const toggle = zh ? '[English](README.md)' : '[简体中文](README.zh-CN.md)';
+  assert(source.includes(toggle), file + ' is missing the language switch');
+  if (!zh) assert.doesNotMatch(source.replace(toggle, ''), /\p{Script=Han}/u, file);
+  const lang = zh ? 'zh/' : '';
+  const clip = zh ? 'guide.zh' : 'guide';
+  assert(source.includes(root + lang + 'watch/point/'));
+  assert(source.includes(root + lang + 'watch/voice/'));
+  for (const asset of [clip + '.gif', clip + '-cover.jpg']) {
+    const local = 'docs/clips/' + asset;
+    assert(source.includes('"' + local + '"'), file + ' needs its own preview');
+    assert(fs.existsSync(path.join(docs, '..', local)), local);
+  }
+  assert(source.includes('/releases/latest/download/OpenSkydive-Windows.zip'));
+}
 console.log('Verified ' + seen.size + ' public pages, bilingual video metadata, clips and captions.');
