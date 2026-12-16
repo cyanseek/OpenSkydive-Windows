@@ -185,7 +185,7 @@ namespace DeskPilot
             if (Native.Title(Handle)!=Title) throw new InvalidOperationException(Ui.T("Window changed. Select it again.","目标窗口已变化，请重新选择。"));
         }
 
-        internal byte[] Capture(Native.Box box)
+        internal byte[] Capture(Native.Box box, bool originalSize=false)
         {
             if ((long)box.Width*box.Height > 24000000) throw new InvalidOperationException(Ui.T("Resize the window first.","请先缩小目标窗口。"));
             EnsureActive(box);
@@ -202,6 +202,13 @@ namespace DeskPilot
                 for (int y=1;y<box.Height && !varied;y+=19)
                     for (int x=1;x<box.Width && !varied;x+=19) varied = image.GetPixel(x,y)!=sample;
                 if (!varied) throw new InvalidOperationException(Ui.T("No image available from this window.","窗口没有提供可用的图像。"));
+                // The region picker must crop original pixels before interpolation.
+                if (originalSize) {
+                    using (var source=new MemoryStream()) {
+                        image.Save(source,ImageFormat.Png);
+                        return source.ToArray();
+                    }
+                }
                 double scale=Math.Min(1.0,1440.0/Math.Max(box.Width,box.Height));
                 using (var small = new Bitmap(image,(int)(box.Width*scale),(int)(box.Height*scale)))
                 using (var buffer = new MemoryStream()) {

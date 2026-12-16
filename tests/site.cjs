@@ -50,7 +50,7 @@ for (const url of urls) {
 }
 for (const lang of ['', 'zh/']) {
   const home = read(lang + 'index.html');
-  for (const name of ['voice', 'point', 'robot']) {
+  for (const name of ['voice', 'point', 'region', 'robot']) {
     assert(home.includes('href="watch/' + name + '/"'));
     assert(seen.has(root + lang + 'watch/' + name + '/'));
   }
@@ -77,6 +77,17 @@ for (const zh of [false, true]) {
   const suffix = zh ? '.zh-CN' : '';
   const office = read(lang + 'office/index.html');
   const routes = [source, read('../manual/windows' + suffix + '.md'), read(lang + 'llms.txt')];
+  const region = read(lang + 'watch/region/index.html');
+  const tag = zh ? 'zh' : 'en';
+  for (const route of routes) assert(route.includes(root + lang + 'watch/region/'));
+  if (!zh) assert.doesNotMatch(routes[2].replace('[简体中文]', ''), /\p{Script=Han}/u);
+  assert(region.includes('clips/region.' + tag + '.mp4'));
+  assert(region.includes('clips/region.' + tag + '-crop.png'));
+  assert(region.includes(zh ? '(475, 935)' : '(477, 936)'));
+  const crop = fs.readFileSync(path.join(docs, 'clips', 'region.' + tag + '-crop.png'));
+  assert.equal(crypto.createHash('sha256').update(crop).digest('hex'), zh
+    ? '04a46b0db63b5a5e0f52a4b5e5aceed7be3899ca745c0ac01273806b7769fbe0'
+    : '7d8e964d9da294bfdcaba4c1a09a1f1075eb029505ff51e3c22f8ea5512228e6');
   assert(seen.has(root + lang + 'office/'));
   assert(read(lang + 'index.html').includes('href="office/"'));
   assert(source.includes(root + lang + 'office/'));

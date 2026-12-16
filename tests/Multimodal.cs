@@ -63,7 +63,7 @@ namespace DeskPilot
                 "Enter asks to share only the practice window");
         }
 
-        static void CheckFrame(Session host,string body,string goal,int turn)
+        static void CheckFrame(Session host,string body,string goal,int turn,byte[] region=null)
         {
             var json=new JavaScriptSerializer { MaxJsonLength=10*1024*1024 };
             var request=(Map)json.DeserializeObject(body);
@@ -78,6 +78,10 @@ namespace DeskPilot
                 (string)prompt["user_goal"]==goal && (string)prompt["preferences"]=="" &&
                 ((string)prompt["prior_actions"]).Trim()==(turn==0 ? "" : "1 wait 0,0"),
                 "One PNG, exact goal and only this task's history");
+            if (region!=null) {
+                Assert(url==png+Convert.ToBase64String(region),"Loopback received the reviewed crop byte for byte");
+                return;
+            }
             // Match the decoded pixels to the current WPF theme, which changes between captures.
             var paper=(Border)host.practice.Window.FindName("Paper");
             var color=((SolidColorBrush)paper.Background).Color;

@@ -71,10 +71,15 @@ Build with `.\build.ps1 -Test` on Windows and run the checks separately. The des
 .\dist\Checks.exe --voice-demo
 .\dist\Checks.exe --multimodal
 .\dist\Checks.exe --reference
+.\dist\Checks.exe --region
+.\dist\Checks.exe --region --zh
 ```
 
 - `--voice-demo` runs the in-app sample, including Stop during synthesis and playback. The harness turns speaker playback off. This check works in the offline build too.
 - `--multimodal` requires a desktop voice and recognizer for the same supported language. It checks synthetic dictation, WPF input, intervening edits, task cancellation and the actual PNG colors over loopback. Each available language runs. If neither is available the test fails.
 - `--reference` checks removal, decline, retry, Stop and a two-frame request. Only the initial request can carry a reference. The normal build checks provider payloads, image orientation, transparent pixels and metadata removal without credentials.
+
+- `--region` moves the real mouse only over the test picker and Practice button. It checks local cancellation, destination changes, byte-for-byte PNG delivery, pointer placement, disallowed actions, separate click approval and a change between approvals. Use `--zh` to test Mandarin. It uses a synthetic voice and matching Windows recognizer when available, otherwise it reports the skip and tests typing. To export only the in-process test visuals, add `--region-export .\frames` and use a separate output directory for each language.
+- The [English](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/) and [Mandarin](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/) examples replay two fixed pointer responses. Gemini was separately given each [English crop](https://cyanseek.github.io/OpenSkydive-Windows/clips/region.en-crop.png) or [Chinese crop](https://cyanseek.github.io/OpenSkydive-Windows/clips/region.zh-crop.png) and asked to locate the center of the legend and read its labels. The test checks where the resulting WPF marker falls on the original chart. This does not measure model accuracy, online latency or a live API connection.
 
 The loopback replies are scripted. These tests measure data flow and actions. For the [recorded example](https://cyanseek.github.io/OpenSkydive-Windows/voice.mp4), Mandarin speech synthesis drove the WPF practice chart through Windows speech recognition in real time. The two Office examples use separate unsaved desktop documents.

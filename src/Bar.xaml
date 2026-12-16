@@ -50,6 +50,7 @@
     <DockPanel>
      <Button x:Name="Speak" Width="35" Height="35" Padding="0" FontFamily="Segoe MDL2 Assets" Content="&#xE720;" FontSize="18" Background="#353B48"/>
      <StackPanel x:Name="Meter" Orientation="Horizontal" Width="53" Height="26" Margin="5,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
+     <Button x:Name="SelectRegion" Visibility="Collapsed" Height="35" Padding="10,0" Foreground="#B4FFDA" Background="#223D36"/>
      <Button x:Name="AddImage" Visibility="Collapsed" Width="35" Height="35" Padding="0" FontFamily="Segoe MDL2 Assets" Content="&#xE8B9;" FontSize="17" Background="#353B48"/>
      <Button x:Name="Go" DockPanel.Dock="Right" Width="35" Height="35" Padding="0" Background="#8AF5C5" Foreground="#102B24">
       <Path Data="M2,9 L9,2 L16,9 M9,2 L9,18" Stroke="#122820" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
@@ -63,14 +64,26 @@
    </Border>
    <Border x:Name="ImageRow" Visibility="Collapsed" Padding="9,5" Margin="0,0,0,8" CornerRadius="10" Background="#243335">
     <DockPanel>
-     <Image x:Name="ReferencePreview" Width="64" Height="42" Stretch="Uniform"/>
+     <Image x:Name="ReferencePreview" Width="64" Height="42" Stretch="Uniform">
+      <Image.ToolTip>
+       <ToolTip Background="#101418" Padding="5" BorderThickness="0">
+        <Image MaxWidth="540" MaxHeight="360" StretchDirection="DownOnly" Source="{Binding PlacementTarget.Source, RelativeSource={RelativeSource AncestorType={x:Type ToolTip}}}"/>
+       </ToolTip>
+      </Image.ToolTip>
+     </Image>
      <Button x:Name="RemoveImage" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Content="&#xE8BB;" Width="32" Height="30" Padding="0"/>
      <TextBlock x:Name="ImageLabel" Margin="12,0" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" Foreground="#CAFCEB"/>
     </DockPanel>
    </Border>
    <Border x:Name="Review" Background="#382F20" Padding="10" Margin="0,0,0,9" CornerRadius="12" Visibility="Collapsed">
     <StackPanel>
-     <Image x:Name="ReviewImage" Visibility="Collapsed" Height="66" MaxWidth="168" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+     <Image x:Name="ReviewImage" Visibility="Collapsed" Height="66" MaxWidth="168" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,6">
+      <Image.ToolTip>
+       <ToolTip Background="#101418" Padding="5" BorderThickness="0">
+        <Image MaxWidth="540" MaxHeight="360" StretchDirection="DownOnly" Source="{Binding PlacementTarget.Source, RelativeSource={RelativeSource AncestorType={x:Type ToolTip}}}"/>
+       </ToolTip>
+      </Image.ToolTip>
+     </Image>
      <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="140">
       <TextBlock x:Name="ReviewText" TextWrapping="Wrap" Foreground="#FFE9B3" Margin="0,0,0,5"/>
      </ScrollViewer>

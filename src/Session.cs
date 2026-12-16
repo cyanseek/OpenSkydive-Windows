@@ -103,6 +103,13 @@ namespace DeskPilot
             active=task;
             try {
                 Status=T("Working…","正在执行…");
+#if VISION
+                if (attached!=null && attached.Area!=null) {
+                    if (Commands.IsStop(goal)) { Stop(true); return; }
+                    await RegionRequest(goal,attached,token);
+                    return;
+                }
+#endif
                 CheckGuide();
                 var actions=Commands.Parse(goal,IsDemo,target!=null && target.Arm);
                 string correction=Commands.Correction(goal);
@@ -196,7 +203,12 @@ namespace DeskPilot
             } catch (OperationCanceledException) {
                 if (active==task) {
                     ForgetGuide();
-                    Status=T("Stopped. Check the window, then press ↑ to retry.","已停止。检查窗口后按 ↑ 可重试。");
+#if VISION
+                    if (attached!=null && attached.Area!=null)
+                        Status=T("Stopped. Select a new region to retry.","已停止，请重新框选后再试。");
+                    else
+#endif
+                        Status=T("Stopped. Check the window, then press ↑ to retry.","已停止。检查窗口后按 ↑ 可重试。");
                 }
             } catch (Exception ex) {
                 if (active==task) Status=ex.GetBaseException().Message;
@@ -260,7 +272,7 @@ namespace DeskPilot
             selected.EnsureActive(b);
             if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
         }
-        async Task RequestAction(Step step, Native.Box box, bool viaModel, CancellationToken token)
+        async Task RequestAction(Step step, Native.Box box, bool viaModel, CancellationToken token, Func<Task> recheck=null)
         {
             step.Validate(viaModel);
             var selected=target;
@@ -295,6 +307,12 @@ namespace DeskPilot
                     await Task.Run(()=>selected.Locate(fresh,box,token),token);
                     token.ThrowIfCancellationRequested();
                     if (fresh.x!=step.x || fresh.y!=step.y || Native.Last!=input) throw new OperationCanceledException();
+                }
+                if (recheck!=null) {
+                    await recheck();
+                    token.ThrowIfCancellationRequested();
+                    selected.EnsureActive(box);
+                    if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
                 }
                 await Native.Pointer(selected,box,step,Delay,token);
             } else if (step.kind=="arm") {
@@ -366,7 +384,7 @@ namespace DeskPilot
         }
 
 #if VISION
-        async Task<Step> Predict(string goal, string history, byte[] png, Target selected, uint input, CancellationToken token, byte[] example)
+        async Task<Step> Predict(string goal, string history, byte[] png, Target selected, uint input, CancellationToken token, byte[] example, bool region=false)
         {
             // A reply may no longer match the desktop after a manual takeover.
             using (var pending=CancellationTokenSource.CreateLinkedTokenSource(token)) {
@@ -376,7 +394,7 @@ namespace DeskPilot
                 };
                 check.Start();
                 try {
-                    var step=await Vision.NextAsync(goal,prefs.Instructions,history,png,pending.Token,example);
+                    var step=await Vision.NextAsync(goal,prefs.Instructions,history,png,pending.Token,example,region);
                     pending.Token.ThrowIfCancellationRequested();
                     return step;
                 } finally { check.Stop(); }

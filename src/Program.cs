@@ -13,8 +13,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("OpenSkydive")]
 [assembly: AssemblyDescription("Voice and text desktop guidance for Windows")]
 [assembly: AssemblyProduct("OpenSkydive")]
-[assembly: AssemblyVersion("0.3.1.0")]
-[assembly: AssemblyFileVersion("0.3.1.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyFileVersion("0.4.0.0")]
 
 namespace DeskPilot
 {
@@ -135,6 +135,7 @@ namespace DeskPilot
             Button("Go").Click+=(s,e)=>Submit();
             Button("Speak").Click+=(s,e)=>ToggleVoice();
 #if VISION
+            Button("SelectRegion").Click+=async (s,e)=>await ChooseRegion();
             Button("AddImage").Click+=(s,e)=>ChooseReference();
             Button("RemoveImage").Click+=(s,e)=>{ TakeReference(); Prompt.Focus(); };
 #endif
@@ -158,6 +159,12 @@ namespace DeskPilot
             };
             Bar.PreviewKeyDown+=(s,e)=>{
                 if (Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.D) { e.Handled=true; ToggleVoice(); }
+#if VISION
+                if (Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.R && Button("SelectRegion").IsVisible) {
+                    e.Handled=true;
+                    if (!e.IsRepeat && Button("SelectRegion").IsEnabled) StartRegionShortcut();
+                }
+#endif
                 if (e.Key==Key.Escape) { e.Handled=true; Stop(true); }
             };
             ConnectSpeech();

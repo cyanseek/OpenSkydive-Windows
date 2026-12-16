@@ -2,7 +2,7 @@
 
 **[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [快速开始](#快速开始) · [中文演示](https://cyanseek.github.io/OpenSkydive-Windows/zh/) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [English](README.md)
 
-OpenSkydive 是 OpenAI Skydive 在 Windows 10 和 11 上的开源替代方案。可以用中文语音或文字圈出屏幕上的按钮、点击它，也能修改 Excel 和 PowerPoint 图表。本地指令无需 API 密钥。
+OpenSkydive 是一款支持中文语音控制的 Windows 屏幕助手，也是 OpenAI Skydive 在 Windows 10 和 11 上的独立开源替代方案。说句话或打字，就能圈出按钮、点击它，或修改 Excel 和 PowerPoint 图表。本地指令无需 API 密钥。
 
 **“圈出深色模式。” → “点击它。” → “柱状图在哪里？” → “点击它。”**
 
@@ -10,7 +10,7 @@ OpenSkydive 是 OpenAI Skydive 在 Windows 10 和 11 上的开源替代方案。
 
 同一句“点击它”，两次点中了不同的按钮。这段无声演示使用脚本在内置的「图表练习」里输入文字。点击其他应用里的按钮前，程序会请你确认。
 
-[听 16 秒中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) · [看 Office 修改前后对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) · [在线玩 RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)
+[听 16 秒中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) · [框选区域，用语音提问](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/) · [看 Office 修改前后对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) · [在线玩 RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)
 
 ## 快速开始
 
@@ -39,6 +39,14 @@ cd OpenSkydive-Windows
 
 在桌面版 Excel 或 PowerPoint 里，选中工作表或幻灯片内可编辑的原生图表边框。按 **Ctrl + Alt + Space**，说“把图表改成柱状图，图例放右边”。核对文档和图表后确认。接着说“再改到底部”，只移动图例。
 
+## 能只圈选一块屏幕，用语音提问吗？
+
+[看 7.5 秒演示](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/) · [查看模型实际收到的截图](https://cyanseek.github.io/OpenSkydive-Windows/clips/region.zh-crop.png)
+
+在目标窗口按 **Ctrl + Alt + Space**。切换到「视觉」，配置好模型后，在悬浮条按 **Ctrl + R**。拖动鼠标框选图表，点「使用选区」。按 **Ctrl + D** 说“指出图例”，也可以直接打字。按回车核对选区和问题，再点「仅允许本次」。
+
+如果需要点击按钮，请重新框选，输入“点击深色模式”。检查指针落点后，单独确认这次点击。
+
 ## 使用参考图
 
 选定窗口，切到「视觉」模式，附上 PNG 或 JPEG。说出或输入要参照的地方，核对缩略图再确认。参考图只随第一张窗口图发送，需要支持多张图片的模型。
@@ -58,7 +66,7 @@ cd OpenSkydive-Windows
 
 点击 **停止** 或在 **1 秒内按两次 Esc** 可取消桌面任务并关闭麦克风。拖动应用名可移动悬浮条。设置里可以更改快捷键、语言和动作速度。
 
-本地语音有中间识别结果时，蓝色虚线会提前圈出匹配的控件。开始打字即可接管。在视觉模式下追问同一窗口时，可选择附带上轮标注的简短标签和坐标。
+本地语音有中间识别结果时，蓝色虚线会提前圈出匹配的控件。开始打字即可接管。在整窗视觉任务中追问同一窗口时，可选择附带上轮标注的简短标签和坐标。
 
 ## Windows 能用 ChatGPT Skydive 吗？
 
@@ -72,14 +80,16 @@ cd OpenSkydive-Windows
 | --- | --- | --- |
 | 语音控制电脑 | [四句话改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) | Windows 本地识别合成普通话。本次录制从语音结束到画面变化为 [1.08 至 1.49 秒](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv)。 |
 | 点屏幕上的按钮 | [圈出深色模式，再说“点击它”](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/) | 脚本输入驱动内置练习控件。点击外部控件需要确认。 |
+| 选区提问 | [指出图例](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/) | Windows 识别合成普通话。Gemini 在独立会话里查看裁剪图，程序回放它返回的坐标。 |
 | 编辑 Office | [Excel 和 PowerPoint 原生导出对照](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) | 先选中嵌入图表，提出修改，核对文档再确认。 |
 
-视觉模式接收你批准的窗口截图，每个任务最多八帧，不持续传输整个桌面。[纯文本指南](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.zh-CN.md) · [Agent 技能](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
+视觉模式在你确认后才会发送静态图片。可以只发一张选区图，也可以使用整窗模式。[纯文本指南](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.zh-CN.md) · [Agent 技能](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
 
 ## 哪些数据会离开电脑？
 
 - **本地** 模式使用 Windows UI Automation 和已安装的桌面语音识别器。麦克风默认关闭。使用普通话或英语语音需要对应的识别器。
-- **视觉** 模式经确认后，会将所选窗口的图像、任务、自定义指令和动作历史发给你选择的服务。每项任务最多发送 8 张窗口截图和 1 张自选参考图，操作前逐次确认。请避开敏感内容。服务商可能收费，并有各自的数据政策。
+- **视觉选区** 在本机预览窗口。确认后，只向所选模型发送一张裁剪图和这次提问，不附带选区外画面、语音音频、自定义指令、参考图或历史记录。下次提问需重新框选。
+- **整窗视觉** 经确认后，每项任务最多发送 8 张窗口截图，以及任务、自定义指令和动作历史。首张窗口图可随附一张参考图。每次操作都要单独确认。两种视觉模式都需避开敏感内容，留意服务商的收费和数据政策。
 - API 密钥仅在本次运行期间保存在内存中。设置和自定义指令保存在本机。
 
 ## RoboDive Sim

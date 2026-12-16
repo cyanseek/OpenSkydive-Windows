@@ -16,7 +16,8 @@ namespace DeskPilot
         internal readonly byte[] Png;
         internal readonly BitmapSource Preview;
         internal string Size { get { return Preview.PixelWidth+" × "+Preview.PixelHeight; } }
-        private ReferenceImage(BitmapSource pixels, byte[] png) { Preview=pixels; Png=png; }
+        internal readonly ScreenRegion Area;
+        private ReferenceImage(BitmapSource pixels, byte[] png, ScreenRegion area) { Preview=pixels; Png=png; Area=area; }
 
         internal static ReferenceImage Read(Stream source)
         {
@@ -36,6 +37,11 @@ namespace DeskPilot
                 }
             }
             if (orientation<1 || orientation>8) throw new InvalidDataException();
+            return Render(frame,orientation,null);
+        }
+        internal static ReferenceImage Render(BitmapSource frame,int orientation,ScreenRegion area)
+        {
+            int w=frame.PixelWidth,h=frame.PixelHeight;
             double scale=Math.Min(1.0,1440.0/Math.Max(w,h));
             int x=Math.Max(1,(int)Math.Round(w*scale)),y=Math.Max(1,(int)Math.Round(h*scale));
             int width=orientation>=5 ? y : x, height=orientation>=5 ? x : y;
@@ -59,7 +65,7 @@ namespace DeskPilot
             using (var buffer=new MemoryStream()) {
                 encoder.Save(buffer);
                 if (buffer.Length>3600000) throw new InvalidDataException();
-                return new ReferenceImage(pixels,buffer.ToArray());
+                return new ReferenceImage(pixels,buffer.ToArray(),area);
             }
         }
     }
@@ -72,10 +78,18 @@ namespace DeskPilot
         {
             var button=Button("AddImage");
             button.Visibility=model && target!=null ? Visibility.Visible : Visibility.Collapsed;
+            var region=Button("SelectRegion");
+            bool crop=referenceImage!=null && referenceImage.Area!=null;
+            region.Visibility=button.Visibility;
+            region.Content=T("Region","选区");
+            region.IsEnabled=referenceImage==null;
+            button.IsEnabled=!crop;
+            Ui.Label(region,T("Select a screen region in this window (Ctrl+R)","框选窗口区域（Ctrl+R）"));
             Ui.Label(button,T("Attach a reference image · PNG or JPEG","附上参考图 · PNG 或 JPEG"));
-            Ui.Label(Button("RemoveImage"),T("Remove the reference image","移除参考图"));
+            Ui.Label(Button("RemoveImage"),crop ? T("Remove the region","移除选区") : T("Remove the reference image","移除参考图"));
             Get<TextBlock>("ImageLabel").Text=referenceImage==null ? "" :
-                T("Reference · first request only","参考图 · 仅随首张窗口图发送")+"  ·  "+referenceImage.Size;
+                (crop ? T("Region only · one request","仅选区 · 一次发送") :
+                        T("Reference · first request only","参考图 · 仅随首张窗口图发送"))+"  ·  "+referenceImage.Size;
             Get<Border>("ImageRow").Visibility=referenceImage==null ? Visibility.Collapsed : Visibility.Visible;
             Get<Image>("ReferencePreview").Source=referenceImage==null ? null : referenceImage.Preview;
         }
@@ -96,7 +110,7 @@ namespace DeskPilot
         }
         void ChooseReference()
         {
-            if (!model || target==null) return;
+            if (!model || target==null || (referenceImage!=null && referenceImage.Area!=null)) return;
             Stop(false);
             int id=referenceGeneration;
             var selected=target;

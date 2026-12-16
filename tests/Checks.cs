@@ -211,12 +211,14 @@ namespace DeskPilot
                 if (args.Contains("--office-speech")) Speech(true);
                 bool multimodal=args.Contains("--multimodal");
                 bool references=args.Contains("--reference");
+                bool regions=args.Contains("--region");
                 bool sample=args.Contains("--voice-demo");
-                if (sample || multimodal || references) RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
+                if (sample || multimodal || references || regions) RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
                 var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
                 Core();
-                if (sample || references || multimodal || args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model") || args.Contains("--listen") || args.Contains("--excel") || args.Contains("--powerpoint")) {
+                if (sample || references || regions || multimodal || args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model") || args.Contains("--listen") || args.Contains("--excel") || args.Contains("--powerpoint")) {
                     int result=0;
+                    if (regions) Ui.Zh=args.Contains("--zh");
                     var host=new Session(new Preferences {Speed=2},false);
                     app.MainWindow=host.Bar;
                     host.Bar.Loaded+=async (sender,e)=>{
@@ -233,8 +235,9 @@ namespace DeskPilot
                             if (args.Contains("--model")) await VisionLoop(host);
                             if (multimodal) await Multimodal(host);
                             if (references) await ReferenceFlow(host);
+                            if (regions) await RegionFlow(host,args.Contains("--region-export") ? args[Array.IndexOf(args,"--region-export")+1] : null);
 #else
-                            if (references || multimodal || args.Contains("--model")) throw new InvalidOperationException("Vision build required.");
+                            if (references || regions || multimodal || args.Contains("--model")) throw new InvalidOperationException("Vision build required.");
 #endif
                         } catch (Exception ex) { Console.Error.WriteLine(ex); result=1; }
                         finally { host.Bar.Close(); app.Shutdown(result); }

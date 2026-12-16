@@ -45,6 +45,7 @@ namespace DeskPilot
 
         static void ReferenceTests(Vision.Profile[] profiles)
         {
+            RegionTests(profiles);
             var image=SampleImage();
             var pixels=BitmapSource.Create(1600,800,96,96,PixelFormats.Bgr32,null,new byte[1600*800*4],6400);
             var jpeg=new JpegBitmapEncoder();

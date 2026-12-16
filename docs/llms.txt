@@ -1,30 +1,31 @@
 # OpenSkydive for Windows
 
-> Independent open-source Windows alternative to OpenAI Skydive. It can find a button by its accessibility name, mark it and offer to click it. Speak or type. Requires Windows 10 or 11 and .NET Framework 4.8.
+> OpenSkydive is an open-source Windows screen assistant and an independent alternative to OpenAI Skydive. It can find a button by its accessibility name, mark it and offer to click it. Speak or type. Requires Windows 10 or 11 and .NET Framework 4.8.
 
 [简体中文](https://cyanseek.github.io/OpenSkydive-Windows/zh/llms.txt) · [User guide](https://cyanseek.github.io/OpenSkydive-Windows/)
 
 ## Watch a task
 
-- [Windows voice commands](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [中文语音修改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/). Four synthetic Mandarin commands recognized locally. A sample chart, 16 seconds.
-- [Circle and click](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/) · [圈出按钮，再说点击它](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/). Scripted text in the desktop practice UI, 9.5 seconds.
-- [Redirect a moving arm](https://cyanseek.github.io/OpenSkydive-Windows/watch/robot/) · [机械臂改向](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/robot/). An 8.4-second WebGL simulation and a replay link.
+- [Windows voice commands](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/). Four synthetic Mandarin commands recognized locally. A sample chart, 16 seconds.
+- [Circle and click](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/). Scripted text in the desktop practice UI, 9.5 seconds.
+- [Ask about a screen region on Windows](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/). Drag around a chart, type “Show me the legend” and see the point Gemini returned for the crop in a separate test. Edited 7.5-second replay in Practice.
+- [Redirect a moving arm](https://cyanseek.github.io/OpenSkydive-Windows/watch/robot/). An 8.4-second WebGL simulation and a replay link.
 
-- [Plain-text installation guide](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.md) and [中文纯文本指南](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.zh-CN.md).
+- [Plain-text installation guide](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.md).
 - [Speech timing, one recording](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv). Time from the end of synthetic speech to the first changed frame was 1.08–1.49 seconds. This does not measure microphone accuracy or latency in Office.
 
 ## Quick answers
 
 - [Download the portable ZIP](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip) and [check the release](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest). Unsigned. Extract all files. Run OpenSkydive.exe and choose Practice. No API key is needed for local commands.
-- [English guide](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md) and [中文指南](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md). Press Ctrl + Alt + Space in the target app. Ctrl + D in the bar toggles speech. Stop or double Esc cancels the task.
+- [English guide](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md). Press Ctrl + Alt + Space in the target app. Ctrl + D in the bar toggles speech. Stop or double Esc cancels the task.
 - [Official Skydive availability](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac). Distinguish official support from this community app. It uses neither an OpenAI Skydive service nor a ChatGPT subscription.
-- [Privacy and limits](https://github.com/cyanseek/OpenSkydive-Windows#what-leaves-my-pc). Optional vision uses an approved window image, task, preferences and step history with a configured provider. Each task allows at most eight window images plus one optional reference in the first request. No continuous screen streaming. Desktop actions require confirmation.
+- Use voice commands on a selected screen region with Vision. Choose a model, select a window, then press Ctrl + R on the bar. Drag, choose Use region and press Ctrl + D to dictate. Press Enter to review. With approval the app sends one cropped PNG and the question, omitting all other images, audio, preferences and history. Each request needs a new selection. A single explicit click needs a second approval.
+- [Privacy and limits](https://github.com/cyanseek/OpenSkydive-Windows#what-leaves-my-pc). Full-window Vision uses an approved window image, task, preferences and step history with a configured provider. Each task allows at most eight window images plus one optional reference in the first request. No continuous screen streaming. Desktop actions require confirmation.
 - [Build and tests](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md). PowerShell build with the Windows compiler. Offline-only build is available.
 
 - [16-second voice recording](https://cyanseek.github.io/OpenSkydive-Windows/voice.mp4). Windows local recognition of synthetic speech. Try Practice → Voice demo without microphone input.
 - [Edit an Excel or PowerPoint chart by voice or text](https://cyanseek.github.io/OpenSkydive-Windows/office/). Select the chart border in desktop Office, press Ctrl + Alt + Space and ask “Make it a column chart and move the legend to the right.” Each edit needs approval. The sample images are native exports. A typed command and a final speech transcript were tested separately from speech recognition.
 - Files to try locally include an [Excel workbook](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.xlsx), [PowerPoint slide](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.pptx) and [command sheet](https://cyanseek.github.io/OpenSkydive-Windows/samples/commands.pdf). All three are included in the portable ZIP.
-- OpenSkydive for Windows 中文 · [下载和上手](https://cyanseek.github.io/OpenSkydive-Windows/zh/). 本地语音、参考图与窗口截图、桌面版 Excel 和 PowerPoint 图表编辑。
 
 ## RoboDive Sim
 

@@ -1,6 +1,6 @@
 # OpenSkydive for Windows 中文指南
 
-> Windows 10 和 11 上的开源桌面助手。可用中文语音或文字完成屏幕标注、点击按钮和修改 Office 图表。它是独立社区项目，与 OpenAI 官方 Skydive 分开维护。
+> Windows 10 和 11 上的开源屏幕助手。可用中文语音或文字完成屏幕标注、点击按钮和修改 Office 图表。它是独立社区项目，与 OpenAI 官方 Skydive 分开维护。
 
 ## 下载和使用
 
@@ -13,11 +13,13 @@
 - [中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/)。16 秒演示使用合成普通话和 Windows 本地识别器，目标是内置练习图表。
 - [圈出按钮再点击](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/)。脚本在练习窗口输入“圈出深色模式”和“点击它”。对其他应用执行点击前需要确认。
 - [用语音或文字修改 Excel 和 PowerPoint 图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/)。下载 [Excel 工作簿](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.xlsx) 或 [PowerPoint 幻灯片](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.pptx)。桌面版 Office 中选中原生图表边框，按 Ctrl + Alt + Space，输入“把图表改成柱状图，图例放右边”，确认后再说“再改到底部”。两次操作都需要核对。页面展示 Office 原生导出。验证时分别输入文字和已识别的文本，语音识别单独测试。
+- [圈选区域后用中文语音提问](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/)。在「视觉」里先配置模型。选择窗口后，在悬浮条按 Ctrl + R，框选图表并点「使用选区」。按 Ctrl + D 说“指出图例”，按回车检查。7.5 秒演示使用 Windows 识别合成普通话，并在本机回放 Gemini 对裁剪图返回的坐标。
 - [RoboDive 机械臂仿真](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)。浏览器需要 WebGL 2。无需安装 Windows 程序或连接真机。可选的浏览器语音识别可能使用外部服务。
 
 ## 隐私和验证
 
-- 本地模式通过系统控件定位。视觉模式需要另行配置模型，征求同意后才发送选定窗口截图和指令。每个任务最多八张窗口截图，首轮可附一张参考图。没有全屏持续推流。
+- 本地模式通过系统控件定位。整窗视觉任务经授权后最多发送八张窗口截图，并附带指令、偏好和操作历史，首轮可附一张参考图。没有全屏持续推流。
+- 选区视觉任务经确认只发送一张裁剪图和本次提问，不含其他图片、语音音频、自定义指令和历史。每次提问都要重新框选。明确要求的单次点击还需另行确认。
 - [测试步骤](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md) · [英文索引](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt) · [MIT 许可](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE)。
 
 ## 机械臂控制器实验

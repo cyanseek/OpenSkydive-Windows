@@ -67,11 +67,24 @@ If the desktop recognizer is missing, continue typing or use Windows voice typin
 
 Click **Local** to configure a provider, or open **Settings → Vision settings**. Pick a provider, enter an image-capable model ID and supply a key for hosted APIs. For a local service, select **Local**, enter the model ID and choose its port. The endpoint must accept OpenAI-compatible image requests at `http://127.0.0.1:<port>/v1/chat/completions`. Check that the service is trusted and where it routes data.
 
+### Ask about one screen region
+
+[Watch the selection and the pointer](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/). In the built-in Practice window, try “Show me the legend.”
+
+1. Select a window with **Ctrl + Alt + Space**. Switch to **Vision** and configure a model. With the bar focused, press **Ctrl + R** or choose **Region**. The program takes a still image of that window in memory for a local preview.
+2. Drag in either direction. The minimum size is 8 × 8 original pixels. Redraw to adjust, press **Esc** to cancel or choose **Use region**. Hover over the thumbnail to enlarge it.
+3. Type or press **Ctrl + D** to speak. Check the transcript. Press Enter to see the question, crop, dimensions and destination. Choose **Allow once** to send one PNG and the question. The app omits the rest of the window, any reference, audio, custom instructions and previous steps. Visible text inside the crop is shared. Check the provider’s fees and data policy first.
+4. The response can answer, ask for clarification or point to a location. To request a single click, begin with **Click** and name a visible button. The app checks the area again and asks separately before clicking. It checks the pixels again after approval. Animations, hover changes, moving the window or switching focus can interrupt this step.
+
+Each selection covers one request. Stop, decline, changing windows or switching modes clears the attachment. Select a new region to try again. There is no automatic retry with a full-window image. A later request without a selection uses the regular window review. An approved upload cannot be recalled. The crop is taken before resizing, with a maximum output dimension of 1440 pixels. For blank or oversized previews, try a smaller, visible window.
+
+### Use the whole window
+
 Try a non-sensitive request such as “Where can I change the chart type?” With your approval OpenSkydive sends the selected window, request, custom instructions and prior actions from this task to the displayed service. It takes one still image per step, up to eight. Each desktop input needs a separate approval. Vision can return a label, mark a point, request a click, double-click, right-click, drag, scroll, key or one line of text, or ask a question.
 
 Treat every proposed action as a suggestion. Pages and documents can contain misleading instructions. Keep private text, passwords, messages and payment details out of the target window. A screenshot can include visible sensitive content even if a password control refuses typing. Switching windows or using the mouse or keyboard during a prediction cancels the pending request. Cancellation cannot recall data already sent. Hosted providers may charge for requests. Keys are session-only. To disconnect, open **Vision settings → Disconnect**. To switch back to local commands, click **Vision**.
 
-### Ask a follow-up
+### Ask a follow-up about the whole window
 
 Ask “Where is dark mode?” If the model points to or circles a control, try “Turn it on”. The next sharing prompt shows **Include previous guide** with the short label and position. It starts checked for direct references such as “Click it”. You can uncheck it or cancel. Only after you approve can that reference accompany the first new image. The previous screenshot and question stay out of the request. Check the new proposed action separately before approving it.
 

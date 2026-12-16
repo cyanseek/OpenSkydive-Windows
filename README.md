@@ -2,7 +2,7 @@
 
 **[Download for Windows](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Quick start](#quick-start) · [Demos](https://cyanseek.github.io/OpenSkydive-Windows/) · [Release notes](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [简体中文](README.zh-CN.md)
 
-OpenSkydive is an open-source alternative to OpenAI Skydive for Windows 10 and 11. Use voice or text to highlight a button, click it, or edit a native Excel or PowerPoint chart. Local commands need no API key.
+OpenSkydive is an open-source Windows screen assistant. It’s an independent alternative to OpenAI Skydive for Windows 10 and 11. Use voice commands or type to highlight a button, click it, or edit a native Excel or PowerPoint chart. Local commands need no API key.
 
 **“Circle dark mode.” → “Click it.” → “Where is the bar chart?” → “Click it.”**
 
@@ -10,7 +10,7 @@ OpenSkydive is an open-source alternative to OpenAI Skydive for Windows 10 and 1
 
 The same command clicks two different buttons. This silent demo uses scripted input in **Practice**. You approve clicks in other apps.
 
-[Hear four voice commands in 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [See the Office edits](https://cyanseek.github.io/OpenSkydive-Windows/office/) · [Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)
+[Hear four voice commands in 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [Ask about one screen region](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/) · [See the Office edits](https://cyanseek.github.io/OpenSkydive-Windows/office/) · [Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)
 
 ## Quick start
 
@@ -39,6 +39,14 @@ Try an editable [Excel workbook](https://cyanseek.github.io/OpenSkydive-Windows/
 
 Select the border of an editable chart in desktop Excel or PowerPoint. Press **Ctrl + Alt + Space** and say “Make it a column chart and move the legend to the right.” Check the file and chart, then choose **Allow once**. Say “Actually, put it below” to move just the legend. This works with native charts in a worksheet or slide.
 
+## Can I ask about one screen region by voice?
+
+[Watch the 7.5-second demo](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/) · [See the exact crop](https://cyanseek.github.io/OpenSkydive-Windows/clips/region.en-crop.png)
+
+Select a window with **Ctrl + Alt + Space**. Switch to **Vision**, configure a model and press **Ctrl + R** in the bar. Drag around the chart and choose **Use region**. Press **Ctrl + D** to speak or type “Show me the legend.” Press Enter to review the crop and question, then choose **Allow once**.
+
+For one click, start a new selection and type “Click dark mode.” Check where the pointer lands before approving the click separately.
+
 ## Use a reference image
 
 Choose a window and switch to **Vision**. Attach a PNG or JPEG. Describe what should match and check the preview. Your optional reference is sent with the first window image only. Use a model that accepts multiple images.
@@ -58,7 +66,7 @@ Click inside the app you want to use. Press **Ctrl + Alt + Space** to select its
 
 Choose **Stop** or press **Esc twice within one second** to cancel the desktop task and mute the mic. Drag the bar by its name. Change the shortcut, language and action speed in Settings.
 
-If Windows provides partial speech results, a blue dashed outline previews a match. Start typing to take over. In Vision you can choose to include the last pointer location and label in a follow-up about the same window.
+If Windows provides partial speech results, a blue dashed outline previews a match. Start typing to take over. In a full-window Vision task you can choose to include the last pointer location and label in a follow-up about the same window.
 
 ## Can I use ChatGPT Skydive on Windows?
 
@@ -72,14 +80,16 @@ If Windows provides partial speech results, a blue dashed outline previews a mat
 | --- | --- | --- |
 | Voice control | [Change the chart](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) | Four synthetic Mandarin commands recognized by Windows. [Time from speech end to screen change](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv) was 1.08 to 1.49 seconds in this recording. |
 | Point and click | [Circle a button, then say “Click it”](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/) | Scripted text exercises the Practice controls. Desktop clicks require approval. |
+| Select a region | [Show me the legend](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/) | Typed question. The app replays the point Gemini returned for the sample crop in a separate test. |
 | Edit Office | [Compare native Excel and PowerPoint exports](https://cyanseek.github.io/OpenSkydive-Windows/office/) | Select an embedded chart, request a change and check the document before approving. |
 
-Vision uses approved window screenshots, up to eight per task. It does not stream your entire desktop. [Read the setup guide as plain text](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.md) · [Agent skill](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
+Vision shares still images after approval. Choose a single crop or a full-window task. [Read the setup guide as plain text](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/manual/windows.md) · [Agent skill](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/skills/openskydive-windows/SKILL.md)
 
 ## What leaves my PC?
 
 - **Local** uses Windows UI Automation and the installed desktop speech recognizer. The microphone starts off. English and Mandarin voice commands need a matching recognizer.
-- **Vision** asks before sharing the selected window, your request, custom instructions and action history. Each task can send up to eight window images and one optional reference. Review each proposed action. Keep sensitive content out of view. Provider fees and data policies may apply.
+- **Vision with Region** previews the window locally. On approval it sends one cropped image and the question to your chosen model. It leaves out other window pixels, speech audio, custom instructions, references and history. Select a new region for each question.
+- **Full-window Vision** can send up to eight screenshots of the selected window, your request, custom instructions and action history after approval. One optional reference can accompany the first screenshot. Review each proposed action. Keep sensitive content out of view. Provider fees and data policies apply to both Vision modes.
 - API keys stay in memory for the session. Saved preferences, including custom instructions, are kept on this PC.
 
 ## RoboDive Sim
