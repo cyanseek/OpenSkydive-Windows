@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfcf9">
+  <title>Why did the robot try to grab the same block twice? | RoboDive Sim</title>
+  <meta name="description" content="A one-tick ambiguity in a simulated robot arm. Compare two replays, try both command streams and reproduce the controller search.">
+  <link rel="canonical" href="https://cyanseek.github.io/OpenSkydive-Windows/timing/">
+  <link rel="alternate" hreflang="en" href="https://cyanseek.github.io/OpenSkydive-Windows/timing/">
+  <link rel="alternate" hreflang="zh-CN" href="https://cyanseek.github.io/OpenSkydive-Windows/zh/timing/">
+  <link rel="alternate" hreflang="x-default" href="https://cyanseek.github.io/OpenSkydive-Windows/timing/">
+  <meta property="og:type" content="video.other">
+  <meta property="og:title" content="Why did the robot try to grab the same block twice?">
+  <meta property="og:description" content="A one-tick ambiguity in a simulated robot arm. Compare two replays, try both command streams and reproduce the controller search.">
+  <meta property="og:image" content="https://cyanseek.github.io/OpenSkydive-Windows/timing/timing-en.jpg">
+  <meta property="og:url" content="https://cyanseek.github.io/OpenSkydive-Windows/timing/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../site.css?v=6">
+  <link rel="stylesheet" href="../timing/study.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Why did the robot try to grab the same block twice?","description":"A one-tick ambiguity in a simulated robot arm. Compare two replays, try both command streams and reproduce the controller search.","url":"https://cyanseek.github.io/OpenSkydive-Windows/timing/","thumbnailUrl":"https://cyanseek.github.io/OpenSkydive-Windows/timing/timing-en.jpg","contentUrl":"https://cyanseek.github.io/OpenSkydive-Windows/timing/timing-en.mp4","duration":"PT8.4S","inLanguage":"en","uploadDate":"2026-12-16","hasPart":[{"@type":"Clip","name":"Both arms carry red to the tray.","startOffset":0,"endOffset":2.1,"url":"https://cyanseek.github.io/OpenSkydive-Windows/timing/?t=0"},{"@type":"Clip","name":"The gripper opens. The status still says “lower”.","startOffset":2.1,"endOffset":3,"url":"https://cyanseek.github.io/OpenSkydive-Windows/timing/?t=2.1"},{"@type":"Clip","name":"Only the left arm closes again.","startOffset":3,"endOffset":5.6,"url":"https://cyanseek.github.io/OpenSkydive-Windows/timing/?t=3"},{"@type":"Clip","name":"The left run fails. The right confirms all three.","startOffset":5.6,"endOffset":8.4,"url":"https://cyanseek.github.io/OpenSkydive-Windows/timing/?t=5.6"}]}</script>
+  <script src="../demo.js?v=5" defer></script>
+  <script src="../timing/study.js" defer></script>
+</head>
+<body>
+<div class="wrap film">
+  <header>
+    <a class="brand" href="../">
+      <svg viewBox="0 0 21 19" aria-hidden="true"><path d="M1 3 10 10 20 1 13 16 9 17Z M1 10 7 17 4 17Z"/></svg>
+      OpenSkydive
+    </a>
+    <nav aria-label="Navigation">
+      <a id="language" href="../zh/timing/" lang="zh-CN">简体中文</a>
+      <a href="https://github.com/cyanseek/OpenSkydive-Windows/tree/main/experiments/blue-rescue">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="cinema robot">
+      <figure>
+        <video id="movie" width="1440" height="810" playsinline controls preload="none" data-preview muted loop poster="../timing/timing-en.jpg" aria-label="Why did the robot try to grab the same block twice?">
+          <source src="../timing/timing-en.mp4" type="video/mp4">
+          <track kind="descriptions" src="../timing/timing-en.vtt" srclang="en" label="English">
+          <a href="../timing/timing-en.mp4">8.4s · RoboDive Sim</a>
+        </video>
+        <figcaption>8.4s · Simulation in slow motion <a class="textlink" href="../timing/timing-en.mp4" download>Download MP4</a><button type="button" class="copy" hidden data-copy="https://cyanseek.github.io/OpenSkydive-Windows/timing/" data-ok="Copied" aria-live="polite">Copy link</button></figcaption>
+      </figure>
+      <div>
+        <div class="eyebrow">RoboDive Sim · Blue Rescue</div>
+        <h1>It let go. Why grab again?</h1>
+        <p>At tick 1,248 the empty gripper is still close to red. An approach and a release can look the same. Only the right controller remembers holding red.</p>
+        <ul>
+          <li><a class="moment" data-offset="0" href="../timing/timing-en.mp4#t=0"><time datetime="PT0S">0.0s</time><span>Both arms carry red to the tray.</span></a></li>
+          <li><a class="moment" data-offset="2.1" href="../timing/timing-en.mp4#t=2.1"><time datetime="PT2.1S">2.1s</time><span>The gripper opens. The status still says “lower”.</span></a></li>
+          <li><a class="moment" data-offset="3" href="../timing/timing-en.mp4#t=3"><time datetime="PT3S">3.0s</time><span>Only the left arm closes again.</span></a></li>
+          <li><a class="moment" data-offset="5.6" href="../timing/timing-en.mp4#t=5.6"><time datetime="PT5.6S">5.6s</time><span>The left run fails. The right confirms all three.</span></a></li>
+        </ul>
+        <p class="seek-note">Select a moment. Or open a full run, then choose Play shared run.</p>
+        <div class="cta"><a class="action" href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6k-B2Y1R1.g8-GY1R1.yq-GR1">Replay failure ↗</a><a class="action primary" href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6k-B2Y1R1.g8-GY1R1">Replay success ↗</a></div>
+      </div>
+    </section>
+    <section class="results">
+      <p class="eyebrow">96 new timing and sensor settings</p>
+      <h2>Remembering each pickup prevented six failures.</h2>
+      <p>We tested 34 rules in the same simulated scene. The chosen rule closes early at a measured gap of 4 mm or less. Remembering which blocks it held prevents six failed runs. The other 90 replays match exactly.</p>
+      <div class="grid">
+        <div class="band"><span>4 mm threshold</span><div class="cells" aria-hidden="true" data-outcomes="111111111011101111111111101110111011101111111111111111111111111111111111111111111111111111111111"></div><b>90 / 96</b></div>
+        <div class="band"><span>4 mm + history</span><div class="cells" aria-hidden="true" data-outcomes="111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"></div><b>96 / 96</b></div>
+        <div class="band"><span>Gemini proposal</span><div class="cells" aria-hidden="true" data-outcomes="111111111111111111111111111111111101110111111111111111111111111111111111111111111111111111111111"></div><b>94 / 96</b></div>
+        <div class="band"><span>Proposal + history</span><div class="cells" aria-hidden="true" data-outcomes="111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"></div><b>96 / 96</b></div>
+        <div class="band"><span>Automatic grip</span><div class="cells" aria-hidden="true" data-outcomes="111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"></div><b>96 / 96</b></div>
+        <div class="legend"><span>Pass</span><span>Miss</span>One mark per configuration, in the same order.</div>
+      </div>
+      <p>Gemini separately proposed a 3.8 mm upper threshold with a lower cutoff. The same check fixes two runs there. The unmodified automatic grip also finishes all 96 with only three actions. The 4 mm rule with history saves 0.56 simulated cm on average but uses 6.42 actions.</p>
+      <details>
+        <summary>Compare all eight changed runs</summary>
+        <p>Numbered within the 96 new cases. Period, delay and first sample are measured in simulator ticks. Bias is in millimeters.</p>
+        <div class="pair"><strong>#10 · 4 mm threshold</strong><span>Period 3 · Delay 2 · First sample 0 · +4 mm</span><div><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6h-B2Y1R1.mq-GY1R1">Failed ↗</a><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6h-B2Y1R1.se-GR1">Passed ↗</a></div></div>
+        <div class="pair"><strong>#14 · 4 mm threshold</strong><span>Period 3 · Delay 2 · First sample 1 · +4 mm</span><div><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6i-B2Y1R1.mr-GY1R1">Failed ↗</a><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6i-B2Y1R1.sf-GR1">Passed ↗</a></div></div>
+        <div class="pair"><strong>#26 · 4 mm threshold</strong><span>Period 5 · Delay 0 · First sample 0 · +4 mm</span><div><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6e-B2Y1R1.yg-GR1">Failed ↗</a><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6e-B2Y1R1">Passed ↗</a></div></div>
+        <div class="pair"><strong>#30 · 4 mm threshold</strong><span>Period 5 · Delay 0 · First sample 1 · +4 mm</span><div><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6f-B2Y1R1.yh-GR1">Failed ↗</a><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6f-B2Y1R1">Passed ↗</a></div></div>
+        <div class="pair"><strong>#34 · 4 mm threshold</strong><span>Period 5 · Delay 2 · First sample 0 · +4 mm</span><div><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6g-B2Y1R1.mp-GY1R1">Failed ↗</a><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6g-B2Y1R1">Passed ↗</a></div></div>
+        <div class="pair"><strong>#38 · 4 mm threshold</strong><span>Period 5 · Delay 2 · First sample 1 · +4 mm</span><div><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6h-B2Y1R1.mq-GY1R1">Failed ↗</a><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6h-B2Y1R1">Passed ↗</a></div></div>
+        <div class="pair"><strong>#35 · Gemini proposal</strong><span>Period 5 · Delay 2 · First sample 0 · +3.5 mm</span><div><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6g-B2Y1R1.mp-GY1R1">Failed ↗</a><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6g-B2Y1R1">Passed ↗</a></div></div>
+        <div class="pair"><strong>#39 · Gemini proposal</strong><span>Period 5 · Delay 2 · First sample 1 · +3.5 mm</span><div><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6h-B2Y1R1.mq-GY1R1">Failed ↗</a><a href="../arm/?lang=en&amp;task=blue-rescue-v1#run=1.0-B1.6h-B2Y1R1">Passed ↗</a></div></div>
+      </details>
+      <p class="limits">The clip comes from the first 60 configurations, when we found the problem. We tested the history rule on the separate 96 above. These are deterministic scripts in one simulated scene. No robot hardware or live model controls the arm. Each color has to move only once.</p>
+      <div class="cta"><a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/blob/main/experiments/blue-rescue/README.md">Reproduce the study ↗</a><a class="textlink" href="../timing/runs.tsv" download>Download 1,344 records (TSV)</a><a class="textlink" href="../watch/robot/">See the original task</a></div>
+    </section>
+  </main>
+  <footer><a href="../">← Back to OpenSkydive</a><span>RoboDive Sim · Blue Rescue v1</span></footer>
+</div>
+</body>
+</html>

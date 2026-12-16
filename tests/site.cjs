@@ -29,7 +29,7 @@ for (const url of urls) {
     if (value.startsWith('#')) assert(page.includes('id="' + value.slice(1) + '"'), value);
     if (rel.endsWith('.vtt')) assert(read(rel).startsWith('WEBVTT'), rel);
   }
-  if (url.includes('/watch/')) {
+  if (url.includes('/watch/') || url.endsWith('/timing/')) {
     const raw = page.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1];
     const data = JSON.parse(raw);
     assert.equal(data['@type'], 'VideoObject');
@@ -54,6 +54,13 @@ for (const lang of ['', 'zh/']) {
     assert(home.includes('href="watch/' + name + '/"'));
     assert(seen.has(root + lang + 'watch/' + name + '/'));
   }
+  assert(home.includes('href="timing/"'));
+  assert(seen.has(root + lang + 'timing/'));
+  const timing = read(lang + 'timing/index.html');
+  const bands = Array.from(timing.matchAll(/data-outcomes="([01]+)"/g), m => m[1]);
+  assert.deepEqual(bands.map(x => x.length), [96, 96, 96, 96, 96]);
+  assert.deepEqual(bands.map(x => x.split('1').length - 1), [90, 96, 94, 96, 96]);
+  assert.equal((timing.match(/class="pair"/g) || []).length, 8);
   assert.match(home, /<video id="quick" data-preview muted loop playsinline controls/);
   assert.match(home, /<noscript>.*voice\.mp4/);
   assert.doesNotMatch(home, /<video [^>]*autoplay/);

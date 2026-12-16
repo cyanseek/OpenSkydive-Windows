@@ -19,3 +19,7 @@
 
 - 本地模式通过系统控件定位。视觉模式需要另行配置模型，征求同意后才发送选定窗口截图和指令。每个任务最多八张窗口截图，首轮可附一张参考图。没有全屏持续推流。
 - [测试步骤](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md) · [英文索引](https://cyanseek.github.io/OpenSkydive-Windows/llms.txt) · [MIT 许可](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE)。
+
+## 机械臂控制器实验
+
+- [放置后又抓了一次](https://cyanseek.github.io/OpenSkydive-Windows/zh/timing/)。实测了观测误差、延迟和抓取记录如何影响同一仿真场景。Gemini 提供一条规则，实际运行由代码完成。[复现方法](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/experiments/blue-rescue/README.zh-CN.md) · [原始记录](https://cyanseek.github.io/OpenSkydive-Windows/timing/runs.tsv)。

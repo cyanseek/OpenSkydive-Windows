@@ -94,6 +94,8 @@ cd OpenSkydive-Windows
 
 [回放 284 厘米脚本路线](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh&task=blue-rescue-v1#run=1.0-B1.6e-B2Y1.fq-GY1R1.rn-GR1) · [运行自己的控制器](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/BASELINES.md)
 
+[看 8.4 秒慢放](https://cyanseek.github.io/OpenSkydive-Windows/zh/timing/)，比较两条只差最后一组指令的仿真回放。[下载控制器实验和全部记录](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/experiments/blue-rescue/README.zh-CN.md)。
+
 蓝块正被送往错误的托盘。在落下前改口，完成三次正确放置，比较仿真夹爪总路程。 [计分与离线复算](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/README.md#蓝块急转-v1)
 
 [RoboShift](https://github.com/cyanseek/RoboShift/blob/main/README.zh-CN.md) 把这套[本地语音识别代码](https://github.com/cyanseek/RoboShift/blob/main/integrations/windows_voice/README.zh-CN.md)用在机器人仿真里。指向一件套件，说“把这个送到西站”，确认后才会改派。[看同一句话怎样选中两张不同的工单](https://github.com/cyanseek/RoboShift/blob/main/docs/media/voice-zh.mp4)

@@ -94,6 +94,8 @@ Open [`docs/arm/index.html`](docs/arm/index.html) locally in a WebGL 2 browser. 
 
 [Replay the 284 cm scripted run](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en&task=blue-rescue-v1#run=1.0-B1.6e-B2Y1.fq-GY1R1.rn-GR1) · [Run your own controller](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/BASELINES.md)
 
+[Watch two routes diverge in 8.4 seconds](https://cyanseek.github.io/OpenSkydive-Windows/timing/). One extra close command changes the outcome. [Reproduce the timing experiment](https://github.com/cyanseek/OpenSkydive-Windows/tree/main/experiments/blue-rescue).
+
 Blue is heading for the wrong tray. Redirect it before release and sort all three blocks with the shortest simulated path. [Scoring and replay checks](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/docs/arm/README.md)
 
 [RoboShift](https://github.com/cyanseek/RoboShift) reuses the [local speech code](https://github.com/cyanseek/RoboShift/tree/main/integrations/windows_voice) in a robot simulation. Point to a kit and say “Send this to West.” The order changes only after you confirm. [Watch the same words select two orders](https://github.com/cyanseek/RoboShift/blob/main/docs/media/voice-en.mp4)
