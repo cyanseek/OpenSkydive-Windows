@@ -11,6 +11,7 @@ namespace DeskPilot
 {
     internal static partial class Checks
     {
+        [DllImport("user32.dll")] static extern bool EnableWindow(IntPtr w,bool enable);
         [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr w,int cmd);
 
         static void AppRules()
@@ -95,6 +96,15 @@ namespace DeskPilot
                     }
                     var w=fixture.MainWindowHandle;
                     Assert(w!=IntPtr.Zero && Native.Title(w)=="OpenSkydive test fixture","Owned picker fixture");
+                    // A modal owner is disabled, not closed. Only disable this
+                    // suite's own fixture. It must block duplicate startup.
+                    try {
+                        EnableWindow(w,false);
+                        Assert(!WindowIdentity.IsWindowEnabled(w) &&
+                            WindowIdentity.List(pid:fixture.Id,includeDisabled:true).Any(x=>x.Handle==w) &&
+                            !WindowIdentity.List(pid:fixture.Id).Any(x=>x.Handle==w),
+                            "A blocked app is detectable when checking for duplicates");
+                    } finally { EnableWindow(w,true); }
                     ShowWindowAsync(w,7);
                     await Task.Delay(320);
                     host.Bar.Activate();

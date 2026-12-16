@@ -15,7 +15,7 @@ Settings let you pick a different shortcut, choose English or Chinese, change th
 
 ## Open or restore an app
 
-Press **Ctrl + O** or click **Apps**. Search by title, app name or PID. Select the exact window if several accounts or documents are open. **Other app** lets you choose a trusted local desktop executable. Check its full path before allowing the launch. Text, speech and model replies cannot supply a program path.
+Press **Ctrl + O** or click **Apps**. Search by title, app name or PID. Select the exact window if several accounts or documents are open. **Other app** lets you choose a trusted local desktop program or a simple shortcut. Check its full path before allowing the launch. Text, speech and model replies cannot supply a program path.
 
 - **Already selected**. Minimize the window and give a fresh command. The bar restores that window before locating the control. Moving to another window, changing the title or minimizing during a pending click can stop the request. A pointer reference needs a new point after restoration. If the original window has closed or its title has changed, **Read window text** offers a fresh selection filtered by program name. You choose the new window before the next approval.
 - **In the tray**. Try `Open WeChat` or `Open QQ`. For a single supported hidden WeChat client, OpenSkydive asks its verified installation to show the same window. Some clients keep only a background service or a sign-in panel. Unlock the app yourself. The tool cannot bypass a login, look inside a closed conversation or switch accounts.
@@ -37,7 +37,14 @@ From the extracted directory in PowerShell, use one command. The last example us
 2. Pick a window by title and PID or choose an **Installed** entry. OpenSkydive looks for the same program path first. If it needs to start the app, check the full path and approve. Review it again if the app changes.
 3. Reading text requires a separate approval for that window. The explicit read command above uses local OCR even when Vision is selected.
 
-Apps looks up desktop programs in Windows. When the microphone starts, the desktop recognizer can also use simple English or Chinese names from that list. The list and file paths stay on this PC. If recognition misses a name, type it. Search covers desktop entries that can start directly without arguments. For Store-only apps, launchers with arguments or entries that cannot be verified, open the app manually and select its window.
+### Microsoft Store apps and Windows shortcuts
+
+- **Windows app**. Try **Open Clock** or **Read Clock window text** with Windows Clock installed. Choose the registered entry. If its window is minimized, OpenSkydive can restore it. Otherwise check the name, Windows app ID and publisher before allowing a launch. A matching program may already be waiting for a dialog. Finish that dialog and try again.
+- **Other app**. Choose a trusted local `.exe` or an ordinary Windows `.lnk` to a desktop app. If the program is closed, check the full executable path. OpenSkydive only reads the link’s target. It never runs the shortcut itself. Links with arguments, custom icons, network targets or multiple possible targets are excluded. If verification fails, check the destination in Windows.
+- **Command line**. Try `OpenSkydive.exe --app "Clock" --read`. For a name outside the built-in list, this fills the search box. Choose the row yourself. Omit `--read` to switch without asking to capture anything. For a display-name search, leave out `--pid` and `--groups`.
+- **Local speech**. Windows can use simple English or Chinese app names when you switch the mic on. The list and program paths stay on this PC. Type a name if Windows mishears it.
+
+The app list includes some direct desktop programs and [registered Windows apps](https://cyanseek.github.io/OpenSkydive-Windows/windows/#store). Registration checks require Windows 10 version 1709 or later and a verifiable Store or system signature. App availability varies by installation. If the app requires arguments, uses a different launcher or has no usable window yet, open it manually and choose its window.
 
 ### Read visible text on this PC
 

@@ -45,6 +45,23 @@ namespace DeskPilot
 
         async void OpenMenu() { await ShowApps(); }
 
+        // --app with a display name may prefill Apps. Only a selection in
+        // the picker can supply an executable or a package ID.
+        internal static string AppFilter(string[] args)
+        {
+            int index=Array.IndexOf(args,"--app");
+            if (index<0 || index+1>=args.Length || args.Count(x=>x=="--read")>1) return null;
+            for (int i=0;i<args.Length;i++) {
+                if (i==index || i==index+1) continue;
+                if (args[i]!="--zh" && args[i]!="--en" && args[i]!="--read") return null;
+            }
+            string label=args[index+1];
+            if (String.IsNullOrWhiteSpace(label)) return null;
+            bool read;
+            string parsed=DesktopProgram.Search("open app "+label,out read);
+            return !read && String.Equals(label,parsed,StringComparison.OrdinalIgnoreCase) ? label : null;
+        }
+
         internal Task StartApp(string[] args)
         {
             int index=Array.IndexOf(args,"--app"), at=Array.IndexOf(args,"--pid"), pid=0;
@@ -56,6 +73,8 @@ namespace DeskPilot
                          "请选择 --read 或 --groups。群名筛选仅支持微信或 QQ。");
                 return Task.FromResult(false);
             }
+            var filter=key==null ? AppFilter(args) : null;
+            if (filter!=null) return ShowApps(null,0,read,false,filter);
             if (key==null || args.Count(x=>x=="--app")!=1 || args.Count(x=>x=="--pid")>1 ||
                 (at>=0 && (at+1>=args.Length || !Int32.TryParse(args[at+1],out pid) || pid<=0))) {
                 Status=T("Choose an app in Apps. Use a positive process ID with --pid.",
@@ -65,7 +84,7 @@ namespace DeskPilot
             return ShowApps(key,pid,read || group,group);
         }
 
-        internal async Task ShowApps(string key=null,int pid=0,bool read=false,bool groups=false)
+        internal async Task ShowApps(string key=null,int pid=0,bool read=false,bool groups=false,string filter=null)
         {
             Stop(false);
             Options.Visibility=Visibility.Collapsed;
@@ -73,9 +92,9 @@ namespace DeskPilot
             var token=op.Token;
             active=op;
             try {
-                await Launch(key,token,pid);
+                await Launch(key,token,pid,filter);
                 token.ThrowIfCancellationRequested();
-                if (read && target!=null && key!=null && AppCatalog.Matches(key,target.App) &&
+                if (read && target!=null && (filter!=null || (key!=null && AppCatalog.Matches(key,target.App))) &&
                     (pid==0 || target.Identity.Pid==pid)) await ReadText(groups,token);
             } catch (OperationCanceledException) {
                 if (active==op) {
@@ -89,25 +108,44 @@ namespace DeskPilot
                 op.Dispose();
             }
         }
-        async Task BindWindow(WindowIdentity w,CancellationToken token)
+        async Task BindWindow(WindowIdentity w,CancellationToken token,PackagedApp store=null,int activated=0)
         {
             token.ThrowIfCancellationRequested();
+            if (!WindowIdentity.IsWindowEnabled(w.Handle) && w.Same(true))
+                throw new InvalidOperationException(T(
+                    "This app is waiting for a dialog. Finish it before switching. No new window was opened.",
+                    "应用正在等待处理对话框，请先处理后再切换。没有另开窗口。"));
             Status=T("Switching to ","正在打开 ")+w.App;
             await w.Wake(token);
             token.ThrowIfCancellationRequested();
             w.Verify();
             if (!w.Usable || WindowIdentity.Excluded(w.App)) throw new OperationCanceledException();
+            bool reattached=w.Detached;
+            if (store!=null || reattached) {
+                // A sleeping ApplicationFrameHost may only acquire a client
+                // after restore. Never authorize it by window title alone.
+                var original=w;
+                w=new WindowIdentity(original.Handle);
+                if (!original.Same(true) || w.Detached || WindowIdentity.Excluded(w.App) ||
+                    (reattached && (w.PackageId!=original.PackageId || !PackagedApp.ClientMatches(w.Pid,original.PackageId))) ||
+                    (store!=null && !store.Matches(w,false)) || (activated!=0 && w.Pid!=activated))
+                    throw new OperationCanceledException();
+            }
             Native.SetForegroundWindow(w.Handle);
             await Task.Delay(140,token);
             w.Verify();
-            if (!w.Usable) throw new OperationCanceledException();
+            if (!w.Usable || (store!=null && !store.Matches(w,false)) ||
+                ((store!=null || reattached) && Native.GetForegroundWindow()!=w.Handle))
+                throw new OperationCanceledException();
             Select(w.Handle);
             if (target==null) return;
-            if ((!w.Detached && target.Identity.Pid!=w.Pid) || !w.Same(true) || !w.Usable) {
+            if ((store!=null && !store.Matches(target.Identity,false)) ||
+                (!w.Detached && target.Identity.Pid!=w.Pid) || !w.Same(true) || !w.Usable) {
                 target=null;
                 ShowTarget();
                 throw new OperationCanceledException();
             }
+            if (store!=null) target.ReopenName=store.Name;
             await FocusBar(w.Handle,token);
         }
 
@@ -141,7 +179,8 @@ namespace DeskPilot
                 if (choice.Frame!=null) { await BindWindow(choice.Frame,token); return; }
                 if (choice.Browse) { await BrowseInstalled(token); return; }
                 if (choice.Installed!=null) {
-                    await OpenInstalled(choice.Installed.FilePath,choice.Installed,token);
+                    if (choice.Installed.AppId!=null) await OpenPackage(choice.Installed,token);
+                    else await OpenInstalled(choice.Installed.FilePath,choice.Installed,token);
                     return;
                 }
                 key=choice.Key;
@@ -230,6 +269,8 @@ namespace DeskPilot
             var browse=(Button)panel.FindName("Browse");
             browse.Visibility=includeApps ? Visibility.Visible : Visibility.Collapsed;
             browse.Content=T("Other app…","其他应用…");
+            browse.ToolTip=T("Choose a trusted local program or a shortcut (.exe or .lnk)",
+                "选择信任的本机程序或快捷方式（.exe 或 .lnk）");
             var choices=(ListBox)panel.FindName("Choices");
             var filter=(TextBox)panel.FindName("Filter");
             var hint=(TextBlock)panel.FindName("Hint");
@@ -237,8 +278,8 @@ namespace DeskPilot
             ((TextBlock)panel.FindName("Heading")).Text=includeApps ? T("Open an app or window","打开应用或窗口") :
                 T("Which window?","选择一个窗口");
             ((TextBlock)panel.FindName("Caption")).Text=includeApps ?
-                T("Restore a window or find an installed desktop app. Check the path before launch. This list stays on this PC.",
-                  "恢复窗口，或搜索还没启动的桌面应用。请核对启动路径。列表只在本机显示。") :
+                T("Restore a window or open an installed app. Check its path or publisher. This list stays on this PC.",
+                  "恢复窗口，或搜索还没启动的应用。请核对程序路径或发布者。列表只在本机显示。") :
                 frames.Count>1 ? T("Several windows match. Select by title and process ID.","找到多个窗口，请按窗口标题和进程号选择。") :
                 T("Confirm the window opened by the launcher. Check the title and process ID.",
                   "请确认启动器打开的窗口，核对标题和进程号。");
@@ -267,12 +308,13 @@ namespace DeskPilot
                         State=T("Open app","打开应用") });
                 }
             }
-            bool loading=includeApps, updating=false;
+            bool loading=includeApps, updating=false, edited=false;
             AppRow explicitChoice=null;
             filter.Text=initial ?? "";
             Action refresh=()=>{
                 string query=filter.Text.Trim();
-                var items=rows.Where(x=>x.ToString().IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+                var items=rows.Where(x=>x.ToString().IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0 ||
+                    (x.Installed!=null && x.Installed.MatchesLabel(query))).ToList();
                 updating=true;
                 choices.ItemsSource=items;
                 choices.SelectedIndex=-1;
@@ -291,7 +333,7 @@ namespace DeskPilot
                 if (!updating) explicitChoice=choices.SelectedItem as AppRow;
                 accept.IsEnabled=choices.SelectedItem!=null;
             };
-            filter.TextChanged+=(s,e)=>{ explicitChoice=null; refresh(); };
+            filter.TextChanged+=(s,e)=>{ edited=true; explicitChoice=null; refresh(); };
             refresh();
             AppRow pick=null;
             Action choose=()=>{
@@ -330,9 +372,12 @@ namespace DeskPilot
                         !token.IsCancellationRequested) {
                         foreach (var entry in await installed) {
                             rows.Add(new AppRow { Installed=entry, Label=entry.Name,
-                                Detail=entry.Executable, State=T("Installed","已安装") });
+                                Detail=entry.Executable, State=entry.AppId==null ? T("Installed","已安装") : T("Windows app","Windows 应用") });
                         }
                         loading=false;
+                        if (!edited && explicitChoice==null && !String.IsNullOrEmpty(initial))
+                            filter.Text=DesktopProgram.SearchLabel(initial,rows.Select(r=>r.Label)
+                                .Concat(rows.Where(r=>r.Installed!=null).SelectMany(r=>r.Installed.Labels)));
                         refresh();
                     }
                 }

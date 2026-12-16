@@ -18,6 +18,7 @@ namespace DeskPilot
         readonly int thread;
         readonly long born;
         readonly string package;
+        internal string PackageId { get { return package ?? ""; } }
         internal bool CalculatorFrame { get { return package=="Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"; } }
         internal bool Detached { get { return package!=null && Pid==OwnerPid; } }
 
@@ -169,7 +170,7 @@ namespace DeskPilot
         }
 
         // Called only after Apps or a named application request.
-        internal static List<WindowIdentity> List(string key=null,int pid=0,string executable=null)
+        internal static List<WindowIdentity> List(string key=null,int pid=0,string executable=null,PackagedApp store=null,bool includeDisabled=false)
         {
             var result=new List<WindowIdentity>();
             int own;
@@ -179,6 +180,8 @@ namespace DeskPilot
                 using (p) {
                     try {
                         string name=p.ProcessName;
+                        if (store!=null && !String.Equals(name,"ApplicationFrameHost",StringComparison.OrdinalIgnoreCase) &&
+                            ((pid!=0 && p.Id!=pid) || !store.Owns(p.Id))) continue;
                         if (executable!=null && !String.Equals(name,executable,StringComparison.OrdinalIgnoreCase)) continue;
                         if ((pid==0 || pid==p.Id) && (key==null || AppCatalog.Matches(key,name))
                             || String.Equals(name,"ApplicationFrameHost",StringComparison.OrdinalIgnoreCase))
@@ -191,7 +194,7 @@ namespace DeskPilot
                 int id;
                 try {
                     if (Native.GetWindowThreadProcessId(w,out id)==0 || id==own || !processes.ContainsKey(id) ||
-                        GetWindow(w,4)!=IntPtr.Zero || !IsWindowEnabled(w)) return true;
+                        GetWindow(w,4)!=IntPtr.Zero || (!includeDisabled && !IsWindowEnabled(w))) return true;
                     int ex=Native.GetWindowLong(w,-20),style=Native.GetWindowLong(w,-16);
                     // Skip tool windows, no-activate windows and child windows.
                     if ((ex & 0x08000080)!=0 || (style & 0x40000000)!=0) return true;
@@ -204,6 +207,8 @@ namespace DeskPilot
                     Native.Box b;
                     if (!Native.GetWindowRect(w,out b) || (!Native.IsIconic(w) && (b.Width<32 || b.Height<32))) return true;
                     var item=new WindowIdentity(w);
+                    if (store!=null && (item.Class=="Windows.UI.Core.CoreWindow" ||
+                        !store.Matches(item,pid==0))) return true;
                     if (item.OwnerPid!=id || (pid!=0 && item.Pid!=pid) || Excluded(item.App) ||
                         (key!=null && !AppCatalog.Matches(key,item.App)) ||
                         String.IsNullOrWhiteSpace(item.Title)) return true;
@@ -212,7 +217,7 @@ namespace DeskPilot
                     bool main=AppCatalog.ChatMain(item,style);
                     if ((!visible || (key!=null && AppCatalog.IsChat(app))) && !main) return true;
                     if (item.Class=="Progman" || item.Class=="WorkerW" || item.Class=="Shell_TrayWnd") return true;
-                    if (key==null && executable==null && visible && Cloaked(w) && !main && !Native.IsIconic(w)) return true;
+                    if (store==null && key==null && executable==null && visible && Cloaked(w) && !main && !Native.IsIconic(w)) return true;
                     result.Add(item);
                 } catch (ArgumentException) { }
                 catch (OperationCanceledException) { }

@@ -28,7 +28,7 @@ namespace DeskPilot
         {
             var result=new List<WindowIdentity>();
             var processName=Path.GetFileNameWithoutExtension(path);
-            foreach (var w in WindowIdentity.List(null,pid,processName)) {
+            foreach (var w in WindowIdentity.List(null,pid,processName,includeDisabled:true)) {
                 if (!String.Equals(w.App,processName,StringComparison.OrdinalIgnoreCase)) continue;
                 try {
                     using (var p=Process.GetProcessById(w.Pid))
@@ -46,12 +46,22 @@ namespace DeskPilot
             var pick=new OpenFileDialog {
                 Title=T("Choose a trusted installed app","选择已安装且信任的应用"),
                 InitialDirectory=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                Filter=T("Desktop applications (*.exe)|*.exe","桌面应用 (*.exe)|*.exe"),
+                Filter=T("Desktop apps and shortcuts (*.exe, *.lnk)|*.exe;*.lnk","桌面应用和快捷方式 (*.exe, *.lnk)|*.exe;*.lnk"),
                 CheckFileExists=true,CheckPathExists=true,Multiselect=false,
                 AddExtension=false,DereferenceLinks=false,RestoreDirectory=true
             };
             if (pick.ShowDialog(Bar)!=true) throw new OperationCanceledException();
             token.ThrowIfCancellationRequested();
+            if (pick.FileName.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase)) {
+                var file=pick.FileName;
+                var app=await Task.Run(()=>LocalShortcut.Read(file),token);
+                token.ThrowIfCancellationRequested();
+                if (app==null) throw new InvalidOperationException(T(
+                    "Choose a simple local shortcut with no arguments, or select the app itself.",
+                    "请选择没有参数的本地普通快捷方式，或直接选择程序文件。"));
+                await OpenInstalled(app.FilePath,app,token);
+                return;
+            }
             string path=Path.GetFullPath(pick.FileName);
             if (!LocalProgram(path)) throw new InvalidOperationException(T(
                 "Choose an installed desktop app on a local drive.","请选择本机磁盘上已安装的普通桌面应用。"));

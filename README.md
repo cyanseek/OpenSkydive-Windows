@@ -39,6 +39,8 @@ Press **Ctrl + O** in the bar. Pick a window by name or process ID. Or type **Op
 
 Try **Read Character Map window text** with the app closed. Pick Character Map from **Installed**, check the path and allow launch. Approve one local read after the window appears. [Watch Character Map start and return its title in 11 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/installed/)
 
+**Microsoft Store apps and shortcuts.** Say **Open Clock** or press **Ctrl + O**. Choose the matching **Windows app** and check the publisher if it needs to start. For a local shortcut, select **Other app** and check the underlying program path. [Supported entries and command line](https://cyanseek.github.io/OpenSkydive-Windows/windows/#store)
+
 Try **Read Calculator text** with Calculator closed. Check the window and allow one capture. Windows OCR reads it on this PC. **Read QQ group names** and **Read WeChat group names** find possible matches in the visible text. No image goes to a model. [Watch a minimized chart come back in 9 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/window/) · [Supported apps, tray behavior and command line](manual/windows.md#open-or-restore-an-app)
 
 ## Can I use voice control without sharing a screenshot?
@@ -79,7 +81,7 @@ Choose **Apps** or press **Ctrl + Alt + Space** inside an open window. Check the
 
 | Say or type | What happens |
 | --- | --- |
-| `Show apps` | Find a window or an installed desktop app, even when it is closed. |
+| `Show apps` | Find a window, desktop program or registered Windows app. |
 | `Open Notepad` | Opens the Windows text editor. |
 | `Open WeChat` | Restores a matching client or opens an installed copy. |
 | `Read window text` | Shows searchable text from the selected window after approval. |
@@ -117,7 +119,7 @@ Vision shares still images after approval. Choose a single crop or a full-window
 
 - **Local** uses Windows UI Automation and the installed desktop speech recognizer. The microphone starts off. English and Mandarin voice commands need a matching recognizer.
 - **Vision with Region** previews the window locally. On approval it sends one cropped image and the question to your chosen model. It leaves out other window pixels, speech audio, custom instructions, references and history. Select a new region for each question.
-- **Apps** lists window titles, process IDs and desktop programs locally. When you turn on the mic, the Windows recognizer can use app names from this PC. **Read window text** uses a single approved image in memory. OpenSkydive does not save the recognized text or send it to a provider. Close the result to clear the view.
+- **Apps** lists window titles, process IDs, desktop programs and Windows app names locally. When you turn on the mic, the Windows recognizer can use app names from this PC. **Read window text** uses a single approved image in memory. OpenSkydive does not save the recognized text or send it to a provider. Close the result to clear the view.
 - **Full-window Vision** can send up to eight screenshots of the selected window, your request, custom instructions and action history after approval. One optional reference can accompany the first screenshot. Review each proposed action. Keep sensitive content out of view. Provider fees and data policies apply to both Vision modes.
 - API keys stay in memory for the session. Saved preferences, including custom instructions, are kept on this PC.
 

@@ -138,7 +138,7 @@ namespace DeskPilot
                     string hint=null;
                     if (readApp==null && target!=null && !target.Identity.Same(true)) {
                         var key=AppCatalog.Names.FirstOrDefault(k=>AppCatalog.Matches(k,target.App));
-                        hint=key==null ? target.App : AppCatalog.Name(key);
+                        hint=target.ReopenName ?? (key==null ? target.App : AppCatalog.Name(key));
                         target=null;
                         ShowTarget();
                     }

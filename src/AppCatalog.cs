@@ -50,18 +50,22 @@ namespace DeskPilot
         }
         // Only strip state words around an explicit app request. Keep app keys,
         // command-line values and program paths exact.
-        internal static string AppPhrase(string name)
+        internal static string AppPhrase(string name,bool stripPrefix=true)
         {
-            name=Regex.Replace(name.Trim(),@"^(?:应用\s*|app )","");
+            name=Regex.Replace(name.Trim(),stripPrefix ? @"^(?:应用\s*|app )" : @"^app ","");
             name=Regex.Replace(name,@"^(?:(?:已?最小化|隐藏|(?:收)?在托盘里|托盘里|托盘中|已关闭|还?没(?:有)?(?:打开|启动)|尚未启动)的\s*|(?:minimized|hidden|closed) )","");
             return Regex.Replace(name,@"(?:(?:的)?窗口| window)$","").Trim();
         }
-        internal static string Request(string normalized)
+        internal static string OpenSubject(string normalized)
         {
             var m=Regex.Match(normalized,@"^(?:(?:open|launch|restore|bring back|switch to|show) (?:the )?|(?:打开|启动|切换到|恢复|唤起|调出|呼出)(?:一下)?\s*)(.+?)$");
-            if (!m.Success) m=Regex.Match(normalized,@"^把\s*(.+?)\s*(?:打开|恢复|唤起|调出|调出来)$");
-            if (!m.Success) return null;
-            return Key(AppPhrase(m.Groups[1].Value));
+            if (!m.Success) m=Regex.Match(normalized,@"^把\s*(.+?)\s*(?:打开|恢复|唤起|调出|调出来)(?:一下)?$");
+            return m.Success ? m.Groups[1].Value.Trim() : null;
+        }
+        internal static string Request(string normalized)
+        {
+            var subject=OpenSubject(normalized);
+            return subject==null ? null : Key(AppPhrase(subject));
         }
         internal static bool Matches(string key,string app)
         {
@@ -106,7 +110,7 @@ namespace DeskPilot
         }
         internal static List<WindowIdentity> Find(string key,int pid)
         {
-            var matches=WindowIdentity.List(key,pid);
+            var matches=WindowIdentity.List(key,pid,includeDisabled:true);
             return key==QQ || key==WeChat ? MainFrames(matches) : matches;
         }
 

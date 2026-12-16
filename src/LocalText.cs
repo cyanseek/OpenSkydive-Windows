@@ -18,9 +18,9 @@ namespace DeskPilot
         // Only an exact request with a known name can both open an app and
         // request a local read. This grammar does not execute general chains.
         static readonly Regex direct=new Regex(
-            @"^(?:read (?:visible |window |on[- ]screen )?text|read (?<group>group (?:chat )?names)|(?:本地)?(?:读取|识别|读出)(?:窗口|画面|屏幕|可见)?(?:文字|文本)|(?:查看|读取|识别)(?<group>群(?:聊)?名(?:称)?))$");
+            @"^(?:read (?:visible |window |on[- ]screen )?text|read (?<group>group (?:chat )?names)|(?:本地)?(?:读取|识别|读出)(?:窗口|画面|屏幕|可见)?(?:文字|文本)|(?:查看|读取|识别|看)(?:一下)?(?<group>群(?:聊)?名(?:称)?))$");
         static readonly Regex named=new Regex(
-            @"^(?:(?:read|show) (?:the )?(?<name>.+?) (?:(?:visible |window )?text|(?<group>group (?:chat )?names))|read (?:window )?text (?:in|from) (?:the )?(?<name>.+?)|(?:查看|读取|识别|读出)\s*(?<name>.+?)\s*(?:的)?(?:(?:窗口|画面|可见)?(?:文字|文本)|(?<group>群(?:聊)?名(?:称)?)))$");
+            @"^(?:(?:read|show) (?:the )?(?<name>.+?) (?:(?:visible |window )?text|(?<group>group (?:chat )?names))|read (?:window )?text (?:in|from) (?:the )?(?<name>.+?)|(?:查看|读取|识别|读出|看)(?:一下)?\s*(?<name>.+?)\s*(?:的)?(?:(?:窗口|画面|可见)?(?:文字|文本)|(?<group>群(?:聊)?名(?:称)?)))$");
         static readonly Regex pair=new Regex(
             @"^(?<open>.+?)(?:\s*[,，]\s*(?:然后|再|then )?|\s+and (?:then )?|(?:并|然后|再))(?<read>.+)$");
         internal static bool TryParse(string phrase,out string key,out bool group)

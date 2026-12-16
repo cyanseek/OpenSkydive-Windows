@@ -162,6 +162,7 @@ namespace DeskPilot
         internal readonly string App, Title;
         readonly int pid;
         internal readonly WindowIdentity Identity;
+        internal string ReopenName;
         internal bool Arm { get { return Title.StartsWith("Arm Desk", StringComparison.OrdinalIgnoreCase) &&
             new [] {"chrome","msedge","firefox","brave","opera","vivaldi","thorium"}.Contains(App.ToLowerInvariant()); } }
         internal Target(IntPtr handle)

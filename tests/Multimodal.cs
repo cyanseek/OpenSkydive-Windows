@@ -121,6 +121,9 @@ namespace DeskPilot
             local.Start();
             try {
                 host.ShowPractice();
+                // An earlier --model test may have deliberately clicked Bars.
+                host.practice.Apply("reset");
+                Assert(!host.practice.Bars,"Begin the independent speech case with a line chart");
                 int port=((IPEndPoint)local.LocalEndpoint).Port;
                 profile.SetValue(null,new Vision.Profile("Local","test","",port));
                 host.Get<Button>("Mode").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
