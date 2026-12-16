@@ -50,7 +50,7 @@ for (const url of urls) {
 }
 for (const lang of ['', 'zh/']) {
   const home = read(lang + 'index.html');
-  for (const name of ['voice', 'point', 'region', 'robot']) {
+  for (const name of ['voice', 'point', 'cursor', 'region', 'robot']) {
     assert(home.includes('href="watch/' + name + '/"'));
     assert(seen.has(root + lang + 'watch/' + name + '/'));
   }
@@ -62,6 +62,8 @@ for (const lang of ['', 'zh/']) {
   assert.deepEqual(bands.map(x => x.split('1').length - 1), [90, 96, 94, 96, 96]);
   assert.equal((timing.match(/class="pair"/g) || []).length, 8);
   assert.match(home, /<video id="quick" data-preview muted loop playsinline controls/);
+  assert(home.includes(lang ? 'src="../voice-quick.mp4"' : 'src="./clips/quick.en.mp4"'));
+  if (!lang) assert(!home.includes('src="./voice-quick.mp4"'));
   assert.match(home, /<noscript>.*voice\.mp4/);
   assert.doesNotMatch(home, /<video [^>]*autoplay/);
 }
@@ -84,6 +86,12 @@ for (const zh of [false, true]) {
   assert(region.includes('clips/region.' + tag + '.mp4'));
   assert(region.includes('clips/region.' + tag + '-crop.png'));
   assert(region.includes(zh ? '(475, 935)' : '(477, 936)'));
+  const cursor = read(lang + 'watch/cursor/index.html');
+  for (const route of routes) assert(route.includes(root + lang + 'watch/cursor/'));
+  assert(cursor.includes('clips/cursor.' + tag + '.mp4'));
+  assert(cursor.includes('clips/cursor.' + tag + '.vtt'));
+  assert.equal(cursor.includes('id="hear"'), zh);
+  assert.equal((cursor.match(/class="moment"/g) || []).length, 5);
   const crop = fs.readFileSync(path.join(docs, 'clips', 'region.' + tag + '-crop.png'));
   assert.equal(crypto.createHash('sha256').update(crop).digest('hex'), zh
     ? '04a46b0db63b5a5e0f52a4b5e5aceed7be3899ca745c0ac01273806b7769fbe0'
@@ -107,7 +115,7 @@ for (const zh of [false, true]) {
   }
   assert(source.includes(root + lang + 'watch/point/'));
   assert(source.includes(root + lang + 'watch/voice/'));
-  for (const asset of [clip + '.gif', clip + '-cover.jpg']) {
+  for (const asset of [clip + '.gif', clip + '-cover.jpg', 'cursor.' + tag + '.gif', 'cursor.' + tag + '-cover.jpg']) {
     const local = 'docs/clips/' + asset;
     assert(source.includes('"' + local + '"'), file + ' needs its own preview');
     assert(fs.existsSync(path.join(docs, '..', local)), local);

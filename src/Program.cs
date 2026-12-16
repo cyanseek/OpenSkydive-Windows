@@ -13,8 +13,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("OpenSkydive")]
 [assembly: AssemblyDescription("Voice and text desktop guidance for Windows")]
 [assembly: AssemblyProduct("OpenSkydive")]
-[assembly: AssemblyVersion("0.4.0.0")]
-[assembly: AssemblyFileVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyFileVersion("0.5.0.0")]
 
 namespace DeskPilot
 {
@@ -397,11 +397,17 @@ namespace DeskPilot
                 target!=null && target.Arm ? (Ui.Zh ? new[]{"机械臂全部分拣","机械臂把红色方块放到左边","机械臂停止","机械臂重置"} : new[]{"Arm sort the blocks","Arm pick up the coral block","Arm stop","Arm reset"}) :
                 Ui.Zh ? new[]{"打开记事本","打开计算器","圈出文件","点击文件","输入你好，世界","标注下一步","向下滚动"} :
                 new[]{"Open Notepad","Open Calculator","Circle File","Click File","Type Hello, world","Note Next step","Scroll down"};
+            if (target!=null && !model) examples=examples.Concat(new[]{T("Click here","点击这里")}).ToArray();
             var menu=new ContextMenu { PlacementTarget=Button("Guide"), Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom };
             foreach (string sample in examples) {
                 var item=new MenuItem {Header=sample};
                 string value=sample;
-                item.Click+=(s,e)=>{ Prompt.Text=value; Prompt.CaretIndex=value.Length; Prompt.Focus(); };
+                item.Click+=(s,e)=>{
+                    Prompt.Text=value; Prompt.CaretIndex=value.Length; Prompt.Focus();
+                    if (CursorButton.Requested(value)) Status=T(
+                        "Hover over the button, then press Enter to review one click.",
+                        "鼠标指向目标按钮，再按回车核对这次点击。");
+                };
                 menu.Items.Add(item);
             }
             menu.IsOpen=true;

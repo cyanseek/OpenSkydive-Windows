@@ -42,7 +42,7 @@ namespace DeskPilot
         [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr w, StringBuilder b, int n);
         [DllImport("user32.dll")] internal static extern int GetWindowLong(IntPtr w, int idx);
         [DllImport("user32.dll")] internal static extern int SetWindowLong(IntPtr w, int idx, int value);
-        [DllImport("user32.dll")] static extern bool GetCursorPos(out Point point);
+        [DllImport("user32.dll")] internal static extern bool GetCursorPos(out Point point);
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
         [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr w, uint flags);
@@ -104,7 +104,7 @@ namespace DeskPilot
         {
             Send(text.SelectMany(c => new[] { Stroke(c,false,true), Stroke(c,true,true) }).ToArray());
         }
-        internal static async Task Pointer(Target target, Box b, Step step, int delay, CancellationToken token)
+        internal static async Task Pointer(Target target, Box b, Step step, int delay, CancellationToken token, Func<Task> beforeClick=null)
         {
             var start = b.At(step.x,step.y);
             var end = b.At(step.x2,step.y2);
@@ -123,6 +123,14 @@ namespace DeskPilot
             }
             token.ThrowIfCancellationRequested();
             target.EnsureActive(b);
+            if (beforeClick!=null) {
+                if (step.kind!="click" || tick!=Last || !GetCursorPos(out cursor) || cursor!=start || Held || IsCovered(target.Handle,start))
+                    throw new OperationCanceledException();
+                await beforeClick();
+                token.ThrowIfCancellationRequested();
+                target.EnsureActive(b);
+                if (tick!=Last) throw new OperationCanceledException();
+            }
             if (!GetCursorPos(out cursor) || cursor!=start || Held || IsCovered(target.Handle,start))
                 throw new OperationCanceledException();
             if (step.kind=="scroll") Send(MouseInput(0x800, step.text=="up" ? 360 : -360));

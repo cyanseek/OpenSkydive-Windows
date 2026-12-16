@@ -31,6 +31,7 @@ namespace DeskPilot
             var speech=new SpeechRecognitionEngine(info);
             try {
                 var choices=new Choices(zh ? Commands.SpeechZh : Commands.SpeechEn);
+                choices.Add(zh ? "点击这里" : "click here");
                 var grammar=new GrammarBuilder { Culture=info.Culture };
                 grammar.Append(choices);
                 speech.LoadGrammar(new Grammar(grammar) { Name="Quick commands", Priority=1 });

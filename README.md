@@ -10,7 +10,7 @@ OpenSkydive is an open-source Windows screen assistant. It’s an independent al
 
 The same command clicks two different buttons. This silent demo uses scripted input in **Practice**. You approve clicks in other apps.
 
-[Hear four voice commands in 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [Ask about one screen region](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/) · [See the Office edits](https://cyanseek.github.io/OpenSkydive-Windows/office/) · [Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)
+[Hear four Mandarin commands in 16 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) · [Point and speak](https://cyanseek.github.io/OpenSkydive-Windows/watch/cursor/) · [Ask about one screen region](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/) · [See the Office edits](https://cyanseek.github.io/OpenSkydive-Windows/office/) · [Try RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=en)
 
 ## Quick start
 
@@ -32,6 +32,16 @@ cd OpenSkydive-Windows
 ```
 
 Type **Make it a bar chart and move the legend right**. The sample chart changes in place.
+
+## Point and speak
+
+**Two buttons say “Preview.” Which one gets the click?** Move your mouse cursor over the one you want and say “Click here.” OpenSkydive marks that button. Move away to approve and the target stays put.
+
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/watch/cursor/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/clips/cursor.en-cover.jpg"><img src="docs/clips/cursor.en.gif" alt="The pointer moves to North while the marker stays on South. Only South receives a click after approval." width="570"></picture></a>
+
+[8-second desktop test](https://cyanseek.github.io/OpenSkydive-Windows/watch/cursor/) · Two identically named buttons in a test window. The English version uses typed input.
+
+Try **Practice → Examples → Click here** in **Local** mode. Hover over **Dark mode**, then press Enter. Check the marker and choose **Allow once**. To use voice commands, press **Ctrl + D** in the bar before pointing. This works on named, enabled buttons exposed by Windows. It takes no screenshot. Each click requires approval, even in Practice.
 
 ## Edit an Excel or PowerPoint chart
 
@@ -60,6 +70,7 @@ Click inside the app you want to use. Press **Ctrl + Alt + Space** to select its
 | `Open Notepad` | Opens the Windows text editor. |
 | `Type Hello, world` | Shows the text for approval before typing in the focused field. |
 | `Circle File` | Marks a visible control named File. Use the label shown in your app. |
+| `Click here` | Marks the button under the mouse cursor and asks for approval. Use Enter to submit a typed request without moving the pointer. |
 | `Click it` | Checks the control again and asks before clicking. |
 | `Scroll down` | Asks before scrolling the selected window. |
 | `Note Start here` | Leaves a note over the window. Choose **Clear** to remove it. |
@@ -80,6 +91,7 @@ If Windows provides partial speech results, a blue dashed outline previews a mat
 | --- | --- | --- |
 | Voice control | [Change the chart](https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/) | Four synthetic Mandarin commands recognized by Windows. [Time from speech end to screen change](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv) was 1.08 to 1.49 seconds in this recording. |
 | Point and click | [Circle a button, then say “Click it”](https://cyanseek.github.io/OpenSkydive-Windows/watch/point/) | Scripted text exercises the Practice controls. Desktop clicks require approval. |
+| Mouse control | [Point and speak with two matching buttons](https://cyanseek.github.io/OpenSkydive-Windows/watch/cursor/) | A typed command and a single real click in an isolated test window. |
 | Select a region | [Show me the legend](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/) | Typed question. The app replays the point Gemini returned for the sample crop in a separate test. |
 | Edit Office | [Compare native Excel and PowerPoint exports](https://cyanseek.github.io/OpenSkydive-Windows/office/) | Select an embedded chart, request a change and check the document before approving. |
 

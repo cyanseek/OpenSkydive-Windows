@@ -115,6 +115,7 @@ namespace DeskPilot
             if (active!=null || Options.IsVisible || Prompt.Text.Length!=0) return;
             if (!voice.Active) Status="●  "+text;
             if (model || !prefs.LiveGuide || target==null || target.Arm) return;
+            if (CursorButton.Requested(text)) { CancelPreview(); return; }
             string label=Commands.PreviewLabel(text,IsDemo);
             if (label==null) { CancelPreview(); return; }
             previewExpiry.Stop(); previewExpiry.Start();

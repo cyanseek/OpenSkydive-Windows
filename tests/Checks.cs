@@ -97,6 +97,12 @@ namespace DeskPilot
             var b=new Native.Box{left=-1500,top=-500,right=-500,bottom=400};
             Assert(b.At(0,0).X==-1500 && b.At(1000,1000).Y==399,"Coordinates fit a monitor left of primary");
             Assert(b.Contains(b.At(1000,1000)) && b.RelX(-501)==1000,"Bottom-right round trip");
+            Assert(CursorButton.Requested("Click here") && CursorButton.Requested("点击这里") &&
+                CursorButton.Requested("请点这里。") && CursorButton.Requested("Click  here!"),
+                "Recognize an explicit cursor request");
+            foreach (string phrase in new[]{"Don't click here","Click here?","click","Click here and press Enter",
+                "Click here, no, wait","点击这里吗","他说点击这里","不要点击这里","点击这里？","点击这里，不，算了","点一下"})
+                Assert(!CursorButton.Requested(phrase),"Not a direct cursor request · "+phrase);
             Ui.Zh=false;
             var bar=Ui.Load("Bar.xaml");
             Assert(bar.FindName("Stop") is Button,"Load bar resource");
@@ -212,19 +218,21 @@ namespace DeskPilot
                 bool multimodal=args.Contains("--multimodal");
                 bool references=args.Contains("--reference");
                 bool regions=args.Contains("--region");
+                bool cursor=args.Contains("--cursor");
                 bool sample=args.Contains("--voice-demo");
-                if (sample || multimodal || references || regions) RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
+                if (cursor || sample || multimodal || references || regions) RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
                 var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
                 Core();
-                if (sample || references || regions || multimodal || args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model") || args.Contains("--listen") || args.Contains("--excel") || args.Contains("--powerpoint")) {
+                if (cursor || sample || references || regions || multimodal || args.Contains("--desktop") || args.Contains("--render") || args.Contains("--external") || args.Contains("--arm") || args.Contains("--model") || args.Contains("--listen") || args.Contains("--excel") || args.Contains("--powerpoint")) {
                     int result=0;
-                    if (regions) Ui.Zh=args.Contains("--zh");
+                    if (regions || cursor) Ui.Zh=args.Contains("--zh");
                     var host=new Session(new Preferences {Speed=2},false);
                     app.MainWindow=host.Bar;
                     host.Bar.Loaded+=async (sender,e)=>{
                         try {
                             if (args.Contains("--desktop") || args.Contains("--render"))
                                 await Desktop(host,args.Contains("--render") ? args[Array.IndexOf(args,"--render")+1] : null);
+                            if (cursor) await CursorFlow(host,args.Contains("--cursor-export") ? args[Array.IndexOf(args,"--cursor-export")+1] : null);
                             if (args.Contains("--listen")) await Listen(host);
                             if (sample) await SampleVoice(host);
                             if (args.Contains("--external")) await External(host);

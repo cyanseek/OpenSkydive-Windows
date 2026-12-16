@@ -48,24 +48,24 @@
           <a class="action" href="./arm/?lang=en">Try the arm <span aria-hidden="true">↗</span></a>
         </div>
         <div class="meta">Portable ZIP · Local commands need no API key · <a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest">Release notes</a></div>
-        <div class="more"><a href="#guide">See “Click it” ↘</a><a href="#sim">Watch the arm ↘</a></div>
+        <div class="more"><a href="watch/cursor/">8s · Point and speak ↗</a><a href="#guide">See “Click it” ↘</a><a href="#sim">Watch the arm ↘</a></div>
       </div>
       <figure id="demo">
-        <video id="quick" data-preview muted loop playsinline controls preload="none" poster="./voice-intro.jpg" width="1040" height="936" aria-label="Practice chart, a silent seven-second edit">
-          <source src="./voice-quick.mp4" type="video/mp4">
-          <a href="./voice-quick.mp4">7-second preview</a>
+        <video id="quick" data-preview muted loop playsinline controls preload="none" poster="./clips/quick.en-cover.jpg" width="1440" height="1296" aria-label="Four typed commands in Practice, a silent seven-second edit">
+          <source src="./clips/quick.en.mp4" type="video/mp4">
+          <a href="./clips/quick.en.mp4">7 seconds · Scripted typing</a>
         </video>
-        <video id="voice" hidden width="1440" height="1296" playsinline controls preload="none" poster="./voice-cover.jpg" aria-label="Control a chart with Windows voice commands">
+        <video id="voice" hidden width="1440" height="1296" playsinline controls preload="none" poster="./voice-cover.jpg" aria-label="Edit a chart with synthesized Mandarin voice commands and English subtitles">
           <source src="./voice.mp4" type="video/mp4">
-          <track kind="captions" src="./voice.zh.vtt" srclang="zh" label="简体中文"><track kind="subtitles" src="./voice.en.vtt" srclang="en" label="English">
+          <track kind="captions" src="./voice.zh.vtt" srclang="zh" label="简体中文"><track kind="subtitles" src="./voice.en.vtt" srclang="en" label="English" default>
           <a href="./voice.mp4">16s · Windows speech</a>
         </video>
         <div class="cue" hidden aria-hidden="true"><span></span><strong></strong></div>
         <figcaption>
-          <button hidden id="speak" type="button" aria-controls="voice"><span aria-hidden="true">▶</span>Hear all 16s</button>
-          <button hidden id="short" type="button" aria-controls="quick">↻ 7s preview</button>
-          <a class="textlink" href="watch/voice/">Synthetic voice · Transcript</a>
-          <noscript><a class="textlink" href="./voice.mp4">Play with sound</a></noscript>
+          <button hidden id="speak" type="button" aria-controls="voice"><span aria-hidden="true">▶</span>Hear Mandarin</button>
+          <button hidden id="short" type="button" aria-controls="quick">↻ 7s typed demo</button>
+          <a class="textlink" href="watch/voice/">16s · Synthetic voice</a>
+          <noscript><a class="textlink" href="./voice.mp4">Hear the Mandarin demo</a></noscript>
         <button type="button" class="copy" hidden data-copy="https://cyanseek.github.io/OpenSkydive-Windows/watch/voice/" data-ok="Copied" aria-live="polite">Copy link</button></figcaption>
       </figure>
     </section>
@@ -141,6 +141,7 @@
     <section id="faq">
       <h2>Questions</h2>
       <div><details open><summary>Can I use ChatGPT Skydive on Windows?</summary><p>As of December 16, 2026, <a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI lists Skydive for Mac only</a>. OpenSkydive is an independent Windows app. It uses Windows controls and optional vision models. It does not unlock the ChatGPT feature or use your ChatGPT plan.</p></details>
+      <details><summary>Can I use voice commands at the mouse cursor?</summary><p>Yes. In Local mode, press Ctrl + D, point to an enabled button in the selected window and say “Click here.” Wait for the mark, then move to approve. Windows needs to expose a button name. No screenshot is taken. <a href="watch/cursor/">See which Preview button gets the click</a>.</p></details>
       <details><summary>Can I talk to my PC while the assistant sees my screen?</summary><p>Use voice control or type in the floating bar. Local commands use the selected window’s controls. For visual questions, configure a model and choose <a href="watch/region/">one screen region</a> or up to eight still images of the selected window per task. Sharing requires approval. For example, <a href="watch/point/">point at a button</a> or <a href="#office">edit a chart in Excel or PowerPoint</a>.</p></details>
       <details><summary>What works without an API key?</summary><p>Local mode handles built-in commands, including the practice chart, opening Notepad and finding named controls in compatible apps. It uses Windows UI Automation. A custom-drawn button with no accessible name may be invisible to it.</p></details>
       <details><summary>What do I need for voice control?</summary><p>Run the app on Windows with .NET Framework 4.8 and an installed English or Chinese Windows speech recognizer. Select the matching language in Settings. With the bar focused, press Ctrl+D to toggle the microphone. Typing works without a microphone.</p></details>

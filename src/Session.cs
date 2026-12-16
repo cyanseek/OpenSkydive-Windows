@@ -110,6 +110,10 @@ namespace DeskPilot
                     return;
                 }
 #endif
+                if (!model && CursorButton.Requested(goal)) {
+                    await ClickHere(token);
+                    return;
+                }
                 CheckGuide();
                 var actions=Commands.Parse(goal,IsDemo,target!=null && target.Arm);
                 string correction=Commands.Correction(goal);
@@ -208,7 +212,9 @@ namespace DeskPilot
                         Status=T("Stopped. Select a new region to retry.","已停止，请重新框选后再试。");
                     else
 #endif
-                        Status=T("Stopped. Check the window, then press ↑ to retry.","已停止。检查窗口后按 ↑ 可重试。");
+                    if (!model && CursorButton.Requested(goal))
+                        Status=T("Stopped. Point again to request a click.","已停止。如需点击，请重新指向按钮。");
+                    else Status=T("Stopped. Check the window, then press ↑ to retry.","已停止。检查窗口后按 ↑ 可重试。");
                 }
             } catch (Exception ex) {
                 if (active==task) Status=ex.GetBaseException().Message;
@@ -285,11 +291,14 @@ namespace DeskPilot
                 if (step.kind=="drag") detail+=" → ("+step.x2+", "+step.y2+")";
                 ink.Draw(Bar,selected,box,step,ActionName(step.kind));
             }
-            if (!viaModel) pendingLocal=step;
+            bool pinned=!viaModel && recheck!=null;
+            if (!viaModel && !pinned) pendingLocal=step;
             try {
                 string caution=step.kind=="key" && step.text=="enter" ?
                     T("Enter may submit the form or send a message. Check the target first.","回车可能提交表单或发出消息，请先核对目标。") :
                     T("Check the destination and any side effects before allowing.","请确认目标位置和执行后果。");
+                if (pinned) caution=T("Check the marked button. Moving the mouse to approve does not change the target.",
+                    "请核对标记的按钮。移开鼠标去确认不会更换目标。");
                 await Ask(detail+"\n"+caution,token);
             } finally {
                 if (pendingLocal==step) pendingLocal=null;
@@ -302,7 +311,7 @@ namespace DeskPilot
             selected.EnsureActive(box);
             if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
             if (step.IsPointer || step.kind=="scroll") {
-                if (!viaModel && step.kind=="click") {
+                if (!viaModel && !pinned && step.kind=="click") {
                     var fresh = new Step("click",step.text);
                     await Task.Run(()=>selected.Locate(fresh,box,token),token);
                     token.ThrowIfCancellationRequested();
@@ -314,7 +323,7 @@ namespace DeskPilot
                     selected.EnsureActive(box);
                     if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
                 }
-                await Native.Pointer(selected,box,step,Delay,token);
+                await Native.Pointer(selected,box,step,Delay,token,pinned ? recheck : null);
             } else if (step.kind=="arm") {
                 await Arm(selected,box,step.text,input,token);
             } else {

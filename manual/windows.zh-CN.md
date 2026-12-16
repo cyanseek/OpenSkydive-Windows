@@ -29,6 +29,18 @@
 
 按键支持 `enter`、`tab`、`escape`、`backspace`、`up`、`down`、`left`、`right`、`home`、`end`、`ctrl+a`、`ctrl+z`。部分终端、密码输入框、管理员窗口和 Windows 无法识别的控件会拒绝输入。操作后果需要自行核对，尤其是回车。
 
+## 鼠标指到按钮上，再说“点击这里”
+
+[看两个同名按钮的演示](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/cursor/)。视频里的报表是测试窗口。在程序里试用，可以打开「图表练习」，找到「深色模式」。
+
+1. 选好目标窗口，确认悬浮条显示「本地」。按 **Ctrl + D** 开启语音，把鼠标停在可见按钮上，说“点击这里”。等标记出现再移动鼠标。如果识别结果只进了草稿，请核对文字，重新指向按钮再按回车。
+2. 用键盘时可以选「示例 → 点击这里」或直接输入。让光标留在输入框，鼠标指向目标，按回车。用鼠标点发送箭头会把鼠标位置移到悬浮条上。
+3. 核对应用、按钮名称和标记，再把鼠标移到「仅允许本次」上确认。点「取消」「停止」或修改草稿可以取消待确认请求。再次发出指令仍需重新确认。
+
+这条指令使用 Windows UI 自动化接口，无需截图。程序在语音识别定稿或按回车时确定目标，只接受所选窗口里有名称、可用的按钮。执行前会再检查控件身份、名称、位置、尺寸和可用状态，不会按名字另找一个按钮。自绘画布、不可用控件和部分自定义界面无法命中。应用可能复用控件或在核对后改变界面，请先确认位置和后果。
+
+“点击它”沿用上次按名称标出的控件。“点击这里”使用当下的鼠标位置。如需分享截图，请单独切换到视觉模式。
+
 ## PowerPoint 和 Excel 图表
 
 下载带有可编辑图表的 [Excel 工作簿](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.xlsx) 或 [PowerPoint 幻灯片](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.pptx)，也可以直接[查看修改前后的对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/)。

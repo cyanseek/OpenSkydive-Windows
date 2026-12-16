@@ -29,6 +29,18 @@ Use the exact wording visible in the target app for a control name. A language s
 
 Supported keys are `enter`, `tab`, `escape`, `backspace`, `up`, `down`, `left`, `right`, `home`, `end`, `ctrl+a` and `ctrl+z`. OpenSkydive may decline inputs to terminals, password fields, elevated apps and controls that Windows cannot identify. Confirmations do not guarantee that a command is safe. Check the content yourself, especially before pressing Enter.
 
+## Point and speak with the mouse cursor
+
+[Watch two buttons with the same name](https://cyanseek.github.io/OpenSkydive-Windows/watch/cursor/). The demo uses a test fixture. For a quick local example choose **Practice** and use the **Dark mode** button.
+
+1. Select a window. Make sure the bar says **Local**. Press **Ctrl + D** to listen. Hover over a visible button and say **Click here**. Keep the pointer still until the mark appears. Recognition may leave a draft. Check it, point again and press Enter.
+2. For typed input choose **Examples → Click here** or type the command. Leave the input field focused, move the mouse over the target and press Enter. Clicking the send arrow would move the pointer to the bar.
+3. Check the app, button name and marker. Move to **Allow once** and approve. **Cancel**, **Stop** or a draft edit cancels the pending request. Repeating the command needs a fresh approval.
+
+This command uses Windows UI Automation and takes no screenshot. It binds at final recognition or Enter. It needs a named, enabled button in the selected window. The app rechecks its runtime identity, label, bounds and availability before input. A different button with the same label cannot be substituted by a name search. Canvas pixels, unavailable controls and some custom apps cannot be targeted. Applications can reuse controls or change after a check. Always review the destination and the consequences.
+
+Use **Click it** to refer to an earlier named mark. Use **Click here** to refer to the current pointer position. To share a screenshot, use Vision separately.
+
 ## PowerPoint and Excel charts
 
 Try an editable [Excel workbook](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.xlsx) or [PowerPoint slide](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.pptx), or [compare the original and edited charts](https://cyanseek.github.io/OpenSkydive-Windows/office/).

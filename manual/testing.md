@@ -19,6 +19,7 @@ These optional tests create visible windows. Use an unlocked Windows session. Ke
 | --- | --- |
 | `.\dist\Checks.exe --desktop` | Opens the chart, changes it, marks a control, follows up, stops a task and replaces another task. |
 | `.\dist\Checks.exe --render .\dist\frames` | Runs the same flow and renders the app's own WPF visuals into PNG files. This does not capture the rest of the desktop. |
+| `.\dist\Checks.exe --cursor` | Points to one of two identically named buttons. It tests keyboard input, consent, controls that disappear or move, a late approval and a single real click. It also clicks a button in a separate WinForms process and checks Practice. Use `--cursor --zh` for Mandarin. A missing voice or recognizer is reported and the test uses Enter. Both the normal and offline builds support this check. |
 | `.\dist\Checks.exe --external` | Starts a second test process with an editor and button. Checks a window capture, approval refusal, cancellation, Unicode input, an actual mouse click and password-field rejection. |
 | `.\dist\Checks.exe --speech` | Generates a synthetic phrase in memory and passes it through an installed English or Chinese Windows recognizer. Requires a matching voice. Does not test the physical microphone. |
 | `.\dist\Checks.exe --listen` | Streams a synthesized six-utterance practice session to Windows speech at approximately microphone pace. Checks successive chart changes, guidance, a follow-up and mute. It reports partial transcripts and whether a transient hint appeared. Recognition varies by language pack and voice. |
@@ -26,6 +27,12 @@ These optional tests create visible windows. Use an unlocked Windows session. Ke
 | `.\dist\Checks.exe --arm` | Opens the bundled simulation with an isolated Chrome profile, targets its accessible command field and checks a blue block reaches the correct tray. Requires Chrome in Program Files, WebGL 2 and the source tree. The test prints the temporary profile path. |
 
 The test host approves actions only in its own fixtures. The desktop executable does not expose test switches that approve requests.
+
+### Reproduce the cursor example
+
+Run `.\dist\Checks.exe --cursor --zh --cursor-export .\dist\cursor-zh` for Mandarin, or omit `--zh` and use another destination for English. Use a fresh output folder. All windows are test fixtures. The optional export renders just the WPF controls and the recorded cursor position on them. If speech is available, it also writes the synthetic test phrase. No microphone or desktop recording is used.
+
+The [English clip](https://cyanseek.github.io/OpenSkydive-Windows/watch/cursor/) uses Enter. In the [Mandarin clip](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/cursor/), Windows recognized the synthesized command. The test driver moves the mouse over the other button, then clicks Allow once. It checks the two click counters independently. The clips cut between test frames and show a sample of the captured movement. Timing is edited. No private document is opened.
 
 ## Optional desktop Office checks
 
@@ -45,6 +52,7 @@ The speech test passes three synthesized commands through Windows recognition in
 - [Commands.cs](../src/Commands.cs) parses local commands and validates the set of permitted actions.
 - [Session.cs](../src/Session.cs) handles task replacement, consent, input dispatch and the bounded image loop.
 - [Native.cs](../src/Native.cs) implements window selection, UI Automation, image capture and Windows input.
+- [CursorButton.cs](../src/CursorButton.cs) checks the selected window and the identity of the named button at the pointer.
 - [Vision.cs](../src/Vision.cs) builds provider requests and normalizes responses.
 - [Voice.cs](../src/Voice.cs) uses the local System.Speech recognizer.
 - [SpeechFlow.cs](../src/SpeechFlow.cs) separates temporary, read-only preview labels from final commands.

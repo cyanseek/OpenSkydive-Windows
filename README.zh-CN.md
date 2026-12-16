@@ -10,7 +10,7 @@ OpenSkydive 是一款支持中文语音控制的 Windows 屏幕助手，也是 O
 
 同一句“点击它”，两次点中了不同的按钮。这段无声演示使用脚本在内置的「图表练习」里输入文字。点击其他应用里的按钮前，程序会请你确认。
 
-[听 16 秒中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) · [框选区域，用语音提问](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/) · [看 Office 修改前后对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) · [在线玩 RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)
+[听 16 秒中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) · [指着按钮说“点击这里”](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/cursor/) · [框选区域，用语音提问](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/) · [看 Office 修改前后对比](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) · [在线玩 RoboDive Sim](https://cyanseek.github.io/OpenSkydive-Windows/arm/?lang=zh)
 
 ## 快速开始
 
@@ -32,6 +32,16 @@ cd OpenSkydive-Windows
 ```
 
 输入 **改成柱状图，图例移到右边**，示例图表会当场更新。
+
+## 指着按钮说“点击这里”
+
+**两个按钮都叫“预览”，到底点哪个？** 把鼠标停在南区的按钮上，说“点击这里”。悬浮条会标出目标。即使鼠标移到北区，再去点确认，最后也只有南区收到点击。
+
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/cursor/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/clips/cursor.zh-cover.jpg"><img src="docs/clips/cursor.zh.gif" alt="鼠标移到北区，标记仍留在南区。确认后北区零次点击，南区一次。" width="570"></picture></a>
+
+[听 8 秒中文演示](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/cursor/) · Windows 识别合成普通话，在独立测试窗口里完成一次真实点击。
+
+切到「本地」，选「图表练习 → 示例 → 点击这里」。鼠标停在「深色模式」上，按回车，核对标记后点「仅允许本次」。用语音控制鼠标时，先在悬浮条按 **Ctrl + D**，再指向按钮说话。此功能只支持 Windows 能识别出名称的可用按钮，全程无需截图。即使在练习窗口里，这条指令也要单独确认。
 
 ## 编辑 Excel 或 PowerPoint 图表
 
@@ -60,6 +70,7 @@ cd OpenSkydive-Windows
 | `打开记事本` | 打开 Windows 记事本。 |
 | `输入你好，世界` | 先显示待输入文字，确认后写入当前文本框。 |
 | `圈出文件` | 标出名为“文件”的可见控件。请使用应用实际显示的名称。 |
+| `点击这里` | 标出鼠标光标下的按钮，等待确认。打字后保持鼠标位置，按回车提交。 |
 | `点击它` | 再次核对刚才的控件，确认后点击。 |
 | `向下滚动` | 确认后向下滚动目标窗口。 |
 | `标注从这里开始` | 在窗口上方留一条备注。点击 **清除标注** 即可移除。 |
@@ -80,6 +91,7 @@ cd OpenSkydive-Windows
 | --- | --- | --- |
 | 语音控制电脑 | [四句话改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/) | Windows 本地识别合成普通话。本次录制从语音结束到画面变化为 [1.08 至 1.49 秒](https://raw.githubusercontent.com/cyanseek/OpenSkydive-Windows/main/docs/clips/voice-timing.tsv)。 |
 | 点屏幕上的按钮 | [圈出深色模式，再说“点击它”](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/) | 脚本输入驱动内置练习控件。点击外部控件需要确认。 |
+| 鼠标指向后说话 | [两个按钮都叫“预览”](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/cursor/) | Windows 识别合成普通话。独立测试窗口内的两个同名按钮，只有一个收到点击。 |
 | 选区提问 | [指出图例](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/) | Windows 识别合成普通话。Gemini 在独立会话里查看裁剪图，程序回放它返回的坐标。 |
 | 编辑 Office | [Excel 和 PowerPoint 原生导出对照](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/) | 先选中嵌入图表，提出修改，核对文档再确认。 |
 

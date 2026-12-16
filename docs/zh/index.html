@@ -48,7 +48,7 @@
           <a class="action" href="../arm/?lang=zh">试玩机械臂 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="meta">免安装 ZIP · 本地指令无需 API 密钥 · <a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest">版本说明</a></div>
-        <div class="more"><a href="#guide">看圈选点击 ↘</a><a href="#sim">看机械臂改向 ↘</a></div>
+        <div class="more"><a href="watch/cursor/">8 秒 · 说“点击这里” ↗</a><a href="#guide">看圈选点击 ↘</a><a href="#sim">看机械臂改向 ↘</a></div>
       </div>
       <figure id="demo">
         <video id="quick" data-preview muted loop playsinline controls preload="none" poster="../voice-intro.jpg" width="1040" height="936" aria-label="练习图表，7 秒静音剪辑">
@@ -141,6 +141,7 @@
     <section id="faq">
       <h2>常见问题</h2>
       <div><details open><summary>Windows 现在能用 ChatGPT Skydive 吗？</summary><p>截至 2026 年 12 月 16 日，<a href="https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac">OpenAI 帮助中心</a>列出的 Skydive 仍只支持 Mac。OpenSkydive 是独立开发的 Windows 应用，使用 Windows 控件和可选的视觉模型。它不能开通 ChatGPT 的官方功能，也不使用你的 ChatGPT 套餐。</p></details>
+      <details><summary>鼠标指到按钮上，可以说“点击这里”吗？</summary><p>可以。在「本地」按 Ctrl + D，指向所选窗口中的可用按钮，说“点击这里”。等标记出现，再移动鼠标去确认。按钮需要有 Windows 能读取的名称，全程不截图。<a href="watch/cursor/">看看两个“预览”按钮，哪个收到点击</a>。</p></details>
       <details><summary>能边说话边让 AI 看屏幕、点按钮吗？</summary><p>悬浮条支持说话或打字。本地指令通过控件名称操作。需要识图时，配置好视觉模型，选择<a href="watch/region/">框选一块区域提问</a>或授权整窗任务。前者发送一次裁剪图，后者最多发送八张窗口截图。可以先看<a href="watch/point/">圈选按钮再点击</a>，或试试<a href="#office">改 Excel 和 PowerPoint 图表</a>。</p></details>
       <details><summary>不填 API 密钥能做什么？</summary><p>本地模式支持内置指令，可以编辑练习图表、打开记事本、查找兼容应用中的具名控件。它依靠 Windows UI 自动化接口工作，可能找不到缺少无障碍名称的自绘按钮。</p></details>
       <details><summary>如何使用语音控制？</summary><p>桌面版需要 Windows 和 .NET Framework 4.8。要说话操作，请安装中文或英文 Windows 语音识别包，并在设置中选择对应语言。控制条获得焦点后按 Ctrl+D 开关麦克风，也可以全程打字。</p></details>
