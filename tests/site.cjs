@@ -119,7 +119,7 @@ for (const zh of [false, true]) {
   for (const page of [commandsPage, guide, read(lang + 'index.html'), ...routes]) {
     assert(page.includes(zh ? '打开后读字' : 'Read text after opening'));
   }
-  assert(guide.includes('PID 1234') && guide.includes('guide.js?v=100'));
+  assert(guide.includes('PID 1234') && guide.includes('guide.js?v=110'));
   const phrases = Array.from(commandsPage.matchAll(/<code>([^<>]+)<\/code><button class="copy-line" type="button" hidden/g), m => m[1]);
   assert.deepEqual(phrases, zh ?
     ['读取窗口文字','读取字符映射表窗口文字','读取计算器文字','查看微信群名','查看 QQ 群名','把时钟打开','打开应用列表'] :
@@ -141,12 +141,12 @@ for (const zh of [false, true]) {
   assert(guide.includes('id="store"') && prep.includes("'#store'"));
   assert(guide.includes(zh ? '把时钟打开' : 'Open Clock'));
   assert(guide.includes(zh ? '快捷方式' : 'shortcut'));
-  assert(prep.includes("'#apps'") && prep.includes('v0.10.0'));
+  assert(prep.includes("'#apps'") && prep.includes('v0.11.0'));
   assert(guide.includes('clips/cursor.' + (zh ? 'zh' : 'en') + '.mp4'));
   assert.equal(guide.includes('id="listen"'), zh);
   assert(guide.includes('hreflang="' + (zh ? 'en' : 'zh-CN') + '" href="' + root + other + 'windows/"'));
-  assert(guide.includes('v0.10.0/OpenSkydive-Windows.zip.sha256'));
-  assert.match(guide, /data-bytes="3333071">7748e66d50ed3dfaa4e7d32041358893e1503c75ea4df67284fa3bb79a314ac3</);
+  assert(guide.includes('v0.11.0/OpenSkydive-Windows.zip.sha256'));
+  assert.match(guide, /data-bytes="3359602">e7da9ad3ead87d4a1d3793b268b44713752eb97b76f6e5608229bf9d8bb9530d</);
   assert(!guide.includes('<form') && !guide.includes(' autoplay'));
   if (!zh) assert.doesNotMatch(guide.replace('简体中文', ''), /\p{Script=Han}/u);
   assert(prep.includes("const sourceHash = '" + checksum + "'"));
