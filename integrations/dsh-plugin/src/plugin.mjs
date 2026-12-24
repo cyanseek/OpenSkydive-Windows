@@ -190,6 +190,7 @@ export function apply(ctx, config = {}) {
   const bridge = config.bridge || new OpenSkydiveMcpBridge({
     executablePath: config.executablePath,
     approval: config.approval || 'ask',
+    visualHud: config.visualHud !== false,
     language: config.language || 'zh',
     timeoutMs: config.timeoutMs,
     command: config.command,

@@ -41,6 +41,7 @@ export class OpenSkydiveMcpBridge {
     const command = resolveMcpExecutable(this.options)
     const args = []
     if (this.options.approval === 'auto') args.push('--approval', 'auto')
+    if (this.options.visualHud === false) args.push('--no-visual-hud')
     if (this.options.language === 'zh') args.push('--zh')
     else if (this.options.language === 'en') args.push('--en')
     return { command, args }
@@ -86,7 +87,7 @@ export class OpenSkydiveMcpBridge {
       {
         protocolVersion: DEFAULT_PROTOCOL,
         capabilities: {},
-        clientInfo: { name: 'openskydive-dsh-plugin', version: '0.9.0' },
+        clientInfo: { name: 'openskydive-dsh-plugin', version: '0.9.1' },
       },
       { signal, timeoutMs: this.options.timeoutMs ?? 15000 }
     )

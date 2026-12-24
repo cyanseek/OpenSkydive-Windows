@@ -100,7 +100,13 @@ namespace DeskPilot
 
             // 1. Capabilities and --print-config for all 5 agent clients
             var caps = Parse(McpProtocol.CapabilitiesJson("ask"));
-            Assert((string)caps["schema"] == "openskydive.mcp.v1" && (string)caps["version"] == "0.9.0", "Capabilities schema and version");
+            Assert((string)caps["schema"] == "openskydive.mcp.v1" && (string)caps["version"] == "0.9.1", "Capabilities schema and version");
+            var hudCaps = (Dictionary<string, object>)caps["visual_hud"];
+            Assert((bool)hudCaps["enabled"] && (bool)hudCaps["black_ai_cursor"] && (bool)hudCaps["window_status_frame"] && (bool)hudCaps["click_through"],
+                "Capabilities advertise click-through black AI cursor and window status HUD");
+            var capsNoHud = Parse(McpProtocol.CapabilitiesJson("ask", false));
+            Assert(!(bool)((Dictionary<string, object>)capsNoHud["visual_hud"])["enabled"],
+                "Capabilities reflect --no-visual-hud override");
             Assert(((object[])caps["tools"]).Length == 9, "Nine MCP tools advertised");
             foreach (var client in new[] { "gemini", "antigravity", "dsh", "codex", "claude", "all" }) {
                 string cfg = McpProtocol.PrintConfig(client, @"D:\Apps\OpenSkydive.Mcp.exe", "ask");

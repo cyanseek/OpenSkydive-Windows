@@ -1,7 +1,7 @@
 {
   "name": "openskydive-windows",
   "displayName": "OpenSkydive for Windows",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Zero-dependency Windows desktop assistant MCP server and skill: UIA semantic grounding, on-device Windows OCR, QQ/WeChat zero-content preflight, click-through screen overlays, Office chart editing, and approval-gated actions.",
   "repository": "https://github.com/cyanseek/OpenSkydive-Windows",
   "suggestedPrompts": [

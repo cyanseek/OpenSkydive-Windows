@@ -6,7 +6,7 @@
 [![MCP: Gemini · DSH · Codex · Claude](https://img.shields.io/badge/MCP-Gemini%20%C2%B7%20DSH%20%C2%B7%20Codex%20%C2%B7%20Claude-6E56CF)](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[Download Portable ZIP (v0.9.0 · 3.1 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Connect Gemini / DSH / MCP](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents) · [Why OpenSkydive](#why-openskydive-for-windows) · [Quick start](#quick-start) · [Watch five demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [简体中文](README.zh-CN.md)
+**[Download Portable ZIP (v0.9.1 · 3.1 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Connect Gemini / DSH / MCP](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents) · [Why OpenSkydive](#why-openskydive-for-windows) · [Quick start](#quick-start) · [Watch five demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [简体中文](README.zh-CN.md)
 
 **Let Gemini (Antigravity / Gemini CLI), DeepSeek (DeepSeek Harness `dsh` / `deepseek-flash`), Codex, Claude Code — or your own voice — operate Windows safely with zero Python or Node.js runtime required.**
 
@@ -14,13 +14,13 @@ OpenSkydive for Windows is an independent, native `.NET Framework 4.8` open-sour
 
 ## Why OpenSkydive for Windows?
 
-| Dimension | OpenSkydive for Windows (v0.9.0) | Typical Python / Electron / macOS-first Skydive clones |
+| Dimension | OpenSkydive for Windows (v0.9.1) | Typical Python / Electron / macOS-first Skydive clones |
 | --- | --- | --- |
 | **Runtime & footprint** | **~3.1 MB portable ZIP**, built with Windows’ built-in `.NET 4.8` compiler (`csc.exe`). Zero Python, Node.js, or Electron runtime needed for `OpenSkydive.exe`, `OpenSkydive.Mcp.exe`, and `OpenSkydive.Check.exe`. | Often requires Python venvs, Electron/Chromium bundles, or macOS-only Swift builds. |
 | **Multi-agent & model openness** | **Any agent can drive it**: native MCP stdio server (`2024-11-05`–`2025-11-25`, NDJSON + `Content-Length`), Antigravity plugin, Gemini CLI extension, native DeepSeek Harness (`dsh`) Cordis plugin, plus Codex & Claude configs. Built-in Vision supports **Gemini** (2/3/4 Flash low-latency presets), **DeepSeek** (`deepseek-flash`, fast-action thinking disabled), OpenAI, Anthropic, and Local endpoints. | Often locked to one subscription or missing native Gemini CLI / Antigravity / DSH Cordis integration. |
 | **Semantic & local-first grounding** | **Windows UI Automation (`0..1000` grid) + on-device Windows OCR** before sending pixels (`~195 ms` UIA snapshot and `~849 ms` passive capture + OCR measured locally). No screenshot upload in Local mode. | Vision-only screenshot loops cost more latency and tokens even for simple labeled buttons or text reads. |
 | **Windows-native workflows** | **QQ / WeChat zero-content multi-instance & cross-desktop preflight** (no title/chat leak), minimized/tray window restore by exact PID, **native Excel & PowerPoint COM chart editing** (no macros or screenshots), and hover-pinned **“Click here”**. | Rarely handles WeChat/QQ tray recovery, cloaked virtual desktops, or native Office COM chart objects. |
-| **Safety & human takeover** | **Click-through WPF visual guidance** without moving your mouse (`skydive_guide_overlay`), `dry_run` previews, per-action confirmation in default `ask` mode, hard exclusion of terminals/shells/password managers/password fields, and **instant yield on physical mouse or keyboard input**. | Background automation can steal focus or race against the user’s mouse without strict input-yield checks. |
+| **Live takeover visibility & safety** | **Flashing jet-black AI virtual cursor** (white outline + pulsing halo + click ripple, unmistakable vs. your white Windows cursor) + **click-through window status frame** (`Observing` emerald / `Review` dashed amber / `AI Active` pulsing coral) across GUI & MCP. Plus `skydive_guide_overlay`, `dry_run`, default `ask` approval, terminal/password exclusions, and **instant yield on physical mouse or keyboard input**. | Background automation can inspect or click windows silently without clear on-screen AI cursor distinction or strict input-yield checks. |
 
 ## Connect Gemini, DeepSeek Harness (DSH) and other MCP agents
 
@@ -48,6 +48,14 @@ dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
 ```
 
 [Full MCP tool table, approval modes and safety boundaries](manual/windows.md#operate-from-gemini-deepseek-harness-dsh-codex-and-claude-mcp) · [Gemini CLI context guide](integrations/gemini-cli/GEMINI.md) · [Agent skill](skills/openskydive-windows/SKILL.md)
+
+### Know at a glance when AI is watching or taking over
+
+Whenever OpenSkydive — whether driven by voice/text in `OpenSkydive.exe` or by Gemini, DeepSeek Harness (`dsh`), Codex, or Claude via `OpenSkydive.Mcp.exe` — observes or operates a window (such as QQ, WeChat, Excel, or a browser), a **100% click-through visual HUD** appears over that window without stealing focus or blocking your input:
+
+- **Flashing black AI virtual cursor** (`#0B0F17` jet-black arrow with crisp white border, pulsing ring, motion trail, click ripple, and `AI` tag) so you can instantly distinguish AI activity from your own white Windows mouse cursor.
+- **Target window status frame & pill**: **emerald** (`Observing · Read-only`) during UIA inspection, local OCR, or window capture; **dashed amber** (`Review required`) while awaiting approval; **pulsing coral** (`AI Active · Move mouse or Esc×2 to take over`) during live clicks, typing, keys, or Office chart edits.
+- **Zero-content preflight stays invisible**: `OpenSkydive.Check.exe` and `skydive_preflight_chat` never wake windows or show overlays. Pass `--no-visual-hud` for headless automation.
 
 ---
 

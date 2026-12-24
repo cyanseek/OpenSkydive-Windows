@@ -34,7 +34,7 @@ namespace DeskPilot
             ForgetGuide();
             CancelTask();
             voice.Dispose(); UpdateVoice();
-            ink.Clear(); lastMark=null; interruptedLocal=null;
+            ink.Clear(); hud.Hide(); lastMark=null; interruptedLocal=null;
             if (message) Status=T("Stopped. Microphone off.","已停止，麦克风已关闭。");
         }
         void CancelTask()
@@ -332,11 +332,16 @@ namespace DeskPilot
             if (step.kind=="arm" && !selected.Arm)
                 throw new InvalidOperationException(T("Select the Arm Desk browser tab first.","请先选择 Arm Desk 浏览器窗口。"));
             var title=Native.Title(selected.Handle);
+            string actionLabel=ActionName(step.kind);
             string detail=selected.App+"  ·  "+title+"\n"+Describe(step);
             if (step.IsPointer || step.kind=="scroll") {
                 detail+="   ("+step.x+", "+step.y+")";
                 if (step.kind=="drag") detail+=" → ("+step.x2+", "+step.y2+")";
-                ink.Draw(Bar,selected,box,step,ActionName(step.kind));
+                ink.Draw(Bar,selected,box,step,actionLabel);
+            }
+            hud.Show(box,AgentHudMode.Pending,selected.App,actionLabel);
+            if (step.IsPointer || step.kind=="scroll") {
+                hud.MoveCursor(box,box.At(step.x,step.y),actionLabel,false);
             }
             bool pinned=!viaModel && recheck!=null;
             if (!viaModel && !pinned) pendingLocal=step;
@@ -347,40 +352,51 @@ namespace DeskPilot
                 if (pinned) caution=T("Check the marked button. Moving the mouse to approve does not change the target.",
                     "请核对标记的按钮。移开鼠标去确认不会更换目标。");
                 await AskWindow(selected,box,detail+"\n"+caution,token);
+            } catch {
+                hud.Hide();
+                throw;
             } finally {
                 if (pendingLocal==step) pendingLocal=null;
                 if (!token.IsCancellationRequested) ink.Clear();
             }
-            await Focus(selected,box,token);
-            if (title!=Native.Title(selected.Handle)) throw new OperationCanceledException();
-            uint input=Native.Last;
-            await Task.Delay(Delay/2,token);
-            selected.EnsureActive(box);
-            if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
-            if (step.IsPointer || step.kind=="scroll") {
-                if (!viaModel && !pinned && step.kind=="click") {
-                    var fresh = new Step("click",step.text);
-                    await Task.Run(()=>selected.Locate(fresh,box,token),token);
-                    token.ThrowIfCancellationRequested();
-                    if (fresh.x!=step.x || fresh.y!=step.y || Native.Last!=input) throw new OperationCanceledException();
-                }
-                if (recheck!=null) {
-                    await recheck();
+            bool completed=false;
+            try {
+                hud.Show(box,AgentHudMode.Operating,selected.App,actionLabel);
+                await Focus(selected,box,token);
+                if (title!=Native.Title(selected.Handle)) throw new OperationCanceledException();
+                uint input=Native.Last;
+                await Task.Delay(Delay/2,token);
+                selected.EnsureActive(box);
+                if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
+                if (step.IsPointer || step.kind=="scroll") {
+                    if (!viaModel && !pinned && step.kind=="click") {
+                        var fresh = new Step("click",step.text);
+                        await Task.Run(()=>selected.Locate(fresh,box,token),token);
+                        token.ThrowIfCancellationRequested();
+                        if (fresh.x!=step.x || fresh.y!=step.y || Native.Last!=input) throw new OperationCanceledException();
+                    }
+                    if (recheck!=null) {
+                        await recheck();
+                        token.ThrowIfCancellationRequested();
+                        selected.EnsureActive(box);
+                        if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
+                    }
+                    await Native.Pointer(selected,box,step,Delay,token,pinned ? recheck : null,(pt,flash)=>hud.MoveCursor(box,pt,actionLabel,flash));
+                } else if (step.kind=="arm") {
+                    await Arm(selected,box,step.text,input,token);
+                } else {
+                    await Task.Run(()=>selected.CheckFocus(step.kind=="type",false),token);
                     token.ThrowIfCancellationRequested();
                     selected.EnsureActive(box);
                     if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
+                    selected.CheckTitle();
+                    if (step.kind=="key") Native.Press(step.text);
+                    else if (step.kind=="type") Native.TypeText(step.text);
                 }
-                await Native.Pointer(selected,box,step,Delay,token,pinned ? recheck : null);
-            } else if (step.kind=="arm") {
-                await Arm(selected,box,step.text,input,token);
-            } else {
-                await Task.Run(()=>selected.CheckFocus(step.kind=="type",false),token);
-                token.ThrowIfCancellationRequested();
-                selected.EnsureActive(box);
-                if (input!=Native.Last || Native.Held) throw new OperationCanceledException();
-                selected.CheckTitle();
-                if (step.kind=="key") Native.Press(step.text);
-                else if (step.kind=="type") Native.TypeText(step.text);
+                completed=true;
+            } finally {
+                if (completed) hud.AutoHide(650);
+                else hud.Hide();
             }
             // A user can change tabs in the same HWND while the app settles.
             uint afterAction=viaModel ? Native.Last : 0;
@@ -483,31 +499,42 @@ namespace DeskPilot
                 selected.CheckTitle();
                 await Focus(selected,box,token);
                 Status=T("Looking at the selected window","正在观察所选窗口")+"  ·  "+i+"/8";
-                uint input=Native.Last;
-                var png=await Task.Run(()=>selected.Capture(box),token);
-                token.ThrowIfCancellationRequested();
-                selected.EnsureActive(box); selected.CheckTitle();
-                if (Native.Last!=input || Vision.Status!=provider) throw new OperationCanceledException();
-                var step=await Predict(goal,i==1 ? reference : history,png,selected,input,token,attached==null ? null : attached.Png);
-                attached=null;
-                reference="";
-                token.ThrowIfCancellationRequested();
-                selected.EnsureActive(box); selected.CheckTitle();
-                if (Native.Last!=input) throw new OperationCanceledException();
-                if (step==null) throw new InvalidOperationException(Ui.T("No model action.","视觉模型没有返回动作。"));
-                step.Validate(true);
-                if (step.kind=="done" || step.kind=="ask") { Status=step.text; return; }
-                if (step.IsMark) {
-                    ink.Draw(Bar,selected,box,step,step.text);
-                    if (step.kind=="point" || step.kind=="circle") RememberGuide(selected,box,provider,step);
-                    else Status=step.text;
-                    return;
-                }
-                if (step.kind=="wait") {
-                    await Task.Delay(750,token);
+                hud.Show(box,AgentHudMode.Observing,selected.App,T("Vision "+i+"/8","视觉查看 "+i+"/8"),0,true);
+                Step step;
+                try {
+                    uint input=Native.Last;
+                    var png=await Task.Run(()=>selected.Capture(box),token);
+                    token.ThrowIfCancellationRequested();
+                    selected.EnsureActive(box); selected.CheckTitle();
+                    if (Native.Last!=input || Vision.Status!=provider) throw new OperationCanceledException();
+                    step=await Predict(goal,i==1 ? reference : history,png,selected,input,token,attached==null ? null : attached.Png);
+                    attached=null;
+                    reference="";
+                    token.ThrowIfCancellationRequested();
+                    selected.EnsureActive(box); selected.CheckTitle();
                     if (Native.Last!=input) throw new OperationCanceledException();
-                } else {
+                    if (step==null) throw new InvalidOperationException(Ui.T("No model action.","视觉模型没有返回动作。"));
+                    step.Validate(true);
+                    if (step.kind=="done" || step.kind=="ask") { hud.Hide(); Status=step.text; return; }
+                    if (step.IsMark) {
+                        hud.Hide();
+                        ink.Draw(Bar,selected,box,step,step.text);
+                        if (step.kind=="point" || step.kind=="circle") RememberGuide(selected,box,provider,step);
+                        else Status=step.text;
+                        return;
+                    }
+                    if (step.kind=="wait") {
+                        await Task.Delay(750,token);
+                        if (Native.Last!=input) throw new OperationCanceledException();
+                    }
+                } catch {
+                    hud.Hide();
+                    throw;
+                }
+                if (step.kind!="wait") {
                     await RequestAction(step,box,true,token);
+                } else {
+                    hud.Hide();
                 }
                 history+="\n"+i+" "+step.kind+" "+step.x+","+step.y+" "+step.text;
             }

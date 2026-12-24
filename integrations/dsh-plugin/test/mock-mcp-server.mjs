@@ -14,7 +14,7 @@ rl.on('line', (line) => {
       result: {
         protocolVersion: msg.params?.protocolVersion || '2025-03-26',
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'openskydive-windows-mock', version: '0.9.0' },
+        serverInfo: { name: 'openskydive-windows-mock', version: '0.9.1' },
       },
     }) + '\n')
     return

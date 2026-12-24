@@ -101,7 +101,13 @@ namespace DeskPilot
             CheckRegion(area,token);
             uint input=Native.Last;
             Status=T("Looking at the selected region · 1/1","正在查看选区 · 1/1");
-            var step=await Predict(goal,"",image.Png,selected,input,token,null,true);
+            hud.Show(box,AgentHudMode.Observing,selected.App,T("Region 1/1","选区查看 1/1"),0,true);
+            Step step;
+            try {
+                step=await Predict(goal,"",image.Png,selected,input,token,null,true);
+            } finally {
+                hud.Hide();
+            }
             CheckRegion(area,token);
             selected.EnsureActive(box);
             if (input!=Native.Last) throw new OperationCanceledException();

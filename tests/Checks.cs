@@ -39,6 +39,7 @@ namespace DeskPilot
             }
             ChartCommands();
             AppRules();
+            OverlayTests();
 #if VISION
             VisionTests();
 #endif

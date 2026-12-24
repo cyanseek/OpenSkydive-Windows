@@ -13,8 +13,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("OpenSkydive")]
 [assembly: AssemblyDescription("Voice and text desktop guidance for Windows")]
 [assembly: AssemblyProduct("OpenSkydive")]
-[assembly: AssemblyVersion("0.9.0.0")]
-[assembly: AssemblyFileVersion("0.9.0.0")]
+[assembly: AssemblyVersion("0.9.1.0")]
+[assembly: AssemblyFileVersion("0.9.1.0")]
 
 namespace DeskPilot
 {
@@ -29,7 +29,7 @@ namespace DeskPilot
                 if (args.Contains("--en")) pref.Language="en";
                 if (args.Contains("--zh")) pref.Language="zh";
                 Ui.Zh=pref.Language=="zh";
-                var host=new Session(pref);
+                var host=new Session(pref, true, !args.Contains("--no-visual-hud"));
                 app.MainWindow=host.Bar;
                 host.Bar.Loaded+=async (s,e)=>{
                     if (args.Contains("--demo")) host.ShowPractice();
@@ -76,6 +76,7 @@ namespace DeskPilot
         readonly Preferences prefs;
         readonly bool register;
         readonly Ink ink=new Ink();
+        readonly AgentOverlay hud;
         readonly DispatcherTimer timer=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(22) };
         static readonly string[] shortcuts={ "Ctrl+Alt+Space","Ctrl+Shift+K","Ctrl+Alt+Z","Ctrl+Space" };
         internal Practice practice;
@@ -100,10 +101,11 @@ namespace DeskPilot
             }
         }
         bool IsDemo { get { return practice!=null && target!=null && Ui.Handle(practice.Window)==target.Handle; } }
-        internal Session(Preferences settings, bool registerHotKey=true)
+        internal Session(Preferences settings, bool registerHotKey=true, bool visualHud=true)
         {
             prefs=settings;
             register=registerHotKey;
+            hud=new AgentOverlay(Bar.Dispatcher, visualHud);
             var a=SystemParameters.WorkArea;
             Bar.Width=Math.Min(582,a.Width);
             Bar.Left=a.Left+(a.Width-Bar.Width)/2;
@@ -120,6 +122,7 @@ namespace DeskPilot
             Bar.Closing+=(s,e)=>{
                 timer.Stop();
                 Stop(false);
+                hud.Dispose();
                 if (hotkeyRegistered) Native.UnregisterHotKey(Ui.Handle(Bar),1);
                 if (practice!=null) practice.Window.Close();
             };

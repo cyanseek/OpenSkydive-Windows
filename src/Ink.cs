@@ -70,7 +70,7 @@ namespace DeskPilot
                     Canvas.SetLeft(outline,x-rx); Canvas.SetTop(outline,y-ry); canvas.Children.Add(outline);
                 }
                 if (!ring) {
-                    var pointer=new Path { Data=Geometry.Parse("M0 0 L9 25 L13 16 L24 12 Z"), Fill=accent,Stroke=Ui.Color("#213442"),StrokeThickness=1.5 };
+                    var pointer=AgentHudStyle.CreateBlackPointer(0.92);
                     Canvas.SetLeft(pointer,x); Canvas.SetTop(pointer,y); canvas.Children.Add(pointer);
                 }
             }

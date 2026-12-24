@@ -193,6 +193,16 @@ OpenSkydive 不会保存文档。Office 自带的自动保存、加载项或事�
 
 仅在完全信任的本地自动化场景下使用 `--approval auto` 跳过确认弹窗；即便在 `auto` 模式下，排除列表、密码框拦截和用户物理键鼠接管保护仍保持生效。
 
+### 实时闪烁黑色 AI 光标与接管状态框
+
+`OpenSkydive.exe` 与 `OpenSkydive.Mcp.exe` 在查看或操作任意非排除目标窗口（如 QQ、微信、Excel、浏览器）时，都会显示完全鼠标穿透、不抢焦点的 WPF 状态层（`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）：
+
+- **闪烁黑色 AI 虚拟光标**：纯黑箭头（`#0B0F17`）+ 亮白描边 + 脉冲闪烁光环 + 轨迹尾迹 + 点击波纹与 `AI` 标签，一眼区分你自己的白色 Windows 系统鼠标。
+- **正在查看（翠绿边框）**：执行 UIA 控件读取（`skydive_inspect_window`）、本机 Windows OCR（`skydive_read_text`、界面读字）或窗口截屏观测（`skydive_observe_window`、视觉模式）时提示只读状态，你的键鼠保持完全自由。
+- **等待确认（琥珀虚线边框）**：等待审批弹窗确认期间，将黑色 AI 光标锁定在拟点击位置供核对。
+- **AI 接管中（橙红脉冲边框）**：执行已确认的点击、拖动、滚动、输入文字、按键或 Office 图表修改时实时显示并提示“动鼠标或双按 Esc 立即接管”；检测到用户操作、取消或停止后立即隐藏。
+- **零内容预检保持静默**：`OpenSkydive.Check.exe` 与 `skydive_preflight_chat` 不唤醒窗口、不显示提示层。无人值守场景可传 `--no-visual-hud`（或在 DSH 插件配置 `visualHud: false`）关闭视觉提示层。
+
 ### 框选区域后用中文语音提问
 
 [看框选过程和指针落点](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/region/)。可以在「图表练习」里试试“指出图例”。

@@ -82,6 +82,14 @@ test('DSH Cordis plugin registers all 9 tools, forwards image blocks, handles ab
 test('resolveMcpExecutable respects explicit override and env', () => {
   const chosen = resolveMcpExecutable({ executablePath: 'custom-mcp.exe' })
   assert.equal(chosen, 'custom-mcp.exe')
+  if (process.platform === 'win32') {
+    const b = new OpenSkydiveMcpBridge({ executablePath: 'custom-mcp.exe', approval: 'auto', visualHud: false, language: 'zh' })
+    const spec = b._spawnCommand()
+    assert.ok(spec.args.includes('--approval'))
+    assert.ok(spec.args.includes('auto'))
+    assert.ok(spec.args.includes('--no-visual-hud'))
+    assert.ok(spec.args.includes('--zh'))
+  }
 })
 
 const REAL_EXE = resolve(REPO_ROOT, 'dist', 'OpenSkydive.Mcp.exe')
@@ -103,7 +111,11 @@ test(
       const st = await bridge.callTool('skydive_status', {})
       assert.equal(st.isError, false)
       assert.equal(st.data.status, 'ready')
+      assert.equal(st.data.version, '0.9.1')
       assert.equal(st.data.approval_mode, 'ask')
+      assert.equal(st.data.visual_hud.enabled, true)
+      assert.equal(st.data.visual_hud.black_ai_cursor, true)
+      assert.equal(st.data.visual_hud.click_through, true)
       assert.equal(st.data.safety.excludes_terminals_and_password_managers, true)
 
       const apps = await bridge.callTool('skydive_list_apps', { query: 'calc' })

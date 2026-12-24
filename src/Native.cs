@@ -44,7 +44,7 @@ namespace DeskPilot
         [DllImport("user32.dll")] internal static extern int SetWindowLong(IntPtr w, int idx, int value);
         [DllImport("user32.dll")] internal static extern bool GetCursorPos(out Point point);
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
-        [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
+        [DllImport("user32.dll")] internal static extern IntPtr WindowFromPoint(Point p);
         [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr w, uint flags);
         [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LastInput i);
         [DllImport("user32.dll")] internal static extern short GetAsyncKeyState(int key);
@@ -104,21 +104,25 @@ namespace DeskPilot
         {
             Send(text.SelectMany(c => new[] { Stroke(c,false,true), Stroke(c,true,true) }).ToArray());
         }
-        internal static async Task Pointer(Target target, Box b, Step step, int delay, CancellationToken token, Func<Task> beforeClick=null)
+        internal static async Task Pointer(Target target, Box b, Step step, int delay, CancellationToken token, Func<Task> beforeClick=null, Action<Point, bool> onCursor=null)
         {
             var start = b.At(step.x,step.y);
             var end = b.At(step.x2,step.y2);
             Point cursor;
             if (!GetCursorPos(out cursor)) throw new InvalidOperationException(Ui.T("Pointer unavailable.","鼠标指针不可用。"));
             if (IsCovered(target.Handle,start)) throw new InvalidOperationException(Ui.T("The control is covered. Move the bar and retry.","控件被遮挡，请移开悬浮条后重试。"));
+            if (onCursor!=null) onCursor(cursor, false);
             int n = Math.Max(2,delay/30);
             uint tick = Last;
             for (int i=1; i<=n; i++) {
                 await Task.Delay(15, token);
                 target.EnsureActive(b);
                 if (tick != Last || Held) throw new OperationCanceledException();
-                if (!SetCursorPos(cursor.X + (start.X-cursor.X)*i/n, cursor.Y + (start.Y-cursor.Y)*i/n))
+                int nx = cursor.X + (start.X-cursor.X)*i/n;
+                int ny = cursor.Y + (start.Y-cursor.Y)*i/n;
+                if (!SetCursorPos(nx, ny))
                     throw new InvalidOperationException(Ui.T("Windows blocked pointer movement.","Windows 阻止了移动鼠标。"));
+                if (onCursor!=null) onCursor(new Point(nx, ny), false);
                 tick=Last;
             }
             token.ThrowIfCancellationRequested();
@@ -134,6 +138,7 @@ namespace DeskPilot
             if (!GetCursorPos(out cursor) || cursor!=start || Held || IsCovered(target.Handle,start))
                 throw new OperationCanceledException();
             target.CheckTitle();
+            if (onCursor!=null) onCursor(start, true);
             if (step.kind=="scroll") Send(MouseInput(0x800, step.text=="up" ? 360 : -360));
             else if (step.kind=="rightclick") Send(MouseInput(8),MouseInput(16));
             else if (step.kind=="doubleclick") Send(MouseInput(2),MouseInput(4),MouseInput(2),MouseInput(4));
@@ -149,8 +154,10 @@ namespace DeskPilot
                         var p = new Point(start.X + (end.X-start.X)*i/n,start.Y + (end.Y-start.Y)*i/n);
                         if (tick!=Last || !Down(1) || IsCovered(target.Handle,p) || !SetCursorPos(p.X,p.Y))
                             throw new OperationCanceledException();
+                        if (onCursor!=null) onCursor(p, false);
                         tick=Last;
                     }
+                    if (onCursor!=null) onCursor(end, true);
                 } finally { Send(MouseInput(4)); }
             }
         }

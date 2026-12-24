@@ -193,6 +193,16 @@ Click **Local** to configure a provider, or open **Settings → Vision settings*
 
 Pass `--approval auto` only for trusted local automation where you accept skipping the confirmation prompt; exclusion rules, password-field checks and physical-input yield remain active in both modes.
 
+### Live black AI cursor and takeover status HUD
+
+Both `OpenSkydive.exe` and `OpenSkydive.Mcp.exe` display a click-through, non-activating WPF visual HUD (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`) over the active target window so you always know when AI is watching or controlling an app (for example QQ, WeChat, Excel, or a browser):
+
+- **Flashing black AI virtual cursor** (`#0B0F17` jet-black arrow with crisp white stroke, pulsing halo, motion trail, click ripple, and `AI` tag) — clearly distinguished from your white Windows OS cursor.
+- **Observing (emerald frame):** shown during UIA control inspection (`skydive_inspect_window`), local Windows OCR (`skydive_read_text`, GUI Read text), and window capture (`skydive_observe_window`, GUI Vision) while your mouse and keyboard remain free.
+- **Review required (dashed amber frame):** shown while an approval dialog is waiting for confirmation, pinning the black AI cursor on the proposed destination.
+- **AI Active (pulsing coral frame):** shown during approved clicks, drags, scrolls, typing, keystrokes, and Office chart edits, reminding you to move your mouse or press Esc twice to take over immediately. Disappears immediately on user input, cancellation, or Stop.
+- **Zero-content preflight stays invisible:** `OpenSkydive.Check.exe` and `skydive_preflight_chat` never wake windows or show overlays. Pass `--no-visual-hud` (or `visualHud: false` in the DSH plugin config) to disable the visual HUD in headless runs.
+
 ### Ask about one screen region
 
 [Watch the selection and the pointer](https://cyanseek.github.io/OpenSkydive-Windows/watch/region/). In the built-in Practice window, try “Show me the legend.”

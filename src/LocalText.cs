@@ -150,6 +150,7 @@ namespace DeskPilot
             await Focus(selected,bounds,token);
             if (!reading.Wait(0)) throw new InvalidOperationException(T("A read is still finishing.","上次识别尚未结束。"));
             Status=T("Reading on this PC…","正在本机识别…");
+            hud.Show(bounds,AgentHudMode.Observing,selected.App,T("Local OCR","本机 OCR 读取"),0,true);
             using (var limit=CancellationTokenSource.CreateLinkedTokenSource(token)) {
                 var local=limit.Token;
                 uint input=Native.Last;
@@ -169,6 +170,7 @@ namespace DeskPilot
                 try {
                     var finished=await Task.WhenAny(scan,Task.Delay(12000,token));
                     if (finished!=scan) {
+                        hud.Hide();
                         limit.Cancel();
                         IgnoreLateRead(scan);
                         token.ThrowIfCancellationRequested();
@@ -180,6 +182,7 @@ namespace DeskPilot
                     selected.EnsureActive(bounds);
                     selected.CheckTitle();
                     if (selected!=target || Native.Last!=input) throw new OperationCanceledException();
+                    hud.Hide();
                     if (lines==null) {
                         Status=T("Install a Windows OCR language first.","请先安装 Windows 文字识别语言。");
                     } else if (lines.Length==0) {
@@ -189,8 +192,9 @@ namespace DeskPilot
                         ShowText(lines,group);
                         Status=T("Local text ready. Close it to clear the view.","已在本机识别，关闭窗口即可清除结果。");
                     }
-                } catch (OperationCanceledException) { throw; }
+                } catch (OperationCanceledException) { hud.Hide(); throw; }
                 catch (Exception) {
+                    hud.Hide();
                     Status=T("Windows could not read this window. Check the OCR language or try a smaller window.",
                              "Windows 未能读取此窗口。请检查文字识别语言或缩小窗口后再试。");
                 }

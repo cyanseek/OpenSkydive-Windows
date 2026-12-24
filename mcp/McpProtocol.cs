@@ -62,7 +62,7 @@ namespace DeskPilot
     internal static class McpProtocol
     {
         internal const string ServerName = "openskydive-windows";
-        internal const string ServerVersion = "0.9.0";
+        internal const string ServerVersion = "0.9.1";
         internal const string CapabilitiesSchema = "openskydive.mcp.v1";
         internal static readonly string[] SupportedProtocols = new[] {
             "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"
@@ -84,7 +84,7 @@ namespace DeskPilot
             return new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024, RecursionLimit = 64 };
         }
 
-        internal static string CapabilitiesJson(string approvalMode)
+        internal static string CapabilitiesJson(string approvalMode, bool visualHud = true)
         {
             return Json().Serialize(new {
                 schema = CapabilitiesSchema,
@@ -94,6 +94,13 @@ namespace DeskPilot
                 protocols = SupportedProtocols,
                 approval_mode = approvalMode,
                 approval_modes = new[] { "ask", "auto" },
+                visual_hud = new {
+                    enabled = visualHud,
+                    black_ai_cursor = true,
+                    window_status_frame = true,
+                    click_through = true,
+                    modes = new[] { "observing", "pending", "operating" }
+                },
                 clients = new[] { "gemini", "antigravity", "dsh", "codex", "claude" },
                 tools = ToolNames,
                 safety = new {
@@ -188,7 +195,7 @@ namespace DeskPilot
             return new object[] {
                 new {
                     name = "skydive_status",
-                    description = "Check OpenSkydive for Windows runtime capabilities: OS, display DPI, installed Windows OCR languages, desktop speech recognizers, approval policy, and excluded safety apps.",
+                    description = "Check OpenSkydive for Windows runtime capabilities: OS, display DPI, installed Windows OCR languages, desktop speech recognizers, visual takeover HUD (black AI cursor + status frame), approval policy, and excluded safety apps.",
                     inputSchema = new { type = "object", properties = new Dictionary<string, object>(), additionalProperties = false },
                     annotations = ro
                 },
@@ -303,7 +310,7 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_act",
-                    description = "Perform one verified, approval-gated desktop action on a non-excluded window: click, doubleclick, rightclick, drag, type, key, scroll, restore (wake minimized/hidden window), or office_chart (native Excel/PowerPoint chart edit). Supports UIA control targeting, normalized 0..1000 coordinates, and dry_run preview. Yields immediately on physical user input.",
+                    description = "Perform one verified, approval-gated desktop action on a non-excluded window: click, doubleclick, rightclick, drag, type, key, scroll, restore (wake minimized/hidden window), or office_chart (native Excel/PowerPoint chart edit). Shows a live click-through black AI cursor and target-window takeover frame while active, supports UIA control targeting, normalized 0..1000 coordinates, and dry_run preview. Yields immediately on physical user input.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {

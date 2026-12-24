@@ -18,6 +18,7 @@ namespace DeskPilot
             string printClient = null;
             bool showCapabilities = false;
             bool zh = false;
+            bool visualHud = true;
 
             for (int i = 0; i < args.Length; i++) {
                 string a = args[i];
@@ -27,6 +28,10 @@ namespace DeskPilot
                     zh = true;
                 } else if (a == "--en") {
                     zh = false;
+                } else if (a == "--no-visual-hud") {
+                    visualHud = false;
+                } else if (a == "--visual-hud") {
+                    visualHud = true;
                 } else if (a == "--stdio") {
                     // Default mode.
                 } else if (a == "--approval" && i + 1 < args.Length) {
@@ -47,7 +52,7 @@ namespace DeskPilot
             Ui.Zh = zh;
 
             if (showCapabilities) {
-                Console.Out.WriteLine(McpProtocol.CapabilitiesJson(approval));
+                Console.Out.WriteLine(McpProtocol.CapabilitiesJson(approval, visualHud));
                 return 0;
             }
 
@@ -62,7 +67,7 @@ namespace DeskPilot
                 return 0;
             }
 
-            using (var backend = new WindowsMcpBackend(approval))
+            using (var backend = new WindowsMcpBackend(approval, visualHud))
             using (var stdin = Console.OpenStandardInput())
             using (var stdout = Console.OpenStandardOutput()) {
                 McpProtocol.ServeLoop(backend, stdin, stdout);

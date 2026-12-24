@@ -23,22 +23,26 @@ namespace DeskPilot
     internal sealed class WindowsMcpBackend : IMcpBackend, IDisposable
     {
         readonly string approvalMode;
+        readonly bool visualHud;
         readonly Thread uiThread;
         readonly ManualResetEventSlim uiReady = new ManualResetEventSlim(false);
         Dispatcher uiDispatcher;
+        AgentOverlay hud;
         Window activeOverlay;
         DispatcherTimer overlayTimer;
 
         public string ApprovalMode { get { return approvalMode; } }
 
-        internal WindowsMcpBackend(string mode)
+        internal WindowsMcpBackend(string mode, bool showVisualHud = true)
         {
             approvalMode = mode == "auto" ? "auto" : "ask";
+            visualHud = showVisualHud;
             uiThread = new Thread(RunUiLoop);
             uiThread.IsBackground = true;
             uiThread.SetApartmentState(ApartmentState.STA);
             uiThread.Start();
             uiReady.Wait(5000);
+            hud = new AgentOverlay(uiDispatcher, visualHud);
         }
 
         void RunUiLoop()
@@ -50,6 +54,9 @@ namespace DeskPilot
 
         public void Dispose()
         {
+            if (hud != null) {
+                try { hud.Dispose(); } catch (Exception) { }
+            }
             var d = uiDispatcher;
             if (d != null && !d.HasShutdownStarted) {
                 try {
@@ -119,6 +126,13 @@ namespace DeskPilot
                     ocr_languages = AvailableOcrLanguages(),
                     speech_recognizers = SpeechStatus(),
                     catalog_apps = AppCatalog.Names,
+                    visual_hud = new {
+                        enabled = visualHud,
+                        black_ai_cursor = true,
+                        window_status_frame = true,
+                        click_through = true,
+                        modes = new[] { "observing", "pending", "operating" }
+                    },
                     safety = new {
                         excludes_terminals_and_password_managers = true,
                         blocks_password_fields = true,
@@ -406,7 +420,14 @@ namespace DeskPilot
                 };
             }
             var sw = Stopwatch.StartNew();
-            var controls = CollectUiaControls(w.Handle, box, maxControls, CancellationToken.None);
+            object[] controls;
+            hud.Show(box, AgentHudMode.Observing, w.App, Ui.T("Inspecting UIA", "UIA 控件读取"), 1800, true);
+            try {
+                controls = CollectUiaControls(w.Handle, box, maxControls, CancellationToken.None);
+            } catch {
+                hud.Hide();
+                throw;
+            }
             sw.Stop();
             return new McpToolOutput {
                 Data = new {
@@ -447,11 +468,14 @@ namespace DeskPilot
 
             byte[] png = null;
             var sw = Stopwatch.StartNew();
+            hud.Show(box, AgentHudMode.Observing, w.App,
+                groupsOnly ? Ui.T("Local OCR (groups)", "本机 OCR 群名") : Ui.T("Local OCR", "本机 OCR 读字"), 1800, true);
             try {
                 png = CapturePassive(w, box, true);
                 var lines = LocalText.Lines(png, CancellationToken.None).GetAwaiter().GetResult();
                 sw.Stop();
                 if (lines == null) {
+                    hud.Hide();
                     return new McpToolOutput {
                         IsError = true,
                         Data = new { status = "ocr_unavailable", error = "No Windows OCR language pack is installed." }
@@ -474,6 +498,9 @@ namespace DeskPilot
                         lines = filtered
                     }
                 };
+            } catch {
+                hud.Hide();
+                throw;
             } finally {
                 if (png != null) Array.Clear(png, 0, png.Length);
             }
@@ -499,17 +526,25 @@ namespace DeskPilot
                 throw new InvalidOperationException("Window bounds are unavailable.");
 
             var sw = Stopwatch.StartNew();
-            byte[] scaledPng = CapturePassive(w, box, false);
-            object[] controls = includeControls ? CollectUiaControls(w.Handle, box, 80, CancellationToken.None) : null;
+            byte[] scaledPng;
+            object[] controls;
             string[] ocrLines = null;
-            if (includeOcr) {
-                byte[] orig = null;
-                try {
-                    orig = CapturePassive(w, box, true);
-                    ocrLines = LocalText.Lines(orig, CancellationToken.None).GetAwaiter().GetResult();
-                } finally {
-                    if (orig != null) Array.Clear(orig, 0, orig.Length);
+            hud.Show(box, AgentHudMode.Observing, w.App, Ui.T("Observing window", "正在查看窗口"), 2000, true);
+            try {
+                scaledPng = CapturePassive(w, box, false);
+                controls = includeControls ? CollectUiaControls(w.Handle, box, 80, CancellationToken.None) : null;
+                if (includeOcr) {
+                    byte[] orig = null;
+                    try {
+                        orig = CapturePassive(w, box, true);
+                        ocrLines = LocalText.Lines(orig, CancellationToken.None).GetAwaiter().GetResult();
+                    } finally {
+                        if (orig != null) Array.Clear(orig, 0, orig.Length);
+                    }
                 }
+            } catch {
+                hud.Hide();
+                throw;
             }
             sw.Stop();
             return new McpToolOutput {
@@ -565,6 +600,10 @@ namespace DeskPilot
                 foreach (bool back in new[] { true, false }) {
                     var outline = new Ellipse { Width = 2 * rx, Height = 2 * ry, Stroke = back ? Ui.Color("#98223138") : accent, StrokeThickness = back ? 6.5 : 3.5 };
                     Canvas.SetLeft(outline, x - rx); Canvas.SetTop(outline, y - ry); canvas.Children.Add(outline);
+                }
+                if (!ring) {
+                    var pointer = AgentHudStyle.CreateBlackPointer(0.95);
+                    Canvas.SetLeft(pointer, x); Canvas.SetTop(pointer, y); canvas.Children.Add(pointer);
                 }
             }
             if (!String.IsNullOrWhiteSpace(label)) {
@@ -623,10 +662,30 @@ namespace DeskPilot
             };
         }
 
-        bool PromptApprovalOnUi(string title, string detail, Native.Box? box, Step previewStep)
+        static string McpActionLabel(string action)
         {
-            if (box.HasValue && previewStep != null && (previewStep.IsPointer || previewStep.kind == "scroll")) {
-                ShowOverlayOnUi(box.Value, previewStep, previewStep.kind, 0);
+            switch (action) {
+                case "click": return Ui.T("Click", "点击");
+                case "doubleclick": return Ui.T("Double-click", "双击");
+                case "rightclick": return Ui.T("Right-click", "右击");
+                case "drag": return Ui.T("Drag", "拖动");
+                case "scroll": return Ui.T("Scroll", "滚动");
+                case "type": return Ui.T("Type", "输入文字");
+                case "key": return Ui.T("Press", "按键");
+                case "office_chart": return Ui.T("Office chart", "修改图表");
+                case "restore": return Ui.T("Restore", "恢复窗口");
+                default: return action;
+            }
+        }
+
+        bool PromptApprovalOnUi(string appName, string title, string detail, Native.Box? box, Step previewStep)
+        {
+            if (box.HasValue) {
+                hud.Show(box.Value, AgentHudMode.Pending, appName, title, 0, false);
+                if (previewStep != null && (previewStep.IsPointer || previewStep.kind == "scroll")) {
+                    hud.MoveCursor(box.Value, box.Value.At(previewStep.x, previewStep.y), title, false);
+                    ShowOverlayOnUi(box.Value, previewStep, title, 0);
+                }
             }
             bool approved = false;
             var dlg = new Window {
@@ -661,6 +720,7 @@ namespace DeskPilot
             } finally {
                 timeout.Stop();
                 CloseOverlayOnUi();
+                if (!approved) hud.Hide();
             }
             return approved;
         }
@@ -687,10 +747,14 @@ namespace DeskPilot
                     return new McpToolOutput { Data = new { status = "already_visible", window = WindowRecord(w) } };
                 }
                 if (approvalMode != "auto") {
-                    bool ok = OnUi(() => PromptApprovalOnUi("Restore", w.App + " · " + w.Title + "\nAction: restore window", null, null));
+                    bool ok = OnUi(() => PromptApprovalOnUi(w.App, McpActionLabel("restore"), w.App + " · " + w.Title + "\nAction: restore window", null, null));
                     if (!ok) return new McpToolOutput { Data = new { status = "declined", action = "restore", window = WindowRecord(w) } };
                 }
                 w.Wake(CancellationToken.None).GetAwaiter().GetResult();
+                Native.Box wokenBox;
+                if (Native.GetWindowRect(w.Handle, out wokenBox) && wokenBox.Width >= 32 && wokenBox.Height >= 32) {
+                    hud.Show(wokenBox, AgentHudMode.Operating, w.App, McpActionLabel("restore"), 900, false);
+                }
                 return new McpToolOutput { Data = new { status = "executed", action = "restore", window = WindowRecord(w) } };
             }
 
@@ -734,10 +798,18 @@ namespace DeskPilot
                     };
                 }
                 if (approvalMode != "auto") {
-                    bool ok = OnUi(() => PromptApprovalOnUi("Office Chart", diff, null, null));
+                    bool ok = OnUi(() => PromptApprovalOnUi(target.App, McpActionLabel("office_chart"), diff, box, null));
                     if (!ok) return new McpToolOutput { Data = new { status = "declined", action = "office_chart", proposal = diff } };
                 }
-                OfficeChart.Inspect(target, guard, info, edit).GetAwaiter().GetResult();
+                bool chartDone = false;
+                try {
+                    hud.Show(box, AgentHudMode.Operating, target.App, McpActionLabel("office_chart"));
+                    OfficeChart.Inspect(target, guard, info, edit).GetAwaiter().GetResult();
+                    chartDone = true;
+                } finally {
+                    if (chartDone) hud.AutoHide(650);
+                    else hud.Hide();
+                }
                 return new McpToolOutput { Data = new { status = "executed", action = "office_chart", window = WindowRecord(w), applied = diff } };
             }
 
@@ -776,41 +848,51 @@ namespace DeskPilot
                 };
             }
 
+            string actionLabel = McpActionLabel(step.kind);
             if (approvalMode != "auto") {
                 string detail = target.App + "  ·  " + target.Title + "\nAction: " + step.kind +
                     (String.IsNullOrEmpty(step.text) ? "" : "  " + step.text) +
                     (step.IsPointer || step.kind == "scroll" ? "  (" + step.x + ", " + step.y + ")" : "");
-                bool ok = OnUi(() => PromptApprovalOnUi(step.kind, detail, box, step));
+                bool ok = OnUi(() => PromptApprovalOnUi(target.App, actionLabel, detail, box, step));
                 if (!ok) {
                     return new McpToolOutput { Data = new { status = "declined", action = step.kind, window = WindowRecord(w) } };
                 }
             }
 
-            target.CheckTitle();
-            if (!box.Equals(target.Bounds())) throw new InvalidOperationException("Target window moved or resized.");
-            uint inputBefore = Native.Last;
-            if (Native.GetForegroundWindow() != target.Handle) {
-                Native.SetForegroundWindow(target.Handle);
-                Thread.Sleep(140);
-            }
-            target.EnsureActive(box);
-            if (Native.Last != inputBefore || Native.Held) {
-                return new McpToolOutput {
-                    Data = new { status = "user_active", error = "User input detected before action dispatch. Yielded cleanly." }
-                };
-            }
-
-            if (step.IsPointer || step.kind == "scroll") {
-                Native.Pointer(target, box, step, 240, CancellationToken.None).GetAwaiter().GetResult();
-            } else if (step.kind == "key" || step.kind == "type") {
-                target.CheckFocus(step.kind == "type", false);
-                target.EnsureActive(box);
+            bool completed = false;
+            try {
+                hud.Show(box, AgentHudMode.Operating, target.App, actionLabel);
                 target.CheckTitle();
-                if (Native.Last != inputBefore || Native.Held) {
-                    return new McpToolOutput { Data = new { status = "user_active", error = "User input detected before typing. Yielded cleanly." } };
+                if (!box.Equals(target.Bounds())) throw new InvalidOperationException("Target window moved or resized.");
+                uint inputBefore = Native.Last;
+                if (Native.GetForegroundWindow() != target.Handle) {
+                    Native.SetForegroundWindow(target.Handle);
+                    Thread.Sleep(140);
                 }
-                if (step.kind == "key") Native.Press(step.text);
-                else Native.TypeText(step.text);
+                target.EnsureActive(box);
+                if (Native.Last != inputBefore || Native.Held) {
+                    return new McpToolOutput {
+                        Data = new { status = "user_active", error = "User input detected before action dispatch. Yielded cleanly." }
+                    };
+                }
+
+                if (step.IsPointer || step.kind == "scroll") {
+                    Native.Pointer(target, box, step, 360, CancellationToken.None, null,
+                        (pt, flash) => hud.MoveCursor(box, pt, actionLabel, flash)).GetAwaiter().GetResult();
+                } else if (step.kind == "key" || step.kind == "type") {
+                    target.CheckFocus(step.kind == "type", false);
+                    target.EnsureActive(box);
+                    target.CheckTitle();
+                    if (Native.Last != inputBefore || Native.Held) {
+                        return new McpToolOutput { Data = new { status = "user_active", error = "User input detected before typing. Yielded cleanly." } };
+                    }
+                    if (step.kind == "key") Native.Press(step.text);
+                    else Native.TypeText(step.text);
+                }
+                completed = true;
+            } finally {
+                if (completed) hud.AutoHide(650);
+                else hud.Hide();
             }
 
             return new McpToolOutput {

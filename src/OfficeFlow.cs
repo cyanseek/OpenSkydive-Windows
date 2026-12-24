@@ -46,24 +46,36 @@ namespace DeskPilot
                 catch (InvalidOperationException) { Approve(false); }
             };
             watch.Start();
+            hud.Show(box,AgentHudMode.Pending,window.App,T("Office chart","图表修改"));
             try { await Ask(detail,token); }
             catch {
+                hud.Hide();
                 // Keep a pending legend available only when the user is
                 // replacing the request. Stop and explicit rejection forget it.
                 if (!token.IsCancellationRequested) legendContext=null;
                 throw;
             } finally { watch.Stop(); }
             legendContext=null;
-            if (window!=target) throw OfficeChart.Changed();
-            await Focus(window,box,token);
-            uint input=Native.Last;
-            await Task.Delay(Delay/2,token);
-            Action guard=()=>{
-                check();
-                window.EnsureActive(box);
-                if (Native.Last!=input || Native.Held) throw new OperationCanceledException();
-            };
-            var changed=await OfficeChart.Inspect(window,guard,selected,edit);
+            if (window!=target) { hud.Hide(); throw OfficeChart.Changed(); }
+            OfficeChart changed;
+            bool done=false;
+            uint input=0;
+            try {
+                hud.Show(box,AgentHudMode.Operating,window.App,T("Office chart","图表修改"));
+                await Focus(window,box,token);
+                input=Native.Last;
+                await Task.Delay(Delay/2,token);
+                Action guard=()=>{
+                    check();
+                    window.EnsureActive(box);
+                    if (Native.Last!=input || Native.Held) throw new OperationCanceledException();
+                };
+                changed=await OfficeChart.Inspect(window,guard,selected,edit);
+                done=true;
+            } finally {
+                if (done) hud.AutoHide(650);
+                else hud.Hide();
+            }
             token.ThrowIfCancellationRequested();
             if (window!=target) return;
             legendContext=edit.Legend!=0 ? changed : null;
