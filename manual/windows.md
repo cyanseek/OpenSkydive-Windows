@@ -162,12 +162,12 @@ Click **Local** to configure a provider, or open **Settings → Vision settings*
 `OpenSkydive.Mcp.exe` exposes OpenSkydive’s native Windows desktop capabilities over standard JSON-RPC 2.0 MCP stdio (supporting both newline-delimited JSON and `Content-Length` framing across MCP protocol versions `2024-11-05` through `2025-11-25`). No Python or Node.js runtime is required to run the server.
 
 ```powershell
-.\OpenSkydive.Mcp.exe --capabilities --background
-.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background
-.\OpenSkydive.Mcp.exe --print-config antigravity --approval auto --background
-.\OpenSkydive.Mcp.exe --print-config gemini --approval auto --background
-.\OpenSkydive.Mcp.exe --print-config dsh --approval auto --background
-.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background
+.\OpenSkydive.Mcp.exe --capabilities --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config antigravity --approval auto --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config gemini --approval auto --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config dsh --approval auto --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background --hud-opacity 0.65
 ```
 
 ### Quick setup by agent
@@ -183,8 +183,8 @@ Click **Local** to configure a provider, or open **Settings → Vision settings*
 | Tool | Purpose | Safety boundary |
 | --- | --- | --- |
 | `skydive_status` | OS, work area, DPI, OCR languages, speech recognizers, default interaction mode, docked count, session/Esc×2 state, visual HUD & approval policy | Read-only |
-| `skydive_session` | Autonomous multi-turn session (`start`, `thinking`, `status`, `end`, `resume`) supporting `mode` (`background` / `foreground`) and optional `dock` + `ratio` | Arms global `Esc×2` kill-switch + idle auto-release |
-| `skydive_dock` | Non-activating split-screen AI lane docking (`dock`, `restore`, `restore_all`, `status`) across 8 zones (`right`, `left`, `top_right`, `bottom_right`, `top_left`, `bottom_left`, `top`, `bottom`, ratio `0.25..0.75`) | Uses `SWP_NOACTIVATE` without stealing focus; saves original bounds for one-call restore |
+| `skydive_session` | Autonomous multi-turn session (`start`, `thinking`, `progress`, `status`, `end`, `resume`) supporting `mode`, `dock` + `ratio`, live progress (`step`/`total_steps`/`progress`/`stage`), `hud_opacity` (`0.15..1.0`), `window_opacity` (`0.25..1.0`), and a green `summary` completion toast on `end` | Arms global `Esc×2` kill-switch + idle auto-release |
+| `skydive_dock` | Non-activating split-screen AI lane docking (`dock`, `opacity`, `restore`, `restore_all`, `status`) across 8 zones (ratio `0.25..0.75`) plus optional semi-transparent ghost `window_opacity` (`0.25..1.0`) and `hud_opacity` (`0.15..1.0`) | Uses `SWP_NOACTIVATE`; skips per-pixel `UpdateLayeredWindow` surfaces safely (`window_opacity_applied: false`); restores bounds & 100% opacity |
 | `skydive_launch_app` | Launch or reuse a verified catalog app (`notepad`, `calc`, `mspaint`, `excel`, `powerpnt`, `winword`, `msedge`, `chrome`, `wechat`, `qq`, or `practice`) with optional `dock`, `ratio`, and `background: true` | Verified system/signed catalog binaries only; restores prior user focus when `background: true` |
 | `skydive_preflight_chat` | Zero-content QQ/WeChat multi-instance & hidden/cloaked check | Read-only, never reads titles/chats or shows HUD |
 | `skydive_list_windows` | Enumerate non-excluded top-level Windows frames and bounds | Excludes terminals and password tools |
@@ -204,17 +204,14 @@ Start `OpenSkydive.Mcp.exe` with `--background` (or pass `mode: "background"` to
 
 Pass `--approval auto` for autonomous LLM loops (combinable with `--background`); exclusion rules, clipboard-paste blocking, password-field checks, physical-input yield, the 5-state black AI cursor HUD, and the global `Esc×2` emergency kill-switch remain active in all modes.
 
-### Live black AI cursor and 5-state status HUD
+### Flicker-free frosted-glass progress HUD, dual opacity & hover auto-fade
 
-Both `OpenSkydive.exe` and `OpenSkydive.Mcp.exe` display a click-through, non-activating WPF visual HUD (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`) over the active target window so you always know when AI is watching, working in background, thinking, or taking over an app:
+Both `OpenSkydive.exe` and `OpenSkydive.Mcp.exe` display a click-through, non-activating WPF visual HUD (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`) engineered for zero flicker during concurrent work:
 
-- **Flashing black AI virtual cursor** (`#0B0F17` jet-black arrow with crisp white stroke, pulsing halo, motion trail, click ripple, and `AI` tag) — clearly distinguished from your white Windows OS cursor.
-- **Observing (emerald frame):** shown during UIA control inspection (`skydive_inspect_window`), local Windows OCR (`skydive_read_text`, GUI Read text), and window capture (`skydive_observe_window`, GUI Vision) while your mouse and keyboard remain free.
-- **AI Background (cyan-teal frame):** shown during zero-mouse background sessions and actions (`Mouse & focus free · Esc×2 to stop`), animating only the virtual black cursor over the AI window.
-- **AI Autonomous / Thinking (electric-blue frame):** kept continuously visible across foreground LLM thinking turns during `skydive_session` so the flashing black AI cursor never disappears unexpectedly between actions.
-- **Review required (dashed amber frame):** shown while an approval dialog is waiting for confirmation, pinning the black AI cursor on the proposed destination.
-- **AI Active (pulsing coral frame):** shown during foreground clicks, drags, scrolls, typing, and keystrokes, reminding you to move your mouse or press Esc twice to take over immediately. Pressing `Esc` twice latches an immediate emergency stop (`stopped_by_user`), hides the black AI cursor, and shows a brief confirmation pill.
-- **Zero-content preflight stays invisible:** `OpenSkydive.Check.exe` and `skydive_preflight_chat` never wake windows or show overlays. Pass `--no-visual-hud` (or `visualHud: false` in the DSH plugin config) to disable the visual HUD in headless runs.
+- **Smooth sinusoidal breathing & cached click-through styles:** Replaces strobe blinking with a gentle breathing curve, caches `SetWindowLong` once per overlay handle (no DWM flicker), and keeps background UIA/OCR reads calmly in cyan-teal without color ping-pong or cursor teleporting.
+- **Dual opacity control & hover auto-fade:** Tune HUD opacity (`--hud-opacity 0.15..1.0`, background default `0.78`, or dynamically via `skydive_dock(action="opacity", hud_opacity=...)`) and optionally make standard Win32/UWP AI target windows semi-transparent (`window_opacity: 0.25..1.0`, restored automatically by `restore`/`restore_all`). Whenever your physical white mouse approaches the top status pill, the pill smoothly fades to `0.26` so it never blocks what you are reading.
+- **Live progress bar & completion toast:** Shows determinate progress (`2/4 · 50% · 00:01` + filled bar) or automatic step count + elapsed timer + smooth gliding bar, and displays a 1.7-second emerald **`100%` completion toast** on `skydive_session(action="end", summary=...)` so normal completion is unmistakable vs. an `Esc×2` stop.
+- **5-state target window frame & zero-content preflight:** **Observing** (emerald), **AI Background** (cyan-teal), **Thinking** (electric blue), **Review required** (dashed amber), and **AI Active** (coral). `OpenSkydive.Check.exe` and `skydive_preflight_chat` stay silent; pass `--no-visual-hud` for headless runs.
 
 ### Ask about one screen region
 

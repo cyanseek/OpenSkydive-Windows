@@ -13,8 +13,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("OpenSkydive")]
 [assembly: AssemblyDescription("Voice and text desktop guidance for Windows")]
 [assembly: AssemblyProduct("OpenSkydive")]
-[assembly: AssemblyVersion("0.11.0.0")]
-[assembly: AssemblyFileVersion("0.11.0.0")]
+[assembly: AssemblyVersion("0.12.0.0")]
+[assembly: AssemblyFileVersion("0.12.0.0")]
 
 namespace DeskPilot
 {
@@ -29,6 +29,12 @@ namespace DeskPilot
                 if (args.Contains("--en")) pref.Language="en";
                 if (args.Contains("--zh")) pref.Language="zh";
                 Ui.Zh=pref.Language=="zh";
+                if (args.Contains("--practice-only")) {
+                    var solo=new Practice();
+                    app.MainWindow=solo.Window;
+                    app.Run(solo.Window);
+                    return;
+                }
                 var host=new Session(pref, true, !args.Contains("--no-visual-hud"));
                 app.MainWindow=host.Bar;
                 host.Bar.Loaded+=async (s,e)=>{

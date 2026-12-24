@@ -35,6 +35,10 @@ namespace DeskPilot
         internal bool AllowForegroundFallback;
         internal bool VerifyAfter;
         internal bool DryRun;
+        internal int? Step;
+        internal int? TotalSteps;
+        internal int? Progress;
+        internal string Stage;
     }
 
     internal sealed class McpLaunchRequest
@@ -44,17 +48,25 @@ namespace DeskPilot
         internal string Dock;
         internal double DockRatio;
         internal bool Background;
+        internal double? WindowOpacity;
         internal int WaitMs;
         internal bool DryRun;
     }
 
     internal sealed class McpSessionRequest
     {
-        internal string Action;
+        internal string Action; // "start", "thinking", "progress", "status", "end", "resume"
         internal long Hwnd;
         internal string App;
         internal int Pid;
         internal string Goal;
+        internal string Stage;
+        internal string Summary;
+        internal int? Step;
+        internal int? TotalSteps;
+        internal int? Progress;
+        internal double? HudOpacity;
+        internal double? WindowOpacity;
         internal string Mode; // "", "background", "foreground"
         internal string Dock;
         internal double DockRatio;
@@ -63,12 +75,14 @@ namespace DeskPilot
 
     internal sealed class McpDockRequest
     {
-        internal string Action; // "dock", "restore", "restore_all", "status"
+        internal string Action; // "dock", "opacity", "restore", "restore_all", "status"
         internal long Hwnd;
         internal string App;
         internal int Pid;
         internal string Zone;
         internal double Ratio;
+        internal double? WindowOpacity;
+        internal double? HudOpacity;
     }
 
     internal sealed class McpGuideRequest
@@ -103,7 +117,7 @@ namespace DeskPilot
     internal static class McpProtocol
     {
         internal const string ServerName = "openskydive-windows";
-        internal const string ServerVersion = "0.11.0";
+        internal const string ServerVersion = "0.12.0";
         internal const string CapabilitiesSchema = "openskydive.mcp.v1";
         internal static readonly string[] SupportedProtocols = new[] {
             "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"
@@ -128,8 +142,11 @@ namespace DeskPilot
             return new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024, RecursionLimit = 64 };
         }
 
-        internal static string CapabilitiesJson(string approvalMode, bool visualHud = true, bool backgroundDefault = false)
+        internal static string CapabilitiesJson(string approvalMode, bool visualHud = true, bool backgroundDefault = false, double hudOpacity = -1.0)
         {
+            double effectiveOpacity = hudOpacity > 0.0
+                ? AgentHudStyle.ClampHudOpacity(hudOpacity)
+                : (backgroundDefault ? AgentHudStyle.DefaultBackgroundHudOpacity : AgentHudStyle.MaxHudOpacity);
             return Json().Serialize(new {
                 schema = CapabilitiesSchema,
                 server = ServerName,
@@ -144,6 +161,11 @@ namespace DeskPilot
                     black_ai_cursor = true,
                     window_status_frame = true,
                     click_through = true,
+                    hud_opacity = effectiveOpacity,
+                    hover_auto_fade = true,
+                    live_progress_bar = true,
+                    completion_toast = true,
+                    smooth_breathing = true,
                     modes = new[] { "observing", "thinking", "background", "pending", "operating" }
                 },
                 autonomous_runtime = new {
@@ -153,6 +175,7 @@ namespace DeskPilot
                     launch_verified_apps = true,
                     zero_mouse_background = true,
                     split_screen_docking = true,
+                    window_ghost_opacity = true,
                     dock_zones = WindowDock.ValidZones
                 },
                 clients = new[] { "gemini", "antigravity", "dsh", "codex", "claude" },
@@ -167,13 +190,17 @@ namespace DeskPilot
             });
         }
 
-        internal static string PrintConfig(string client, string executablePath, string approvalMode, bool backgroundDefault = false)
+        internal static string PrintConfig(string client, string executablePath, string approvalMode, bool backgroundDefault = false, double hudOpacity = -1.0)
         {
             string key = (client ?? "all").Trim().ToLowerInvariant();
             string exe = String.IsNullOrWhiteSpace(executablePath) ? "OpenSkydive.Mcp.exe" : executablePath;
             var argList = new List<string>();
             if (approvalMode == "auto") { argList.Add("--approval"); argList.Add("auto"); }
             if (backgroundDefault) argList.Add("--background");
+            if (hudOpacity > 0.0) {
+                argList.Add("--hud-opacity");
+                argList.Add(AgentHudStyle.ClampHudOpacity(hudOpacity).ToString("0.##", CultureInfo.InvariantCulture));
+            }
             string[] args = argList.ToArray();
             var j = Json();
 
@@ -199,6 +226,7 @@ namespace DeskPilot
                         executablePath = exe,
                         approval = approvalMode,
                         background = backgroundDefault,
+                        hudOpacity = hudOpacity > 0.0 ? AgentHudStyle.ClampHudOpacity(hudOpacity) : (backgroundDefault ? AgentHudStyle.DefaultBackgroundHudOpacity : AgentHudStyle.MaxHudOpacity),
                         language = "zh"
                     },
                     mcpServer = new { command = exe, args = args }
@@ -220,6 +248,7 @@ namespace DeskPilot
                     executable = exe,
                     approval = approvalMode,
                     background = backgroundDefault,
+                    hud_opacity = hudOpacity > 0.0 ? AgentHudStyle.ClampHudOpacity(hudOpacity) : (backgroundDefault ? AgentHudStyle.DefaultBackgroundHudOpacity : AgentHudStyle.MaxHudOpacity),
                     gemini_cli = new {
                         file = "~/.gemini/settings.json",
                         config = new { mcpServers = new Dictionary<string, object> { { ServerName, new { command = exe, args = args } } } }
@@ -254,21 +283,28 @@ namespace DeskPilot
             return new object[] {
                 new {
                     name = "skydive_status",
-                    description = "Check OpenSkydive for Windows runtime capabilities: OS, display DPI, installed Windows OCR languages, desktop speech recognizers, autonomous session & Esc×2 kill-switch state, visual takeover HUD (black AI cursor + 4-state status frame), approval policy, and excluded safety apps.",
+                    description = "Check OpenSkydive for Windows runtime capabilities: OS, work area, DPI, installed Windows OCR languages, desktop speech recognizers, autonomous session & Esc×2 kill-switch state, live progress & HUD opacity, approval policy, and excluded safety apps.",
                     inputSchema = new { type = "object", properties = new Dictionary<string, object>(), additionalProperties = false },
                     annotations = ro
                 },
                 new {
                     name = "skydive_session",
-                    description = "Manage an autonomous LLM desktop session (start, thinking, status, end, resume). Supports mode='background' (zero-mouse, zero-focus-steal control via UIA patterns & Win32 messaging) and optional split-screen docking (e.g. dock='right', ratio=0.4) so the AI stays confined to one slice of the screen while your mouse and focus remain completely free.",
+                    description = "Manage an autonomous LLM desktop session (start, thinking, progress, status, end, resume). Supports mode='background' (zero-mouse, zero-focus-steal UIA + Win32 execution), split-screen dock (e.g. dock='right', ratio=0.4), live progress bar (step, total_steps, progress, stage), adjustable hud_opacity (0.15..1.0) and semi-transparent ghost window_opacity (0.25..1.0), plus a brief green completion toast on end(summary).",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
-                            { "action", new { type = "string", @enum = new[] { "start", "thinking", "status", "end", "resume" }, description = "Session lifecycle action." } },
-                            { "hwnd", new { type = "string", description = "Target window handle as decimal string (used for start/thinking)." } },
+                            { "action", new { type = "string", @enum = new[] { "start", "thinking", "progress", "status", "end", "resume" }, description = "Session lifecycle or live progress update action." } },
+                            { "hwnd", new { type = "string", description = "Target window handle as decimal string (used for start/thinking/progress)." } },
                             { "app", new { type = "string", description = "Alternative to hwnd: app name or alias." } },
                             { "pid", new { type = "integer", minimum = 1, description = "Optional exact process ID." } },
                             { "goal", new { type = "string", description = "Short human-readable task label shown in the live window status pill (e.g. 'Calculate 7x8')." } },
+                            { "stage", new { type = "string", description = "Short current step/stage description shown in the progress pill (e.g. 'Clicking Multiply')." } },
+                            { "step", new { type = "integer", minimum = 0, maximum = 1000, description = "Current completed/active step index (e.g. 3 of 5)." } },
+                            { "total_steps", new { type = "integer", minimum = 1, maximum = 1000, description = "Total planned steps for a determinate progress bar." } },
+                            { "progress", new { type = "integer", minimum = 0, maximum = 100, description = "Explicit completion percentage 0..100 (optional; auto-computed from step/total_steps if omitted)." } },
+                            { "summary", new { type = "string", description = "Optional completion summary shown briefly in the green completion toast on action='end'." } },
+                            { "hud_opacity", new { type = "number", minimum = 0.15, maximum = 1.0, description = "Adjust HUD border & black cursor opacity (0.15..1.0; background default 0.78)." } },
+                            { "window_opacity", new { type = "number", minimum = 0.25, maximum = 1.0, description = "Optional semi-transparent ghost opacity for the AI target window itself (0.25..1.0; automatically restored on restore/restore_all)." } },
                             { "mode", new { type = "string", @enum = new[] { "background", "foreground" }, description = "Session interaction mode: 'background' never moves your mouse or steals foreground focus; 'foreground' uses physical input." } },
                             { "dock", new { type = "string", @enum = WindowDock.ValidZones, description = "Optional split-screen AI lane to dock the target window into without activating it (e.g. 'right', 'top_right')." } },
                             { "ratio", new { type = "number", minimum = 0.25, maximum = 0.75, description = "Screen slice fraction for dock (default 0.40, i.e. AI uses 40% and user keeps 60%)." } },
@@ -281,16 +317,18 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_dock",
-                    description = "Confine an AI target window to one slice of the screen (right, left, top_right, bottom_right, top_left, bottom_left, top, bottom) without stealing foreground focus, or restore docked windows back to their original positions.",
+                    description = "Confine an AI target window to one slice of the screen (right, left, top_right, bottom_right, top_left, bottom_left, top, bottom) without stealing focus, adjust target window_opacity (0.25..1.0 ghost mode) or hud_opacity (0.15..1.0), or restore docked windows and opacity back to original state.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
-                            { "action", new { type = "string", @enum = new[] { "dock", "restore", "restore_all", "status" }, description = "Dock a window, restore one window, restore all docked windows, or check dock status." } },
+                            { "action", new { type = "string", @enum = new[] { "dock", "opacity", "restore", "restore_all", "status" }, description = "Dock a window, adjust window/HUD opacity in place, restore one window, restore all docked/ghost windows, or check dock status." } },
                             { "hwnd", new { type = "string", description = "Target window handle as decimal string." } },
                             { "app", new { type = "string", description = "Alternative to hwnd: app name or alias." } },
                             { "pid", new { type = "integer", minimum = 1, description = "Optional exact process ID." } },
                             { "zone", new { type = "string", @enum = WindowDock.ValidZones, description = "Screen zone for action='dock' (default 'right')." } },
-                            { "ratio", new { type = "number", minimum = 0.25, maximum = 0.75, description = "Fraction of screen work area allocated to the AI lane (default 0.40)." } }
+                            { "ratio", new { type = "number", minimum = 0.25, maximum = 0.75, description = "Fraction of screen work area allocated to the AI lane (default 0.40)." } },
+                            { "window_opacity", new { type = "number", minimum = 0.25, maximum = 1.0, description = "Optional semi-transparent opacity (0.25..1.0) applied to the target AI window; restored automatically by restore/restore_all." } },
+                            { "hud_opacity", new { type = "number", minimum = 0.15, maximum = 1.0, description = "Optional HUD frame & cursor opacity (0.15..1.0)." } }
                         },
                         required = new[] { "action" },
                         additionalProperties = false
@@ -299,7 +337,7 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_launch_app",
-                    description = "Launch or reuse a verified built-in Windows app (notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice for OpenSkydive Practice window) and return its live HWND and bounds. Supports optional split-screen dock (e.g. dock='right') and background=true to preserve your foreground window.",
+                    description = "Launch or reuse a verified built-in Windows app (notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice for OpenSkydive Practice window) and return its live HWND and bounds. Supports optional split-screen dock, background=true, and semi-transparent ghost window_opacity (0.25..1.0).",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
@@ -307,7 +345,8 @@ namespace DeskPilot
                             { "reuse_existing", new { type = "boolean", description = "Reuse an already-open unique window of this app if present (default true)." } },
                             { "dock", new { type = "string", @enum = WindowDock.ValidZones, description = "Optional screen lane to snap the launched window into (e.g. 'right')." } },
                             { "ratio", new { type = "number", minimum = 0.25, maximum = 0.75, description = "Fraction of screen width/height for dock (default 0.40)." } },
-                            { "background", new { type = "boolean", description = "Restore the user's previous foreground window after launching/docking so AI does not steal focus (default follows server --background)." } },
+                            { "background", new { type = "boolean", description = "Preserve user's foreground window after launching/docking (default follows server --background)." } },
+                            { "window_opacity", new { type = "number", minimum = 0.25, maximum = 1.0, description = "Optional semi-transparent ghost opacity (0.25..1.0) applied to the launched AI window." } },
                             { "wait_ms", new { type = "integer", minimum = 500, maximum = 15000, description = "Max milliseconds to wait for the launched window to appear (default 5000)." } },
                             { "dry_run", new { type = "boolean", description = "Validate verified executable path and existing windows without launching (default false)." } }
                         },
@@ -445,7 +484,11 @@ namespace DeskPilot
                             { "mode", new { type = "string", @enum = new[] { "background", "foreground", "auto" }, description = "Execution mode: 'background' never moves your mouse or steals focus; 'foreground' uses physical OS input; 'auto' follows active session/server mode." } },
                             { "allow_foreground_fallback", new { type = "boolean", description = "When mode='background' cannot dispatch an action (e.g. drag or ctrl+ shortcut), allow falling back to foreground input (default false — never unexpectedly steals mouse)." } },
                             { "verify_after", new { type = "boolean", description = "Wait ~220ms after acting and return a fresh scaled PNG image plus updated UIA controls directly in the response (default false)." } },
-                            { "dry_run", new { type = "boolean", description = "Validate target, safety guards, and resolved coordinates/chart diff without executing OS input (default false)." } }
+                            { "dry_run", new { type = "boolean", description = "Validate target, safety guards, and resolved coordinates/chart diff without executing OS input (default false)." } },
+                            { "step", new { type = "integer", minimum = 0, maximum = 1000, description = "Optional inline step index to update the live HUD progress bar." } },
+                            { "total_steps", new { type = "integer", minimum = 1, maximum = 1000, description = "Optional total step count for determinate HUD progress." } },
+                            { "progress", new { type = "integer", minimum = 0, maximum = 100, description = "Optional explicit completion percentage (0..100)." } },
+                            { "stage", new { type = "string", description = "Optional short live status label shown in the HUD pill for this action." } }
                         },
                         required = new[] { "action" },
                         additionalProperties = false
@@ -537,9 +580,9 @@ namespace DeskPilot
                         return backend.Status();
                     case "skydive_session": {
                         string action = (Str(args, "action") ?? "").Trim().ToLowerInvariant();
-                        var allowed = new[] { "start", "thinking", "status", "end", "resume" };
+                        var allowed = new[] { "start", "thinking", "progress", "status", "end", "resume" };
                         if (!allowed.Contains(action))
-                            throw new ArgumentException("Parameter 'action' must be start, thinking, status, end, or resume.");
+                            throw new ArgumentException("Parameter 'action' must be start, thinking, progress, status, end, or resume.");
                         long hwnd = HwndVal(args);
                         string app = Str(args, "app");
                         int pid = IntVal(args, "pid") ?? 0;
@@ -547,6 +590,25 @@ namespace DeskPilot
                         if (action == "start") RequireTarget(hwnd, app);
                         string goal = Str(args, "goal") ?? "";
                         if (goal.Length > 120) goal = goal.Substring(0, 120);
+                        string stage = Str(args, "stage") ?? "";
+                        if (stage.Length > 80) stage = stage.Substring(0, 80);
+                        string summary = Str(args, "summary") ?? "";
+                        if (summary.Length > 120) summary = summary.Substring(0, 120);
+                        int? stepVal = IntVal(args, "step");
+                        if (stepVal.HasValue && (stepVal.Value < 0 || stepVal.Value > 1000))
+                            throw new ArgumentException("Parameter 'step' must be between 0 and 1000.");
+                        int? totalSteps = IntVal(args, "total_steps");
+                        if (totalSteps.HasValue && (totalSteps.Value < 1 || totalSteps.Value > 1000))
+                            throw new ArgumentException("Parameter 'total_steps' must be between 1 and 1000.");
+                        int? progressVal = IntVal(args, "progress");
+                        if (progressVal.HasValue && (progressVal.Value < 0 || progressVal.Value > 100))
+                            throw new ArgumentException("Parameter 'progress' must be between 0 and 100.");
+                        double? hudOpacity = DoubleVal(args, "hud_opacity");
+                        if (hudOpacity.HasValue && (hudOpacity.Value < 0.15 || hudOpacity.Value > 1.0))
+                            throw new ArgumentException("Parameter 'hud_opacity' must be between 0.15 and 1.0.");
+                        double? winOpacity = DoubleVal(args, "window_opacity");
+                        if (winOpacity.HasValue && (winOpacity.Value < 0.25 || winOpacity.Value > 1.0))
+                            throw new ArgumentException("Parameter 'window_opacity' must be between 0.25 and 1.0.");
                         string mode = (Str(args, "mode") ?? "").Trim().ToLowerInvariant();
                         if (mode.Length > 0 && mode != "background" && mode != "foreground")
                             throw new ArgumentException("Parameter 'mode' must be 'background' or 'foreground'.");
@@ -561,19 +623,29 @@ namespace DeskPilot
                             throw new ArgumentException("Parameter 'idle_timeout_ms' must be between 5000 and 120000.");
                         return backend.Session(new McpSessionRequest {
                             Action = action, Hwnd = hwnd, App = app, Pid = pid, Goal = goal,
+                            Stage = stage, Summary = summary, Step = stepVal, TotalSteps = totalSteps, Progress = progressVal,
+                            HudOpacity = hudOpacity, WindowOpacity = winOpacity,
                             Mode = mode, Dock = dock, DockRatio = ratio, IdleTimeoutMs = idleMs
                         });
                     }
                     case "skydive_dock": {
                         string action = (Str(args, "action") ?? "").Trim().ToLowerInvariant();
-                        var allowed = new[] { "dock", "restore", "restore_all", "status" };
+                        var allowed = new[] { "dock", "opacity", "restore", "restore_all", "status" };
                         if (!allowed.Contains(action))
-                            throw new ArgumentException("Parameter 'action' must be dock, restore, restore_all, or status.");
+                            throw new ArgumentException("Parameter 'action' must be dock, opacity, restore, restore_all, or status.");
                         long hwnd = HwndVal(args);
                         string app = Str(args, "app");
                         int pid = IntVal(args, "pid") ?? 0;
                         if (pid < 0) throw new ArgumentException("Parameter 'pid' must be positive.");
-                        if (action == "dock" || action == "restore") RequireTarget(hwnd, app);
+                        double? winOpacity = DoubleVal(args, "window_opacity");
+                        if (winOpacity.HasValue && (winOpacity.Value < 0.25 || winOpacity.Value > 1.0))
+                            throw new ArgumentException("Parameter 'window_opacity' must be between 0.25 and 1.0.");
+                        double? hudOpacity = DoubleVal(args, "hud_opacity");
+                        if (hudOpacity.HasValue && (hudOpacity.Value < 0.15 || hudOpacity.Value > 1.0))
+                            throw new ArgumentException("Parameter 'hud_opacity' must be between 0.15 and 1.0.");
+                        if (action == "dock" || action == "restore" || (action == "opacity" && winOpacity.HasValue)) RequireTarget(hwnd, app);
+                        if (action == "opacity" && !winOpacity.HasValue && !hudOpacity.HasValue)
+                            throw new ArgumentException("Action 'opacity' requires 'window_opacity' and/or 'hud_opacity'.");
                         string zone = (Str(args, "zone") ?? "right").Trim().ToLowerInvariant();
                         if (action == "dock" && !WindowDock.IsValidZone(zone))
                             throw new ArgumentException("Parameter 'zone' must be one of: " + String.Join(", ", WindowDock.ValidZones) + ".");
@@ -581,7 +653,8 @@ namespace DeskPilot
                         if (ratio < 0.25 || ratio > 0.75)
                             throw new ArgumentException("Parameter 'ratio' must be between 0.25 and 0.75.");
                         return backend.DockWindow(new McpDockRequest {
-                            Action = action, Hwnd = hwnd, App = app, Pid = pid, Zone = zone, Ratio = ratio
+                            Action = action, Hwnd = hwnd, App = app, Pid = pid, Zone = zone, Ratio = ratio,
+                            WindowOpacity = winOpacity, HudOpacity = hudOpacity
                         });
                     }
                     case "skydive_launch_app": {
@@ -596,13 +669,16 @@ namespace DeskPilot
                         if (ratio < 0.25 || ratio > 0.75)
                             throw new ArgumentException("Parameter 'ratio' must be between 0.25 and 0.75.");
                         bool bg = Bool(args, "background") ?? false;
+                        double? winOpacity = DoubleVal(args, "window_opacity");
+                        if (winOpacity.HasValue && (winOpacity.Value < 0.25 || winOpacity.Value > 1.0))
+                            throw new ArgumentException("Parameter 'window_opacity' must be between 0.25 and 1.0.");
                         int waitMs = IntVal(args, "wait_ms") ?? 5000;
                         if (waitMs < 500 || waitMs > 15000)
                             throw new ArgumentException("Parameter 'wait_ms' must be between 500 and 15000.");
                         bool dryRun = Bool(args, "dry_run") ?? false;
                         return backend.LaunchApp(new McpLaunchRequest {
                             App = app, ReuseExisting = reuse, Dock = dock, DockRatio = ratio,
-                            Background = bg, WaitMs = waitMs, DryRun = dryRun
+                            Background = bg, WindowOpacity = winOpacity, WaitMs = waitMs, DryRun = dryRun
                         });
                     }
                     case "skydive_preflight_chat": {
@@ -710,6 +786,17 @@ namespace DeskPilot
                         bool allowFgFallback = Bool(args, "allow_foreground_fallback") ?? false;
                         bool verifyAfter = Bool(args, "verify_after") ?? false;
                         bool dryRun = Bool(args, "dry_run") ?? false;
+                        int? stepVal = IntVal(args, "step");
+                        if (stepVal.HasValue && (stepVal.Value < 0 || stepVal.Value > 1000))
+                            throw new ArgumentException("Parameter 'step' must be between 0 and 1000.");
+                        int? totalSteps = IntVal(args, "total_steps");
+                        if (totalSteps.HasValue && (totalSteps.Value < 1 || totalSteps.Value > 1000))
+                            throw new ArgumentException("Parameter 'total_steps' must be between 1 and 1000.");
+                        int? progressVal = IntVal(args, "progress");
+                        if (progressVal.HasValue && (progressVal.Value < 0 || progressVal.Value > 100))
+                            throw new ArgumentException("Parameter 'progress' must be between 0 and 100.");
+                        string stage = Str(args, "stage") ?? "";
+                        if (stage.Length > 80) stage = stage.Substring(0, 80);
 
                         if ((action == "click" || action == "doubleclick" || action == "rightclick") &&
                             String.IsNullOrWhiteSpace(control) && (!x.HasValue || !y.HasValue))
@@ -729,7 +816,8 @@ namespace DeskPilot
                             Hwnd = hwnd, App = app, Pid = pid, Action = action, Control = control,
                             X = x, Y = y, X2 = x2, Y2 = y2, Text = text, WaitMs = waitMs,
                             Mode = mode, AllowForegroundFallback = allowFgFallback,
-                            VerifyAfter = verifyAfter, DryRun = dryRun
+                            VerifyAfter = verifyAfter, DryRun = dryRun,
+                            Step = stepVal, TotalSteps = totalSteps, Progress = progressVal, Stage = stage
                         });
                     }
                     default:
@@ -786,7 +874,7 @@ namespace DeskPilot
                             tools = new { listChanged = false }
                         },
                         serverInfo = new { name = ServerName, version = ServerVersion },
-                        instructions = "OpenSkydive for Windows MCP server. To avoid fighting the user for their mouse or screen, use skydive_dock (or dock='right' on launch/session) to keep AI windows in one slice of the screen, and use mode='background' on skydive_session / skydive_act (zero-mouse, zero-focus-steal UIA + Win32 execution with a flashing black AI virtual cursor). Start with skydive_session(action='start', mode='background', dock='right', goal=...), prefer UIA/OCR before screenshots, use verify_after=true on actions, and finish with skydive_session(action='end'). Respect stopped_by_user if the user presses Esc twice."
+                        instructions = "OpenSkydive for Windows MCP server. To avoid fighting the user for their mouse or screen, use skydive_dock (or dock='right' on launch/session) to keep AI windows in one slice of the screen (with optional window_opacity=0.25..1.0 ghost transparency and hud_opacity=0.15..1.0), and use mode='background' on skydive_session / skydive_act (zero-mouse, zero-focus-steal UIA + Win32 execution). Start with skydive_session(action='start', mode='background', dock='right', goal=..., total_steps=...), update step/stage/progress inline on skydive_act or via skydive_session(action='progress'), prefer UIA/OCR before screenshots, and finish with skydive_session(action='end', summary=...) so the user sees a clear completion toast. Respect stopped_by_user if the user presses Esc twice."
                     });
                 }
                 if (method == "ping") {

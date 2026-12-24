@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -23,6 +24,16 @@ namespace DeskPilot
         internal double Left, Top, Width, Height;
     }
 
+    internal sealed class AgentProgressInfo
+    {
+        internal int Step;
+        internal int TotalSteps;
+        internal int Percent = -1;
+        internal int ActionCount;
+        internal int ElapsedSec;
+        internal string Stage;
+    }
+
     internal sealed class AgentHudSpec
     {
         internal AgentHudMode Mode;
@@ -35,7 +46,8 @@ namespace DeskPilot
         internal string DefaultCursorTag;
     }
 
-    /// Pure styling, layout, and coordinate helpers for the click-through AI cursor and status HUD.
+    /// Pure styling, layout, progress formatting, opacity clamping, and coordinate helpers
+    /// for the click-through AI cursor and status HUD.
     internal static class AgentHudStyle
     {
         internal const string FrameTitle = "OpenSkydive • Agent";
@@ -48,6 +60,67 @@ namespace DeskPilot
         internal const double CursorHotspotY = 34.0;
         internal const double CursorWindowWidth = 210.0;
         internal const double CursorWindowHeight = 104.0;
+        internal const double MinHudOpacity = 0.15;
+        internal const double MaxHudOpacity = 1.0;
+        internal const double DefaultBackgroundHudOpacity = 0.78;
+
+        internal static double ClampHudOpacity(double value)
+        {
+            if (Double.IsNaN(value) || Double.IsInfinity(value)) return MaxHudOpacity;
+            return Math.Max(MinHudOpacity, Math.Min(MaxHudOpacity, value));
+        }
+
+        internal static double EffectiveWindowOpacity(double configuredOpacity, AgentHudMode mode, bool hasExplicitOpacity)
+        {
+            double baseOpacity = hasExplicitOpacity
+                ? ClampHudOpacity(configuredOpacity)
+                : (mode == AgentHudMode.Background ? DefaultBackgroundHudOpacity : MaxHudOpacity);
+            return ClampHudOpacity(baseOpacity);
+        }
+
+        internal static int ResolvePercent(AgentProgressInfo p)
+        {
+            if (p == null) return -1;
+            if (p.Percent >= 0) return Math.Max(0, Math.Min(100, p.Percent));
+            if (p.TotalSteps > 0 && p.Step >= 0) {
+                int clamped = Math.Max(0, Math.Min(p.Step, p.TotalSteps));
+                return (int)Math.Round(100.0 * clamped / p.TotalSteps);
+            }
+            return -1;
+        }
+
+        internal static string FormatElapsed(int seconds)
+        {
+            if (seconds < 0) seconds = 0;
+            int mins = seconds / 60;
+            int secs = seconds % 60;
+            return String.Format("{0:D2}:{1:D2}", mins, secs);
+        }
+
+        internal static string FormatProgressBadge(AgentProgressInfo p, bool zh)
+        {
+            if (p == null) return "";
+            var parts = new List<string>();
+            int pct = ResolvePercent(p);
+            if (p.TotalSteps > 0 && p.Step > 0) {
+                parts.Add(Math.Min(p.Step, p.TotalSteps) + "/" + p.TotalSteps);
+            } else if (p.ActionCount > 0) {
+                parts.Add(zh ? ("第 " + p.ActionCount + " 步") : ("Step " + p.ActionCount));
+            }
+            if (pct >= 0) {
+                parts.Add(pct + "%");
+            }
+            if (p.ElapsedSec > 0 || parts.Count > 0) {
+                parts.Add(FormatElapsed(p.ElapsedSec));
+            }
+            return String.Join(" · ", parts.ToArray());
+        }
+
+        internal static double SmoothWave(int tick)
+        {
+            // ~2.2s gentle sinusoidal breathing at 50ms/tick (avoids harsh strobe flicker).
+            return 0.5 + 0.5 * Math.Sin(tick * 0.14);
+        }
 
         internal static AgentHudSpec Describe(AgentHudMode mode, string app, string detail, bool zh)
         {
@@ -61,8 +134,8 @@ namespace DeskPilot
                     return new AgentHudSpec {
                         Mode = mode,
                         AccentHex = "#1FD69B",
-                        BadgeBackgroundHex = "#EB0D151D",
-                        BorderThickness = 3.0,
+                        BadgeBackgroundHex = "#E60D151D",
+                        BorderThickness = 2.8,
                         DashedBorder = false,
                         StatusText = zh
                             ? "OpenSkydive · 正在查看 " + appLabel + suffix
@@ -100,8 +173,8 @@ namespace DeskPilot
                     return new AgentHudSpec {
                         Mode = mode,
                         AccentHex = "#6EA8FF",
-                        BadgeBackgroundHex = "#EB0D1322",
-                        BorderThickness = 3.0,
+                        BadgeBackgroundHex = "#E60D1322",
+                        BorderThickness = 2.8,
                         DashedBorder = false,
                         StatusText = zh
                             ? "AI 自主推进中 · " + appLabel + (suffix.Length > 0 ? suffix : " · 思考下一步…")
@@ -113,8 +186,8 @@ namespace DeskPilot
                     return new AgentHudSpec {
                         Mode = mode,
                         AccentHex = "#18D4C4",
-                        BadgeBackgroundHex = "#EB0B1B1D",
-                        BorderThickness = 3.2,
+                        BadgeBackgroundHex = "#E60B1B1D",
+                        BorderThickness = 2.6,
                         DashedBorder = false,
                         StatusText = zh
                             ? "AI 后台运行 · " + appLabel + suffix
@@ -164,13 +237,12 @@ namespace DeskPilot
                 { 640, 440 },
                 { 330, 390 }
             };
-            const int subSteps = 8;
+            const int subSteps = 14;
             int total = 4 * subSteps;
             int step = ((phaseStep % total) + total) % total;
             int idx = step / subSteps;
             int next = (idx + 1) % 4;
             double t = (double)(step % subSteps) / subSteps;
-            // Smoothstep easing for natural scanning motion.
             double smooth = t * t * (3.0 - 2.0 * t);
             int rx = (int)Math.Round(anchors[idx, 0] + (anchors[next, 0] - anchors[idx, 0]) * smooth);
             int ry = (int)Math.Round(anchors[idx, 1] + (anchors[next, 1] - anchors[idx, 1]) * smooth);
@@ -210,14 +282,21 @@ namespace DeskPilot
     }
 
     /// Click-through WPF overlay that renders:
-    /// 1) A target-window status border + top status pill (Observing / Review / AI Active).
-    /// 2) A distinct, flashing jet-black AI virtual cursor (#0B0F17 + crisp white outline + pulsing halo + click ripple)
-    ///    so the user can immediately tell AI observation/takeover apart from their own white Windows cursor.
+    /// 1) A flicker-free, adjustable-opacity target-window status frame + live progress bar pill
+    ///    (auto-fades gently when the user's physical mouse hovers near the pill).
+    /// 2) A distinct jet-black AI virtual cursor (#0B0F17 + white outline + smooth breathing halo + click ripple)
+    ///    so the user can immediately distinguish AI activity from their white Windows cursor.
     internal sealed class AgentOverlay : IDisposable
     {
+        [DllImport("user32.dll")]
+        static extern bool GetCursorPos(out System.Drawing.Point pt);
+
         readonly Dispatcher dispatcher;
         readonly bool enabled;
         bool disposed;
+
+        double configuredOpacity = AgentHudStyle.MaxHudOpacity;
+        bool hasExplicitOpacity;
 
         // UI-thread-only state
         Window frameWindow;
@@ -227,10 +306,16 @@ namespace DeskPilot
         Border statusPill;
         Ellipse statusDot;
         TextBlock statusLabel;
+        Border progressBadge;
+        TextBlock progressBadgeText;
         TextBlock hintLabel;
+        Canvas progressTrackCanvas;
+        Rectangle progressTrackBg;
+        Rectangle progressFill;
         readonly List<Ellipse> trailDots = new List<Ellipse>();
         readonly List<System.Drawing.Point> trailPoints = new List<System.Drawing.Point>();
         Ellipse frameRipple;
+        bool frameClickThroughApplied;
 
         Window cursorWindow;
         Canvas cursorCanvas;
@@ -239,23 +324,47 @@ namespace DeskPilot
         Ellipse cursorClickRing;
         Border cursorChip;
         TextBlock cursorChipText;
+        bool cursorClickThroughApplied;
 
         DispatcherTimer pulseTimer;
         DispatcherTimer autoHideTimer;
 
         AgentHudMode currentMode = AgentHudMode.Idle;
         Native.Box currentBox;
+        AgentProgressInfo currentProgress;
+        DateTime progressBaseUtc = DateTime.UtcNow;
+        int progressBaseElapsedSec;
         bool scanMotion;
         int pulseTick;
         int rippleFrames;
         double currentDpiX = 96.0, currentDpiY = 96.0;
+        double pillDipLeft, pillDipTop, pillDipWidth, pillDipHeight;
+        double currentPillHoverScale = 1.0;
 
         internal bool Enabled { get { return enabled; } }
 
-        internal AgentOverlay(Dispatcher uiDispatcher, bool isEnabled = true)
+        internal double HudOpacity
+        {
+            get { return configuredOpacity; }
+        }
+
+        internal AgentOverlay(Dispatcher uiDispatcher, bool isEnabled = true, double initialOpacity = -1.0)
         {
             dispatcher = uiDispatcher;
             enabled = isEnabled;
+            if (initialOpacity > 0.0) {
+                configuredOpacity = AgentHudStyle.ClampHudOpacity(initialOpacity);
+                hasExplicitOpacity = true;
+            }
+        }
+
+        internal void SetOpacity(double opacity)
+        {
+            if (opacity <= 0.0) return;
+            double clamped = AgentHudStyle.ClampHudOpacity(opacity);
+            configuredOpacity = clamped;
+            hasExplicitOpacity = true;
+            DispatchAsync(() => ApplyWindowOpacityOnUi());
         }
 
         internal IntPtr FrameHandle
@@ -291,10 +400,10 @@ namespace DeskPilot
             } catch (Exception) { }
         }
 
-        internal void Show(Native.Box box, AgentHudMode mode, string app, string detail, int autoHideMs = 0, bool animateScan = false)
+        internal void Show(Native.Box box, AgentHudMode mode, string app, string detail, int autoHideMs = 0, bool animateScan = false, AgentProgressInfo progress = null)
         {
             if (!enabled || mode == AgentHudMode.Idle) return;
-            DispatchAsync(() => ShowOnUi(box, mode, app, detail, autoHideMs, animateScan));
+            DispatchAsync(() => ShowOnUi(box, mode, app, detail, autoHideMs, animateScan, progress));
         }
 
         internal void MoveCursor(Native.Box box, System.Drawing.Point screenPoint, string tag, bool flash)
@@ -312,7 +421,22 @@ namespace DeskPilot
         internal void ShowStoppedNotice(Native.Box box, string app)
         {
             if (!enabled) return;
-            DispatchAsync(() => ShowStoppedNoticeOnUi(box, app));
+            DispatchAsync(() => ShowNoticeOnUi(box, app, "#29D99B",
+                Ui.Zh ? "■ 已停止 AI 接管" : "■ AI Control Stopped",
+                Ui.Zh ? "你已恢复完全控制" : "You have full control",
+                null, 1500));
+        }
+
+        internal void ShowCompletedNotice(Native.Box box, string app, string summary, int completedSteps)
+        {
+            if (!enabled) return;
+            string detail = String.IsNullOrWhiteSpace(summary)
+                ? (completedSteps > 0 ? (Ui.Zh ? ("共完成 " + completedSteps + " 步") : (completedSteps + " steps done")) : "")
+                : summary.Trim();
+            if (detail.Length > 42) detail = detail.Substring(0, 41) + "…";
+            string title = Ui.Zh ? "✓ AI 后台任务已完成" : "✓ AI Task Completed";
+            string hint = detail.Length > 0 ? detail : (Ui.Zh ? "窗口已交还" : "Done");
+            DispatchAsync(() => ShowNoticeOnUi(box, app, "#29D99B", title, hint, "100%", 1700));
         }
 
         internal void Hide()
@@ -335,11 +459,21 @@ namespace DeskPilot
             } catch (Exception) { }
         }
 
-        static void ApplyClickThrough(Window w)
+        static bool ApplyClickThroughOnce(Window w, ref bool applied)
         {
+            if (applied || w == null) return applied;
             IntPtr handle = Ui.Handle(w);
-            if (handle == IntPtr.Zero) return;
+            if (handle == IntPtr.Zero) return false;
             Native.SetWindowLong(handle, -20, Native.GetWindowLong(handle, -20) | AgentHudStyle.ExStyleClickThrough);
+            applied = true;
+            return true;
+        }
+
+        void ApplyWindowOpacityOnUi()
+        {
+            double op = AgentHudStyle.EffectiveWindowOpacity(configuredOpacity, currentMode, hasExplicitOpacity);
+            if (frameWindow != null) frameWindow.Opacity = op;
+            if (cursorWindow != null) cursorWindow.Opacity = Math.Min(1.0, op + 0.12);
         }
 
         void EnsureWindowsOnUi()
@@ -347,14 +481,14 @@ namespace DeskPilot
             if (frameWindow == null) {
                 frameCanvas = new Canvas { IsHitTestVisible = false };
                 frameOuterBorder = new Rectangle {
-                    Stroke = Ui.Color("#96080D14"),
-                    StrokeThickness = 6.5,
+                    Stroke = Ui.Color("#88080D14"),
+                    StrokeThickness = 5.5,
                     RadiusX = 6,
                     RadiusY = 6,
                     IsHitTestVisible = false
                 };
                 frameInnerBorder = new Rectangle {
-                    StrokeThickness = 3.5,
+                    StrokeThickness = 3.0,
                     RadiusX = 6,
                     RadiusY = 6,
                     IsHitTestVisible = false
@@ -371,38 +505,82 @@ namespace DeskPilot
                 };
                 frameCanvas.Children.Add(frameRipple);
 
+                var pillStack = new StackPanel { Orientation = Orientation.Vertical };
                 var pillRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 statusDot = new Ellipse {
-                    Width = 9,
-                    Height = 9,
+                    Width = 8.5,
+                    Height = 8.5,
                     Margin = new Thickness(0, 0, 7, 0),
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 statusLabel = new TextBlock {
                     Foreground = System.Windows.Media.Brushes.White,
-                    FontSize = 12.5,
+                    FontSize = 12.2,
                     FontWeight = FontWeights.SemiBold,
                     VerticalAlignment = VerticalAlignment.Center
                 };
+                progressBadgeText = new TextBlock {
+                    Foreground = System.Windows.Media.Brushes.White,
+                    FontSize = 11.0,
+                    FontWeight = FontWeights.Bold,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                progressBadge = new Border {
+                    Background = Ui.Color("#29FFFFFF"),
+                    CornerRadius = new CornerRadius(7),
+                    Padding = new Thickness(6, 1, 6, 2),
+                    Margin = new Thickness(8, 0, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Visibility = Visibility.Collapsed,
+                    Child = progressBadgeText
+                };
                 hintLabel = new TextBlock {
                     Foreground = Ui.Color("#D2DFEA"),
-                    FontSize = 11.5,
-                    Margin = new Thickness(10, 0, 0, 0),
+                    FontSize = 11.2,
+                    Margin = new Thickness(9, 0, 0, 0),
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 pillRow.Children.Add(statusDot);
                 pillRow.Children.Add(statusLabel);
+                pillRow.Children.Add(progressBadge);
                 pillRow.Children.Add(hintLabel);
 
+                progressTrackCanvas = new Canvas {
+                    Height = 3.5,
+                    Margin = new Thickness(0, 4, 0, 0),
+                    Visibility = Visibility.Collapsed,
+                    ClipToBounds = true,
+                    IsHitTestVisible = false
+                };
+                progressTrackBg = new Rectangle {
+                    Height = 3.5,
+                    RadiusX = 1.75,
+                    RadiusY = 1.75,
+                    Fill = Ui.Color("#2EFFFFFF"),
+                    IsHitTestVisible = false
+                };
+                progressFill = new Rectangle {
+                    Height = 3.5,
+                    RadiusX = 1.75,
+                    RadiusY = 1.75,
+                    IsHitTestVisible = false
+                };
+                progressTrackCanvas.Children.Add(progressTrackBg);
+                progressTrackCanvas.Children.Add(progressFill);
+
+                pillStack.Children.Add(pillRow);
+                pillStack.Children.Add(progressTrackCanvas);
+
                 statusPill = new Border {
-                    CornerRadius = new CornerRadius(13),
-                    BorderThickness = new Thickness(1.5),
+                    CornerRadius = new CornerRadius(12),
+                    BorderThickness = new Thickness(1.4),
                     Padding = new Thickness(11, 4, 12, 5),
-                    Child = pillRow,
+                    Child = pillStack,
                     IsHitTestVisible = false
                 };
                 frameCanvas.Children.Add(statusPill);
 
+                frameClickThroughApplied = false;
                 frameWindow = new Window {
                     Title = AgentHudStyle.FrameTitle,
                     Topmost = true,
@@ -416,7 +594,7 @@ namespace DeskPilot
                     IsHitTestVisible = false,
                     Content = frameCanvas
                 };
-                frameWindow.SourceInitialized += (s, e) => ApplyClickThrough(frameWindow);
+                frameWindow.SourceInitialized += (s, e) => ApplyClickThroughOnce(frameWindow, ref frameClickThroughApplied);
             }
 
             if (cursorWindow == null) {
@@ -429,31 +607,31 @@ namespace DeskPilot
                 cursorClickRing = new Ellipse {
                     Width = 20,
                     Height = 20,
-                    StrokeThickness = 3.2,
+                    StrokeThickness = 3.0,
                     Visibility = Visibility.Collapsed,
                     IsHitTestVisible = false
                 };
                 cursorCanvas.Children.Add(cursorClickRing);
 
                 cursorPulseOuter = new Ellipse {
-                    Width = 34,
-                    Height = 34,
-                    Stroke = Ui.Color("#8C000000"),
-                    StrokeThickness = 5.0,
+                    Width = 30,
+                    Height = 30,
+                    Stroke = Ui.Color("#7C000000"),
+                    StrokeThickness = 4.5,
                     IsHitTestVisible = false
                 };
-                Canvas.SetLeft(cursorPulseOuter, AgentHudStyle.CursorHotspotX - 17);
-                Canvas.SetTop(cursorPulseOuter, AgentHudStyle.CursorHotspotY - 17);
+                Canvas.SetLeft(cursorPulseOuter, AgentHudStyle.CursorHotspotX - 15);
+                Canvas.SetTop(cursorPulseOuter, AgentHudStyle.CursorHotspotY - 15);
                 cursorCanvas.Children.Add(cursorPulseOuter);
 
                 cursorPulseInner = new Ellipse {
-                    Width = 34,
-                    Height = 34,
-                    StrokeThickness = 2.6,
+                    Width = 30,
+                    Height = 30,
+                    StrokeThickness = 2.4,
                     IsHitTestVisible = false
                 };
-                Canvas.SetLeft(cursorPulseInner, AgentHudStyle.CursorHotspotX - 17);
-                Canvas.SetTop(cursorPulseInner, AgentHudStyle.CursorHotspotY - 17);
+                Canvas.SetLeft(cursorPulseInner, AgentHudStyle.CursorHotspotX - 15);
+                Canvas.SetTop(cursorPulseInner, AgentHudStyle.CursorHotspotY - 15);
                 cursorCanvas.Children.Add(cursorPulseInner);
 
                 var shadowArrow = new Path {
@@ -474,13 +652,13 @@ namespace DeskPilot
                 cursorChipText = new TextBlock {
                     Text = "AI",
                     Foreground = System.Windows.Media.Brushes.White,
-                    FontSize = 11.5,
+                    FontSize = 11.2,
                     FontWeight = FontWeights.Bold
                 };
                 cursorChip = new Border {
                     Background = Ui.Color(AgentHudStyle.CursorFillHex),
                     BorderBrush = System.Windows.Media.Brushes.White,
-                    BorderThickness = new Thickness(1.5),
+                    BorderThickness = new Thickness(1.4),
                     CornerRadius = new CornerRadius(9),
                     Padding = new Thickness(7, 2, 7, 3),
                     Child = cursorChipText,
@@ -490,6 +668,7 @@ namespace DeskPilot
                 Canvas.SetTop(cursorChip, AgentHudStyle.CursorHotspotY + 18);
                 cursorCanvas.Children.Add(cursorChip);
 
+                cursorClickThroughApplied = false;
                 cursorWindow = new Window {
                     Title = AgentHudStyle.CursorTitle,
                     Topmost = true,
@@ -505,11 +684,11 @@ namespace DeskPilot
                     Height = AgentHudStyle.CursorWindowHeight,
                     Content = cursorCanvas
                 };
-                cursorWindow.SourceInitialized += (s, e) => ApplyClickThrough(cursorWindow);
+                cursorWindow.SourceInitialized += (s, e) => ApplyClickThroughOnce(cursorWindow, ref cursorClickThroughApplied);
             }
 
             if (pulseTimer == null) {
-                pulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(95) };
+                pulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
                 pulseTimer.Tick += OnPulseTick;
             }
         }
@@ -524,76 +703,137 @@ namespace DeskPilot
             rippleFrames = 0;
         }
 
-        void ShowOnUi(Native.Box box, AgentHudMode mode, string app, string detail, int autoHideMs, bool animateScan)
+        void LayoutPillOnUi(DipRect dip, Brush accent, bool showProgressBar, int fixedPercent)
+        {
+            statusPill.Measure(new System.Windows.Size(Math.Max(120.0, dip.Width - 20.0), 64.0));
+            double contentW = Math.Max(160.0, Math.Min(dip.Width - 24.0, statusPill.DesiredSize.Width - 24.0));
+            if (showProgressBar) {
+                progressTrackCanvas.Visibility = Visibility.Visible;
+                progressTrackCanvas.Width = contentW;
+                progressTrackBg.Width = contentW;
+                progressFill.Fill = accent;
+                UpdateProgressFillOnUi(contentW, fixedPercent);
+            } else {
+                progressTrackCanvas.Visibility = Visibility.Collapsed;
+            }
+            statusPill.Measure(new System.Windows.Size(Math.Max(120.0, dip.Width - 20.0), 64.0));
+            pillDipWidth = statusPill.DesiredSize.Width;
+            pillDipHeight = statusPill.DesiredSize.Height;
+            pillDipLeft = Math.Max(8.0, (dip.Width - pillDipWidth) / 2.0);
+            pillDipTop = 8.0;
+            Canvas.SetLeft(statusPill, pillDipLeft);
+            Canvas.SetTop(statusPill, pillDipTop);
+        }
+
+        void UpdateProgressFillOnUi(double trackW, int percent)
+        {
+            if (progressTrackCanvas == null || progressTrackCanvas.Visibility != Visibility.Visible || trackW <= 8.0) return;
+            if (percent >= 0) {
+                double fillW = Math.Max(percent > 0 ? 8.0 : 0.0, trackW * Math.Min(100, percent) / 100.0);
+                Canvas.SetLeft(progressFill, 0.0);
+                progressFill.Width = fillW;
+            } else {
+                // Smooth calm indeterminate glide across the track
+                double segW = Math.Max(28.0, trackW * 0.28);
+                double phase = (pulseTick % 44) / 44.0;
+                double ease = 0.5 - 0.5 * Math.Cos(phase * Math.PI * 2.0);
+                Canvas.SetLeft(progressFill, (trackW - segW) * ease);
+                progressFill.Width = segW;
+            }
+        }
+
+        void ShowOnUi(Native.Box box, AgentHudMode mode, string app, string detail, int autoHideMs, bool animateScan, AgentProgressInfo progress)
         {
             if (disposed) return;
             EnsureWindowsOnUi();
             StopAutoHideOnUi();
 
+            bool sameFrame = frameWindow.IsVisible && currentMode == mode && currentBox.Equals(box);
             AgentHudStyle.SystemDpi(out currentDpiX, out currentDpiY);
             currentMode = mode;
             currentBox = box;
+            currentProgress = progress;
+            progressBaseUtc = DateTime.UtcNow;
+            progressBaseElapsedSec = progress != null ? progress.ElapsedSec : 0;
             scanMotion = animateScan;
-            pulseTick = 0;
+            if (!sameFrame) pulseTick = 0;
 
-            var spec = AgentHudStyle.Describe(mode, app, detail, Ui.Zh);
+            string effectiveDetail = (progress != null && !String.IsNullOrWhiteSpace(progress.Stage))
+                ? progress.Stage
+                : detail;
+            var spec = AgentHudStyle.Describe(mode, app, effectiveDetail, Ui.Zh);
             var accent = Ui.Color(spec.AccentHex);
             var dip = AgentHudStyle.ToDip(box, currentDpiX, currentDpiY);
 
-            frameWindow.Left = dip.Left;
-            frameWindow.Top = dip.Top;
-            frameWindow.Width = dip.Width;
-            frameWindow.Height = dip.Height;
-            frameCanvas.Width = dip.Width;
-            frameCanvas.Height = dip.Height;
+            if (!sameFrame) {
+                frameWindow.Left = dip.Left;
+                frameWindow.Top = dip.Top;
+                frameWindow.Width = dip.Width;
+                frameWindow.Height = dip.Height;
+                frameCanvas.Width = dip.Width;
+                frameCanvas.Height = dip.Height;
 
-            double inset = 2.0;
-            double bw = Math.Max(8.0, dip.Width - inset * 2);
-            double bh = Math.Max(8.0, dip.Height - inset * 2);
-            frameOuterBorder.Width = bw;
-            frameOuterBorder.Height = bh;
-            Canvas.SetLeft(frameOuterBorder, inset);
-            Canvas.SetTop(frameOuterBorder, inset);
+                double inset = 2.0;
+                double bw = Math.Max(8.0, dip.Width - inset * 2);
+                double bh = Math.Max(8.0, dip.Height - inset * 2);
+                frameOuterBorder.Width = bw;
+                frameOuterBorder.Height = bh;
+                Canvas.SetLeft(frameOuterBorder, inset);
+                Canvas.SetTop(frameOuterBorder, inset);
 
-            frameInnerBorder.Width = bw;
-            frameInnerBorder.Height = bh;
-            frameInnerBorder.Stroke = accent;
-            frameInnerBorder.StrokeThickness = spec.BorderThickness;
-            frameInnerBorder.StrokeDashArray = spec.DashedBorder ? new DoubleCollection { 4.5, 2.8 } : null;
-            Canvas.SetLeft(frameInnerBorder, inset);
-            Canvas.SetTop(frameInnerBorder, inset);
+                frameInnerBorder.Width = bw;
+                frameInnerBorder.Height = bh;
+                frameInnerBorder.Stroke = accent;
+                frameInnerBorder.StrokeThickness = spec.BorderThickness;
+                frameInnerBorder.StrokeDashArray = spec.DashedBorder ? new DoubleCollection { 4.5, 2.8 } : null;
+                Canvas.SetLeft(frameInnerBorder, inset);
+                Canvas.SetTop(frameInnerBorder, inset);
 
-            statusPill.Background = Ui.Color(spec.BadgeBackgroundHex);
-            statusPill.BorderBrush = accent;
-            statusDot.Fill = accent;
-            statusLabel.Text = spec.StatusText;
-            hintLabel.Text = dip.Width >= 420 ? spec.HintText : "";
-            hintLabel.Visibility = dip.Width >= 420 ? Visibility.Visible : Visibility.Collapsed;
-            statusPill.Measure(new System.Windows.Size(Math.Max(80.0, dip.Width - 20.0), 48.0));
-            double pillLeft = Math.Max(8.0, (dip.Width - statusPill.DesiredSize.Width) / 2.0);
-            Canvas.SetLeft(statusPill, pillLeft);
-            Canvas.SetTop(statusPill, 8.0);
-
-            cursorPulseInner.Stroke = accent;
-            cursorClickRing.Stroke = accent;
-            frameRipple.Stroke = accent;
-            cursorChip.BorderBrush = accent;
-            cursorChipText.Text = spec.DefaultCursorTag;
-
-            ClearTrailOnUi();
-
-            if (!frameWindow.IsVisible) frameWindow.Show();
-            ApplyClickThrough(frameWindow);
-
-            if (animateScan) {
-                var p = AgentHudStyle.ScanPoint(box, 0);
-                PositionCursorWindowOnUi(p, spec.DefaultCursorTag, false);
-            } else if (mode == AgentHudMode.Operating) {
-                var anchor = box.At(780, 120);
-                PositionCursorWindowOnUi(anchor, spec.DefaultCursorTag, false);
+                statusPill.Background = Ui.Color(spec.BadgeBackgroundHex);
+                statusPill.BorderBrush = accent;
+                statusDot.Fill = accent;
+                cursorPulseInner.Stroke = accent;
+                cursorClickRing.Stroke = accent;
+                frameRipple.Stroke = accent;
+                cursorChip.BorderBrush = accent;
+                ClearTrailOnUi();
             }
 
-            pulseTimer.Start();
+            statusLabel.Text = spec.StatusText;
+            string badgeTxt = AgentHudStyle.FormatProgressBadge(progress, Ui.Zh);
+            if (!String.IsNullOrEmpty(badgeTxt)) {
+                progressBadgeText.Text = badgeTxt;
+                progressBadge.Visibility = Visibility.Visible;
+            } else {
+                progressBadge.Visibility = Visibility.Collapsed;
+            }
+
+            bool showHint = dip.Width >= (String.IsNullOrEmpty(badgeTxt) ? 420 : 520);
+            hintLabel.Text = showHint ? spec.HintText : "";
+            hintLabel.Visibility = showHint ? Visibility.Visible : Visibility.Collapsed;
+
+            bool showBar = progress != null || mode == AgentHudMode.Background || mode == AgentHudMode.Thinking;
+            LayoutPillOnUi(dip, accent, showBar, AgentHudStyle.ResolvePercent(progress));
+
+            if (!sameFrame || !cursorWindow.IsVisible) {
+                cursorChipText.Text = spec.DefaultCursorTag;
+            }
+
+            ApplyWindowOpacityOnUi();
+            if (!frameWindow.IsVisible) frameWindow.Show();
+            ApplyClickThroughOnce(frameWindow, ref frameClickThroughApplied);
+
+            if (!sameFrame) {
+                if (animateScan) {
+                    var p = AgentHudStyle.ScanPoint(box, 0);
+                    PositionCursorWindowOnUi(p, spec.DefaultCursorTag, false);
+                } else if (mode == AgentHudMode.Operating) {
+                    var anchor = box.At(780, 120);
+                    PositionCursorWindowOnUi(anchor, spec.DefaultCursorTag, false);
+                }
+            }
+
+            if (!pulseTimer.IsEnabled) pulseTimer.Start();
             if (autoHideMs > 0) ScheduleAutoHideOnUi(autoHideMs);
         }
 
@@ -622,21 +862,24 @@ namespace DeskPilot
             cursorWindow.Top = dipPt.Y - AgentHudStyle.CursorHotspotY;
             if (!String.IsNullOrWhiteSpace(chipLabel)) cursorChipText.Text = chipLabel;
 
-            if (!cursorWindow.IsVisible) cursorWindow.Show();
-            ApplyClickThrough(cursorWindow);
+            if (!cursorWindow.IsVisible) {
+                ApplyWindowOpacityOnUi();
+                cursorWindow.Show();
+            }
+            ApplyClickThroughOnce(cursorWindow, ref cursorClickThroughApplied);
 
             if (flash) {
-                rippleFrames = 6;
+                rippleFrames = 8;
                 UpdateRippleOnUi();
                 if (frameWindow != null && frameWindow.IsVisible && currentBox.Contains(screenPoint)) {
                     var winDip = AgentHudStyle.ToDip(currentBox, currentDpiX, currentDpiY);
                     double lx = dipPt.X - winDip.Left;
                     double ly = dipPt.Y - winDip.Top;
-                    frameRipple.Width = 28;
-                    frameRipple.Height = 28;
-                    frameRipple.Opacity = 0.95;
-                    Canvas.SetLeft(frameRipple, lx - 14);
-                    Canvas.SetTop(frameRipple, ly - 14);
+                    frameRipple.Width = 26;
+                    frameRipple.Height = 26;
+                    frameRipple.Opacity = 0.9;
+                    Canvas.SetLeft(frameRipple, lx - 13);
+                    Canvas.SetTop(frameRipple, ly - 13);
                     frameRipple.Visibility = Visibility.Visible;
                 }
             }
@@ -655,14 +898,14 @@ namespace DeskPilot
             for (int i = 0; i < trailPoints.Count; i++) {
                 var p = AgentHudStyle.PointToDip(trailPoints[i], currentDpiX, currentDpiY);
                 double frac = (double)(i + 1) / trailPoints.Count;
-                double size = 5.0 + frac * 5.0;
+                double size = 4.5 + frac * 4.5;
                 var dot = new Ellipse {
                     Width = size,
                     Height = size,
                     Fill = Ui.Color(AgentHudStyle.CursorFillHex),
                     Stroke = accent,
-                    StrokeThickness = 1.4,
-                    Opacity = 0.22 + frac * 0.58,
+                    StrokeThickness = 1.3,
+                    Opacity = 0.18 + frac * 0.52,
                     IsHitTestVisible = false
                 };
                 Canvas.SetLeft(dot, (p.X - winDip.Left) - size / 2.0);
@@ -679,9 +922,9 @@ namespace DeskPilot
                 if (frameRipple != null) frameRipple.Visibility = Visibility.Collapsed;
                 return;
             }
-            double progress = (6.0 - rippleFrames) / 5.0;
-            double d = 22.0 + progress * 34.0;
-            double alpha = Math.Max(0.15, 0.95 - progress * 0.78);
+            double progress = (8.0 - rippleFrames) / 7.0;
+            double d = 20.0 + progress * 32.0;
+            double alpha = Math.Max(0.10, 0.90 - progress * 0.78);
             cursorClickRing.Width = d;
             cursorClickRing.Height = d;
             cursorClickRing.Opacity = alpha;
@@ -701,13 +944,14 @@ namespace DeskPilot
             rippleFrames--;
         }
 
-        void ShowStoppedNoticeOnUi(Native.Box box, string app)
+        void ShowNoticeOnUi(Native.Box box, string app, string accentHex, string title, string hint, string badgeText, int durationMs)
         {
             if (disposed) return;
             EnsureWindowsOnUi();
             StopAutoHideOnUi();
             if (pulseTimer != null) pulseTimer.Stop();
             currentMode = AgentHudMode.Idle;
+            currentProgress = null;
             scanMotion = false;
             ClearTrailOnUi();
             if (cursorWindow != null && cursorWindow.IsVisible) cursorWindow.Hide();
@@ -718,7 +962,7 @@ namespace DeskPilot
             }
             AgentHudStyle.SystemDpi(out currentDpiX, out currentDpiY);
             var dip = AgentHudStyle.ToDip(box, currentDpiX, currentDpiY);
-            var okAccent = Ui.Color("#29D99B");
+            var okAccent = Ui.Color(accentHex);
 
             frameWindow.Left = dip.Left;
             frameWindow.Top = dip.Top;
@@ -738,46 +982,76 @@ namespace DeskPilot
             frameInnerBorder.Width = bw;
             frameInnerBorder.Height = bh;
             frameInnerBorder.Stroke = okAccent;
-            frameInnerBorder.StrokeThickness = 2.5;
+            frameInnerBorder.StrokeThickness = 2.4;
             frameInnerBorder.StrokeDashArray = null;
-            frameInnerBorder.Opacity = 0.85;
+            frameInnerBorder.Opacity = 0.80;
             Canvas.SetLeft(frameInnerBorder, inset);
             Canvas.SetTop(frameInnerBorder, inset);
 
             string appLabel = String.IsNullOrWhiteSpace(app) ? "" : " · " + app.Trim();
-            statusPill.Background = Ui.Color("#F00E1B17");
+            statusPill.Background = Ui.Color("#EB0E1B17");
             statusPill.BorderBrush = okAccent;
+            statusPill.Opacity = 1.0;
             statusDot.Fill = okAccent;
             statusDot.Opacity = 1.0;
-            statusLabel.Text = Ui.Zh ? "■ 已停止 AI 接管" + appLabel : "■ AI Control Stopped" + appLabel;
-            hintLabel.Text = dip.Width >= 380 ? (Ui.Zh ? "你已恢复完全控制" : "You have full control") : "";
+            statusLabel.Text = title + appLabel;
+            if (!String.IsNullOrEmpty(badgeText)) {
+                progressBadgeText.Text = badgeText;
+                progressBadge.Visibility = Visibility.Visible;
+            } else {
+                progressBadge.Visibility = Visibility.Collapsed;
+            }
+            hintLabel.Text = dip.Width >= 380 ? hint : "";
             hintLabel.Visibility = dip.Width >= 380 ? Visibility.Visible : Visibility.Collapsed;
-            statusPill.Measure(new System.Windows.Size(Math.Max(80.0, dip.Width - 20.0), 48.0));
-            Canvas.SetLeft(statusPill, Math.Max(8.0, (dip.Width - statusPill.DesiredSize.Width) / 2.0));
-            Canvas.SetTop(statusPill, 8.0);
+            LayoutPillOnUi(dip, okAccent, badgeText == "100%", 100);
 
+            frameWindow.Opacity = AgentHudStyle.ClampHudOpacity(hasExplicitOpacity ? configuredOpacity : 0.88);
             if (!frameWindow.IsVisible) frameWindow.Show();
-            ApplyClickThrough(frameWindow);
-            ScheduleAutoHideOnUi(1400);
+            ApplyClickThroughOnce(frameWindow, ref frameClickThroughApplied);
+            ScheduleAutoHideOnUi(durationMs);
+        }
+
+        void UpdateHoverFadeOnUi()
+        {
+            if (statusPill == null || frameWindow == null || !frameWindow.IsVisible) return;
+            double target = 1.0;
+            System.Drawing.Point rawPt;
+            if (GetCursorPos(out rawPt)) {
+                var dipPt = AgentHudStyle.PointToDip(rawPt, currentDpiX, currentDpiY);
+                double px = frameWindow.Left + pillDipLeft;
+                double py = frameWindow.Top + pillDipTop;
+                const double margin = 18.0;
+                if (dipPt.X >= px - margin && dipPt.X <= px + pillDipWidth + margin &&
+                    dipPt.Y >= py - margin && dipPt.Y <= py + pillDipHeight + margin) {
+                    target = 0.26;
+                }
+            }
+            // Smooth easing so there is zero abrupt pop when mouse passes over the pill.
+            currentPillHoverScale += (target - currentPillHoverScale) * 0.28;
+            if (Math.Abs(currentPillHoverScale - target) < 0.015) currentPillHoverScale = target;
+            statusPill.Opacity = currentPillHoverScale;
         }
 
         void OnPulseTick(object sender, EventArgs e)
         {
             pulseTick++;
-            bool bright = (pulseTick % 4) < 2;
-            double pulseSize = bright ? 38.0 : 24.0;
-            double pulseAlpha = bright ? 0.96 : 0.32;
+            double wave = AgentHudStyle.SmoothWave(pulseTick);
+            double pulseSize = 25.0 + 11.0 * wave;
+            double pulseAlpha = 0.36 + 0.48 * wave;
 
-            if (statusDot != null) statusDot.Opacity = bright ? 1.0 : 0.35;
+            if (statusDot != null) statusDot.Opacity = 0.45 + 0.55 * wave;
             if (frameInnerBorder != null) {
-                frameInnerBorder.Opacity = currentMode == AgentHudMode.Operating
-                    ? (bright ? 1.0 : 0.62)
-                    : (bright ? 0.92 : 0.58);
+                if (currentMode == AgentHudMode.Operating)
+                    frameInnerBorder.Opacity = 0.78 + 0.18 * wave;
+                else if (currentMode == AgentHudMode.Background)
+                    frameInnerBorder.Opacity = 0.72 + 0.10 * wave;
+                else
+                    frameInnerBorder.Opacity = 0.74 + 0.14 * wave;
             }
             if (cursorPulseOuter != null && cursorPulseInner != null) {
                 cursorPulseOuter.Width = pulseSize;
                 cursorPulseOuter.Height = pulseSize;
-                cursorPulseOuter.Opacity = pulseAlpha * 0.75;
+                cursorPulseOuter.Opacity = pulseAlpha * 0.65;
                 Canvas.SetLeft(cursorPulseOuter, AgentHudStyle.CursorHotspotX - pulseSize / 2.0);
                 Canvas.SetTop(cursorPulseOuter, AgentHudStyle.CursorHotspotY - pulseSize / 2.0);
 
@@ -790,9 +1064,34 @@ namespace DeskPilot
 
             if (rippleFrames > 0) UpdateRippleOnUi();
 
+            // Live elapsed clock + smooth indeterminate progress shimmer
+            if (progressTrackCanvas != null && progressTrackCanvas.Visibility == Visibility.Visible) {
+                int pct = AgentHudStyle.ResolvePercent(currentProgress);
+                if (pct < 0) UpdateProgressFillOnUi(progressTrackCanvas.Width, -1);
+                if (currentProgress != null && (pulseTick % 20) == 0) {
+                    int liveElapsed = progressBaseElapsedSec + Math.Max(0, (int)(DateTime.UtcNow - progressBaseUtc).TotalSeconds);
+                    var copy = new AgentProgressInfo {
+                        Step = currentProgress.Step,
+                        TotalSteps = currentProgress.TotalSteps,
+                        Percent = currentProgress.Percent,
+                        ActionCount = currentProgress.ActionCount,
+                        ElapsedSec = liveElapsed,
+                        Stage = currentProgress.Stage
+                    };
+                    string badgeTxt = AgentHudStyle.FormatProgressBadge(copy, Ui.Zh);
+                    if (!String.IsNullOrEmpty(badgeTxt)) {
+                        progressBadgeText.Text = badgeTxt;
+                        progressBadge.Visibility = Visibility.Visible;
+                    }
+                }
+            }
+
+            UpdateHoverFadeOnUi();
+
             if (scanMotion && (currentMode == AgentHudMode.Observing || currentMode == AgentHudMode.Thinking || currentMode == AgentHudMode.Background) &&
                 currentBox.Width >= 32 && currentBox.Height >= 32) {
-                var nextPt = AgentHudStyle.ScanPoint(currentBox, currentMode == AgentHudMode.Thinking ? pulseTick / 2 : pulseTick);
+                int speedDiv = currentMode == AgentHudMode.Background ? 2 : (currentMode == AgentHudMode.Thinking ? 2 : 1);
+                var nextPt = AgentHudStyle.ScanPoint(currentBox, pulseTick / speedDiv);
                 PositionCursorWindowOnUi(nextPt, null, false);
             }
         }
@@ -822,6 +1121,7 @@ namespace DeskPilot
             StopAutoHideOnUi();
             if (pulseTimer != null) pulseTimer.Stop();
             currentMode = AgentHudMode.Idle;
+            currentProgress = null;
             scanMotion = false;
             ClearTrailOnUi();
             if (cursorWindow != null && cursorWindow.IsVisible) cursorWindow.Hide();
@@ -835,10 +1135,12 @@ namespace DeskPilot
             if (cursorWindow != null) {
                 try { cursorWindow.Close(); } catch (Exception) { }
                 cursorWindow = null;
+                cursorClickThroughApplied = false;
             }
             if (frameWindow != null) {
                 try { frameWindow.Close(); } catch (Exception) { }
                 frameWindow = null;
+                frameClickThroughApplied = false;
             }
         }
     }

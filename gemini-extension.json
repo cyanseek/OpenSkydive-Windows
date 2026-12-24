@@ -1,6 +1,6 @@
 {
   "name": "openskydive-windows",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Zero-dependency Windows desktop automation, UI Automation semantic grounding, local Windows OCR, QQ/WeChat preflight, click-through visual guidance, and Office chart editing for Gemini CLI.",
   "contextFileName": "integrations/gemini-cli/GEMINI.md",
   "mcpServers": {

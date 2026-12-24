@@ -9,6 +9,7 @@ param(
     [ValidateSet('ask', 'auto')]
     [string] $Approval = 'ask',
     [switch] $Background,
+    [double] $HudOpacity = 0,
     [string] $McpPath = '',
     [switch] $DryRun
 )
@@ -81,6 +82,11 @@ function Write-Utf8File([string] $Path, [string] $Content) {
 
 $extraFlags = @('--approval', $Approval)
 if ($Background) { $extraFlags += '--background' }
+if ($HudOpacity -gt 0) {
+    if ($HudOpacity -lt 0.15 -or $HudOpacity -gt 1.0) { throw '-HudOpacity must be between 0.15 and 1.0.' }
+    $extraFlags += '--hud-opacity'
+    $extraFlags += $HudOpacity.ToString('0.##', [System.Globalization.CultureInfo]::InvariantCulture)
+}
 
 function Install-Antigravity {
     $dest = Join-Path $HOME '.gemini\config\plugins\openskydive-windows'

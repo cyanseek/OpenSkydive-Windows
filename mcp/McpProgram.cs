@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -20,6 +21,7 @@ namespace DeskPilot
             bool zh = false;
             bool visualHud = true;
             bool backgroundDefault = false;
+            double hudOpacity = -1.0;
 
             for (int i = 0; i < args.Length; i++) {
                 string a = args[i];
@@ -37,6 +39,14 @@ namespace DeskPilot
                     backgroundDefault = true;
                 } else if (a == "--foreground") {
                     backgroundDefault = false;
+                } else if (a == "--hud-opacity" && i + 1 < args.Length) {
+                    double parsed;
+                    if (!Double.TryParse(args[++i].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out parsed) ||
+                        parsed < AgentHudStyle.MinHudOpacity || parsed > AgentHudStyle.MaxHudOpacity) {
+                        Console.Error.WriteLine("Invalid --hud-opacity value. Use a number between 0.15 and 1.0.");
+                        return 2;
+                    }
+                    hudOpacity = parsed;
                 } else if (a == "--stdio") {
                     // Default mode.
                 } else if (a == "--approval" && i + 1 < args.Length) {
@@ -57,13 +67,13 @@ namespace DeskPilot
             Ui.Zh = zh;
 
             if (showCapabilities) {
-                Console.Out.WriteLine(McpProtocol.CapabilitiesJson(approval, visualHud, backgroundDefault));
+                Console.Out.WriteLine(McpProtocol.CapabilitiesJson(approval, visualHud, backgroundDefault, hudOpacity));
                 return 0;
             }
 
             if (printClient != null) {
                 string exe = Assembly.GetExecutingAssembly().Location;
-                string cfg = McpProtocol.PrintConfig(printClient, exe, approval, backgroundDefault);
+                string cfg = McpProtocol.PrintConfig(printClient, exe, approval, backgroundDefault, hudOpacity);
                 if (cfg == null) {
                     Console.Error.WriteLine("Unknown client '" + printClient + "'. Use gemini, antigravity, dsh, codex, claude, or all.");
                     return 2;
@@ -72,7 +82,7 @@ namespace DeskPilot
                 return 0;
             }
 
-            using (var backend = new WindowsMcpBackend(approval, visualHud, backgroundDefault))
+            using (var backend = new WindowsMcpBackend(approval, visualHud, backgroundDefault, hudOpacity))
             using (var stdin = Console.OpenStandardInput())
             using (var stdout = Console.OpenStandardOutput()) {
                 McpProtocol.ServeLoop(backend, stdin, stdout);

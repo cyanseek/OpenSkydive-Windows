@@ -6,7 +6,7 @@
 [![MCP: Gemini · DSH · Codex · Claude](https://img.shields.io/badge/MCP-Gemini%20%C2%B7%20DSH%20%C2%B7%20Codex%20%C2%B7%20Claude-6E56CF)](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[下载免安装 ZIP (v0.11.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [后台不抢鼠标 & 分屏隔离](#不再和-codex--ai-抢鼠标抢画面后台零鼠标运行--分屏隔离) · [接入 Codex / Gemini / DSH / MCP](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体) · [核心优势](#为什么选择-openskydive-for-windows) · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [English](README.md)
+**[下载免安装 ZIP (v0.12.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [后台不抢鼠标 & 透明进度 HUD](#不再和-codex--ai-抢鼠标抢画面后台零鼠标运行--分屏隔离--双透明度进度条) · [接入 Codex / Gemini / DSH / MCP](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体) · [核心优势](#为什么选择-openskydive-for-windows) · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [English](README.md)
 
 **让 Gemini（Antigravity / Gemini CLI）、DeepSeek（DeepSeek Harness `dsh` / `deepseek-flash`）、Codex、Claude Code——或你的中文语音——直接安全操作 Windows 电脑，零 Python / Node.js 运行时依赖。**
 
@@ -14,68 +14,63 @@ OpenSkydive for Windows 是基于 Windows 原生 `.NET Framework 4.8` 独立开�
 
 ## 为什么选择 OpenSkydive for Windows？
 
-| 维度 | OpenSkydive for Windows (v0.11.0) | 常见 Python / Electron / macOS 优先的 Skydive 替代方案 |
+| 维度 | OpenSkydive for Windows (v0.12.0) | 常见 Python / Electron / macOS 优先的 Skydive 替代方案 |
 | --- | --- | --- |
 | **零运行时与体量** | **约 3.2 MB 便携 ZIP**，直接用 Windows 自带 `.NET 4.8` 编译器（`csc.exe`）构建。运行 `OpenSkydive.exe`、`OpenSkydive.Mcp.exe`、`OpenSkydive.Check.exe` **不依赖 Python、Node.js 或 Electron**。 | 通常需要配置 Python 虚拟环境、下载数百 MB 运行时，或以 macOS Swift 为主、Windows 为次级适配。 |
-| **后台零鼠标模式 & 分屏 AI 专属区** | **彻底解决 Codex / AI 和你抢鼠标、抢画面**：加 `--background`（或 `mode="background"`），通过 UIA 语义模式（`Invoke`/`Toggle`/`SelectionItem`/`ExpandCollapse`/`Value`/`Scroll`）、Win32 `PostMessage` 与原生 Office COM 操作目标窗口，**全程不移动物理鼠标、不抢前台焦点**，即使目标窗口被你正在用的全屏窗口遮挡也能照常点击和输入；搭配 `skydive_dock` 将 AI 窗口停靠到右侧 40%（支持 8 个区域），结束后 `restore_all` 一键还原。 | 绝大多数桌面代理每次点击都要接管系统物理鼠标并把窗口切到前台，运行期间人几乎无法同时写代码或聊天。 |
-| **面向 LLM 自主推进的 MCP 运行时** | **12 个原生 MCP 工具**：支持 `skydive_dock`、`skydive_launch_app`（支持启动即停靠右侧后台运行）、`skydive_session`、`click-before-type`、`wait`、单轮 `verify_after` 动作后直出截图+控件复核，以及 `--approval auto --background` 自主后台模式。完整覆盖 Codex、Antigravity、Gemini CLI、**DeepSeek Harness (`dsh`) 原生 Cordis 插件**、Claude 与内置 **Gemini / DeepSeek** 视觉模型。 | 往往绑定单一订阅，缺少后台分屏隔离、自主会话生命周期与单轮动作后核验，或缺少 Gemini CLI / Antigravity / DSH 原生插件。 |
+| **后台零鼠标模式 & 半透明分屏 AI 区** | **彻底解决 Codex / AI 和你抢鼠标、抢画面**：加 `--background`（或 `mode="background"`），通过 UIA 语义模式、Win32 `PostMessage` 与原生 Office COM 操作目标窗口，**全程不移动物理鼠标、不抢前台焦点**，你同步写代码/看视频时后台也不会被打断；搭配 `skydive_dock` 将 AI 窗口停靠到右侧 40% 并可选设置**半透明幽灵窗 `window_opacity`（`0.25..1.0`）**，结束后 `restore_all` 一键还原位置与不透明度。 | 绝大多数桌面代理每次点击都要接管系统物理鼠标并把窗口切到前台，运行期间人几乎无法同时工作。 |
+| **面向 LLM 自主推进的 MCP 运行时** | **12 个原生 MCP 工具**：支持 `skydive_dock`（含实时透明度调节 `action="opacity"`）、`skydive_launch_app`（支持启动即停靠并设半透明）、`skydive_session`（含 `progress` 进度更新与 `end` 完成提示）、`click-before-type`、`wait`、单轮 `verify_after` 动作后直出截图+控件复核，以及 `--approval auto --background --hud-opacity 0.65`。完整覆盖 Codex、Antigravity、Gemini CLI、**DeepSeek Harness (`dsh`) 原生 Cordis 插件**、Claude 与内置 **Gemini / DeepSeek** 视觉模型。 | 往往绑定单一订阅，缺少后台分屏隔离、实时任务进度反馈与单轮动作后核验，或缺少 Gemini CLI / Antigravity / DSH 原生插件。 |
 | **UIA 优先 + 本机 OCR（低延迟、省 Token）** | 先通过 **Windows UI Automation (`0..1000` 归一化坐标)** 读取控件树、通过 **本机 Windows OCR** 读字，再按需截屏（本机实测 UIA 控件读取 `~126–195 ms`）。本地模式零截图上传。 | 纯视觉截图循环即便点一个具名按钮或读一行字也要反复传图推理，耗时和 Token 消耗高。 |
 | **真实 Windows 高频工作流** | **QQ / 微信零内容多开与跨虚拟桌面预检**（不读标题与聊天）、按精确 PID 恢复最小化/托盘窗口、**Excel 与 PowerPoint 原生 COM 图表直编**（无需宏和截图）、鼠标悬停锁定 **“点击这里”**。 | 很少针对微信/QQ 托盘恢复、跨桌面遮蔽窗口或原生 Office COM 图表对象做工程适配。 |
-| **接管可视提示与全局双按 Esc 急停** | **闪烁黑色 AI 虚拟光标**（纯黑箭头 + 亮白描边 + 脉冲光环 + 轨迹尾迹 + 点击波纹，一眼区分用户白色鼠标）+ **五态点击穿透窗口状态框**（翠绿`正在查看` / 青绿`AI 后台运行·不抢鼠焦` / 湛蓝`AI 自主推进中·思考` / 琥珀虚线`等待确认` / 橙红脉冲`AI 接管中`）。内置**全局双按 `Esc` 急停锁**、拦截终端/密码框/剪贴板粘贴（`ctrl+v`），以及**用户动键鼠即让出**。 | 后台自主代理往往静默接管，缺少持续的黑色 AI 光标区分状态，也缺少可锁存的全局双按 Esc 急停保护。 |
+| **防闪动实时进度条 HUD & 双重透明度** | **丝滑呼吸的黑色 AI 虚拟光标** + **五态毛玻璃进度状态框**（内置 **`2/4 · 50% · 00:01` 实时进度条 + 耗时计时**、可调 **`hud_opacity`（`0.15..1.0`）**、**鼠标靠近状态条自动淡化避让**，以及结束时的绿色 **`✓ 已完成` 轻提示**）。内置全局双按 `Esc` 急停锁、拦截终端/密码框/剪贴板粘贴（`ctrl+v`），并检测用户输入绝不反向拉扯焦点。 | 后台代理要么静默运行看不到进度，要么频闪边框或打断用户正在操作的前台窗口。 |
 
 ## 30 秒接入 Gemini、DeepSeek Harness (DSH) 与其他 MCP 智能体
 
-`OpenSkydive.Mcp.exe` 通过标准 MCP stdio 对外暴露 12 个原生 Windows 工具：`skydive_status`、`skydive_session`、`skydive_dock`、`skydive_launch_app`、`skydive_preflight_chat`、`skydive_list_windows`、`skydive_list_apps`、`skydive_inspect_window`、`skydive_read_text`、`skydive_observe_window`、`skydive_guide_overlay`、`skydive_act`。推荐加 `--approval auto --background` 让 Codex / Gemini / DSH 在右侧分屏或后台自主多步执行而不抢你的鼠标和焦点；需要逐次人工弹窗确认时使用 `--approval ask`。
+`OpenSkydive.Mcp.exe` 通过标准 MCP stdio 对外暴露 12 个原生 Windows 工具：`skydive_status`、`skydive_session`、`skydive_dock`、`skydive_launch_app`、`skydive_preflight_chat`、`skydive_list_windows`、`skydive_list_apps`、`skydive_inspect_window`、`skydive_read_text`、`skydive_observe_window`、`skydive_guide_overlay`、`skydive_act`。推荐加 `--approval auto --background --hud-opacity 0.65` 让 Codex / Gemini / DSH 在右侧分屏或后台安静推进，带柔和半透明进度条而不抢你的鼠标和焦点；需要逐次人工弹窗确认时使用 `--approval ask`。
 
-### 1. Codex CLI（推荐：后台零鼠标模式，不抢代码编辑器焦点）
+### 1. Codex CLI（推荐：后台零鼠标 + 柔和透明进度 HUD，不抢编辑器焦点）
 ```powershell
-# 一键输出带 --approval auto --background 的 Codex TOML 配置：
-.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background
+# 一键输出带 --approval auto --background --hud-opacity 0.65 的 Codex TOML 配置：
+.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background --hud-opacity 0.65
 # 或用安装脚本先预演配置：
-.\scripts\install-agent.ps1 -Target codex -Approval auto -Background -DryRun
+.\scripts\install-agent.ps1 -Target codex -Approval auto -Background -HudOpacity 0.65 -DryRun
 ```
 
 ### 2. Antigravity 与 Gemini CLI
 ```powershell
 # 在解压目录（或运行 .\build.ps1 后）执行：
-.\scripts\install-agent.ps1 -Target antigravity -Approval auto -Background   # 安装插件到 ~/.gemini/config/plugins/openskydive-windows
-.\scripts\install-agent.ps1 -Target gemini -Approval auto -Background        # 注册 MCP 服务到 ~/.gemini/settings.json
+.\scripts\install-agent.ps1 -Target antigravity -Approval auto -Background -HudOpacity 0.65   # 安装插件到 ~/.gemini/config/plugins/openskydive-windows
+.\scripts\install-agent.ps1 -Target gemini -Approval auto -Background -HudOpacity 0.65        # 注册 MCP 服务到 ~/.gemini/settings.json
 # 可先加 -DryRun 预演而不改动本机文件；仓库根目录另附 gemini-extension.json。
 ```
 
 ### 3. DeepSeek Harness (`dsh`) 与 Claude Code
 ```bash
-# 一条命令安装原生 Cordis 插件（注册 12 个 openskydive_* 工具，配置 background: true 默认走后台零鼠标模式）：
+# 一条命令安装原生 Cordis 插件（注册 12 个 openskydive_* 工具，支持 background: true 与 hudOpacity 配置）：
 dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
 ```
 ```powershell
 # 输出 Claude Code 或全部客户端配置：
-.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background
-.\OpenSkydive.Mcp.exe --print-config all --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config all --approval auto --background --hud-opacity 0.65
 ```
 
 [完整 MCP 工具清单、后台边界与安全机制](manual/windows.zh-CN.md#通过-mcp-接入-geminideepseek-harness-dshcodex-与-claude) · [Gemini CLI 上下文说明](integrations/gemini-cli/GEMINI.md) · [智能体技能说明（英文）](skills/openskydive-windows/SKILL.md)
 
-### 不再和 Codex / AI 抢鼠标抢画面：后台零鼠标运行 + 分屏隔离
+### 不再和 Codex / AI 抢鼠标抢画面：后台零鼠标运行 + 分屏隔离 + 双透明度进度条
 
-很多人在用 Codex 或桌面 Agent 时最大的痛点，就是 AI 一操作应用就抢走鼠标、弹到前台、打断自己写代码或看文档。`v0.11.0` 提供双轨解耦方案：
+很多人在用 Codex 或桌面 Agent 时最大的痛点，就是 AI 一操作应用就抢走鼠标、弹到前台、画面闪动，或者压根不知道后台跑到第几步了。`v0.12.0` 提供完整的低干扰双轨方案：
 
-- **分屏划出 AI 专属区（`skydive_dock`）**：调用 `skydive_dock(action="dock", zone="right", ratio=0.40)`——或在 `skydive_launch_app` / `skydive_session` 中直接传 `dock: "right", ratio: 0.40`——即可通过 `SWP_NOACTIVATE` 不抢焦点地把 AI 目标窗口停靠到屏幕右侧 40%（支持 `right`、`left`、`top_right`、`bottom_right`、`top_left`、`bottom_left`、`top`、`bottom` 8 个区域），左侧 60% 完全留给你工作；任务结束后调用 `skydive_dock(action="restore_all")` 一键恢复原窗口位置与大小。
-- **真正不碰物理鼠标、不抢焦点的后台引擎（`--background` / `mode="background"`）**：后台 `click`、`doubleclick`、`rightclick`、`type`、单键 `key`、`scroll`、`office_chart` 优先走 Windows UI Automation 语义模式（`Invoke`/`Toggle`/`SelectionItem`/`ExpandCollapse`/`Value`/`Scroll`，并自动将 WPF/UWP 按钮内部文本节点提升至父级可点击控件），回退至 Win32 `PostMessage` 客户区消息与原生 Office COM——**全程绝不调用 `SetCursorPos`、`SendInput` 或 `SetForegroundWindow`**。已在 Windows 11 实测验证：即使你正在全屏操作其他软件，后台依然完成计算器 `7×8=56`、练习窗深色柱状图切换和记事本后台打字与 OCR 复核。
-- **诚实说明 Win32 边界**：拖动（`drag`）和组合快捷键（`ctrl+...`、`shift+...`）需要前台指针/键盘状态，后台模式会诚实返回 `background_unsupported`（`stole_focus: false`），绝不偷偷抢焦点；确需前台执行时可显式传 `mode: "foreground"` 或 `allow_foreground_fallback: true`。部分 UWP 控件调用后可能短暂自激活（OpenSkydive 会自动检测并把焦点还回你原来的窗口），少数游戏/DirectInput 界面也可能忽略后台消息。
+- **分屏 AI 专属区 + 半透明幽灵窗（`skydive_dock`）**：调用 `skydive_dock(action="dock", zone="right", ratio=0.40, window_opacity=0.68)`——或在 `skydive_launch_app` / `skydive_session` 中直接传 `dock`、`ratio`、`window_opacity`，或用 `skydive_dock(action="opacity", window_opacity=..., hud_opacity=...)` 实时微调透明度——即可通过 `SWP_NOACTIVATE` 不抢焦点地把 AI 窗口固定在右侧 40%，并将常规 Win32/UWP 目标窗调为半透明幽灵窗（`0.25..1.0`）；对依赖 `UpdateLayeredWindow` 的逐像素透明窗会自动识别跳过（返回 `window_opacity_applied: false`）绝不卡死画面重绘。结束后 `skydive_dock(action="restore_all")` 一键还原原尺寸与 100% 不透明度。
+- **真正不碰物理鼠标、同步操作也不中断的后台引擎（`--background` / `mode="background"`）**：后台 `click`、`doubleclick`、`rightclick`、`type`、单键 `key`、`scroll`、`office_chart` 优先走 UIA 语义模式（自动将 WPF/UWP 按钮内部文本节点提升至父级可点击控件），回退至 Win32 `PostMessage` 与原生 Office COM——**全程绝不调用 `SetCursorPos`、`SendInput` 或 `SetForegroundWindow`**。你同步移动鼠标或切换其他窗口时，后台任务不会被误打断，且 OpenSkydive 结合 `GetLastInputInfo` 保护绝不反向拉扯你刚点开的窗口。
+- **诚实说明 Win32 边界**：拖动（`drag`）和组合快捷键（`ctrl+...`、`shift+...`）需要前台输入状态，后台模式会诚实返回 `background_unsupported`（`stole_focus: false`）；确需前台执行时可显式传 `mode: "foreground"` 或 `allow_foreground_fallback: true`。少数游戏/DirectInput 界面也可能忽略后台消息。
 
-### 一眼看清 AI 正在查看、后台运行还是前台接管（闪烁黑色 AI 光标 + 五态状态框）
+### 一眼看清后台跑到第几步（防闪动毛玻璃进度 HUD + 鼠标避让淡化）
 
-无论是通过 `OpenSkydive.exe` 本机操作，还是由 Codex、Gemini、DeepSeek Harness (`dsh`)、Claude 经由 `OpenSkydive.Mcp.exe` 查看或操作 QQ、微信、Excel、浏览器等任意非排除窗口，屏幕都会自动出现**完全鼠标穿透（不抢焦点、不遮挡点击）**的实时提示层：
+无论是本机操作还是 Codex / Gemini / DeepSeek Harness (`dsh`) / Claude 后台执行，屏幕都会呈现**完全鼠标穿透、防闪动**的实时进度提示层：
 
-- **闪烁黑色 AI 虚拟光标**：纯黑箭头（`#0B0F17`）+ 亮白高对比描边 + 脉冲闪烁光环 + 轨迹尾迹 + 点击波纹与 `AI` 标签，在浅色/深色应用上都能与你自己的白色 Windows 系统鼠标一眼区分；后台模式下仅虚拟黑色光标在 AI 区域内滑行点击，你的真实白色鼠标纹丝不动。
-- **五态目标窗口实时状态框与顶部徽章**：
-  - **翠绿框（`正在查看 · 仅读取画面，未接管键鼠`）**：执行 UIA 控件读取、本机 OCR 读字或截屏观测时提示只读状态。
-  - **青绿框（`AI 后台运行 · 不抢鼠标与焦点 · 双按 Esc 停止`）**：后台零鼠标模式运行与待机期间常驻显示，明确区分 AI 正在安静的后台通道工作。
-  - **湛蓝框（`AI 自主推进中 · 思考下一步… · 双按 Esc 立即停止接管`）**：前台自主会话思考间隙持续可见，不会时隐时现。
-  - **琥珀虚线框（`等待确认`）**：等待你批准单次操作时，黑色 AI 光标提前锁定在待点位置。
-  - **橙红脉冲框（`AI 接管中 · 动鼠标或双按 Esc 立即接管`）**：前台执行点击、拖动、滚动、打字、按键或 Office 图表修改时实时跟踪；一旦你动鼠标、按键、取消或点停止，黑色光标与状态框立即消失。
-- **全局双按 `Esc` 急停锁与零内容预检**：1 秒内连按两次 `Esc` 立即打断当前操作、隐藏黑色 AI 光标、弹出短暂“已停止 AI 接管”提示并锁存 `stopped_by_user`，阻止自主 LLM 抢回焦点。`OpenSkydive.Check.exe` 与 `skydive_preflight_chat` 始终静默不弹层。无人值守场景可传 `--no-visual-hud` 关闭视觉提示层。
+- **防闪动柔和呼吸 + 可调 HUD 透明度（`--hud-opacity 0.15..1.0`）**：将硬切闪烁改为平滑正弦呼吸，去除重复 `SetWindowLong` 重绘抖动；后台模式默认 `0.78` 柔和半透明，且当你的白色鼠标靠近顶部状态条时，状态条自动柔和淡化至 `0.26` 避让，绝不遮挡你正在看的内容。
+- **内置实时进度条、步数计时与完成轻提示**：顶部徽章支持确定进度（如 `2/4 · 50% · 00:01` + 实心进度条，通过 `skydive_session(action="progress")` 或直接在 `skydive_act` 上附带 `step`/`total_steps`/`stage` 更新）与自动步数+耗时计时+平滑流动条；会话调用 `skydive_session(action="end", summary=...)` 时弹出 1.7 秒的绿色 **`✓ AI 后台任务已完成 · 100%`** 轻提示，让你一眼分清“仍在运行 / 已正常完成 / 已被双按 Esc 急停”。
+- **五态窗口边框与全局双按 `Esc` 急停锁**：**翠绿**（`正在查看`）、**青绿**（`AI 后台运行 · 不抢鼠标与焦点`，后台查控件/OCR 时稳定保持青绿不再来回闪色）、**湛蓝**（`前台自主思考`）、**琥珀虚线**（`等待确认`）、**橙红**（`前台接管`）。1 秒内连按两次 `Esc` 立即急停并锁存 `stopped_by_user`。`OpenSkydive.Check.exe` 与 `skydive_preflight_chat` 保持静默；无人值守可传 `--no-visual-hud` 关闭。
 
 ---
 

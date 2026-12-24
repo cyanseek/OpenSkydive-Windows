@@ -42,6 +42,9 @@ export class OpenSkydiveMcpBridge {
     const args = []
     if (this.options.approval === 'auto') args.push('--approval', 'auto')
     if (this.options.background === true) args.push('--background')
+    if (typeof this.options.hudOpacity === 'number' && this.options.hudOpacity >= 0.15 && this.options.hudOpacity <= 1.0) {
+      args.push('--hud-opacity', String(this.options.hudOpacity))
+    }
     if (this.options.visualHud === false) args.push('--no-visual-hud')
     if (this.options.language === 'zh') args.push('--zh')
     else if (this.options.language === 'en') args.push('--en')
@@ -88,7 +91,7 @@ export class OpenSkydiveMcpBridge {
       {
         protocolVersion: DEFAULT_PROTOCOL,
         capabilities: {},
-        clientInfo: { name: 'openskydive-dsh-plugin', version: '0.11.0' },
+        clientInfo: { name: 'openskydive-dsh-plugin', version: '0.12.0' },
       },
       { signal, timeoutMs: this.options.timeoutMs ?? 15000 }
     )

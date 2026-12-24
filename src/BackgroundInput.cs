@@ -54,18 +54,20 @@ namespace DeskPilot
             return pa != 0 && pa == pb;
         }
 
-        static BackgroundResult GuardBackgroundFocus(IntPtr prevFg, IntPtr targetHwnd, BackgroundResult res)
+        static BackgroundResult GuardBackgroundFocus(IntPtr prevFg, IntPtr targetHwnd, uint inputBefore, BackgroundResult res)
         {
             if (res == null || !res.Handled || prevFg == IntPtr.Zero || prevFg == targetHwnd) return res;
             if (!Native.IsWindowVisible(prevFg)) return res;
             // Some UWP/WinUI controls (e.g. Windows 11 Calculator) self-activate asynchronously after InvokePattern.
             Thread.Sleep(40);
+            // If the user actively moved mouse / clicked / typed during this step, NEVER fight the user's focus!
+            if (Native.Last != inputBefore) return res;
             IntPtr curFg = Native.GetForegroundWindow();
             if (curFg != prevFg && (curFg == targetHwnd || SameProcess(curFg, targetHwnd))) {
                 res.AppSelfActivated = true;
                 Native.FocusWindow(prevFg);
                 Thread.Sleep(25);
-                if (Native.GetForegroundWindow() != prevFg) {
+                if (Native.Last == inputBefore && Native.GetForegroundWindow() != prevFg) {
                     Native.FocusWindow(prevFg);
                     Thread.Sleep(20);
                 }
@@ -388,8 +390,9 @@ namespace DeskPilot
         {
             token.ThrowIfCancellationRequested();
             IntPtr prevFg = Native.GetForegroundWindow();
+            uint inputBefore = Native.Last;
             var res = ExecuteCore(target, box, step, controlLabel, token, onVirtualCursor);
-            return GuardBackgroundFocus(prevFg, target.Handle, res);
+            return GuardBackgroundFocus(prevFg, target.Handle, inputBefore, res);
         }
 
         static BackgroundResult ExecuteCore(

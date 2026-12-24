@@ -162,12 +162,12 @@ OpenSkydive 不会保存文档。Office 自带的自动保存、加载项或事�
 `OpenSkydive.Mcp.exe` 通过标准 JSON-RPC 2.0 MCP stdio 协议（同时兼容换行分隔 JSON 与 `Content-Length` 帧协议，支持 `2024-11-05` 至 `2025-11-25` 协议版本）对外提供 OpenSkydive 原生 Windows 能力，运行时不依赖 Python 或 Node.js。
 
 ```powershell
-.\OpenSkydive.Mcp.exe --capabilities --background
-.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background
-.\OpenSkydive.Mcp.exe --print-config antigravity --approval auto --background
-.\OpenSkydive.Mcp.exe --print-config gemini --approval auto --background
-.\OpenSkydive.Mcp.exe --print-config dsh --approval auto --background
-.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background
+.\OpenSkydive.Mcp.exe --capabilities --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config antigravity --approval auto --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config gemini --approval auto --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config dsh --approval auto --background --hud-opacity 0.65
+.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background --hud-opacity 0.65
 ```
 
 ### 各智能体接入方式
@@ -183,8 +183,8 @@ OpenSkydive 不会保存文档。Office 自带的自动保存、加载项或事�
 | 工具名 | 用途 | 安全边界 |
 | --- | --- | --- |
 | `skydive_status` | 系统、工作区、DPI、本机 OCR 语言、语音识别器、默认交互模式、已停靠窗口数、自主会话与双按 Esc 状态、视觉 HUD 与审批策略 | 只读 |
-| `skydive_session` | 管理 LLM 自主推进会话（`start` / `thinking` / `status` / `end` / `resume`），支持 `mode`（`background`/`foreground`）与可选 `dock` + `ratio` | 启用全局双按 `Esc` 急停锁与空闲自动释放 |
-| `skydive_dock` | 不抢焦点的分屏 AI 专属区停靠（`dock` / `restore` / `restore_all` / `status`），支持 8 个区域（`right`、`left`、`top_right`、`bottom_right`、`top_left`、`bottom_left`、`top`、`bottom`，占比 `0.25..0.75`） | 使用 `SWP_NOACTIVATE` 不抢前台焦点，自动记录原位置供一键还原 |
+| `skydive_session` | 管理 LLM 自主推进会话（`start` / `thinking` / `progress` / `status` / `end` / `resume`），支持 `mode`、`dock` + `ratio`、实时进度（`step`/`total_steps`/`progress`/`stage`）、`hud_opacity`（`0.15..1.0`）、`window_opacity`（`0.25..1.0`）与 `end(summary)` 完成轻提示 | 启用全局双按 `Esc` 急停锁与空闲自动释放 |
+| `skydive_dock` | 不抢焦点的分屏 AI 专属区停靠（`dock` / `opacity` / `restore` / `restore_all` / `status`），支持 8 个区域（占比 `0.25..0.75`）以及半透明幽灵窗 `window_opacity`（`0.25..1.0`）与 `hud_opacity`（`0.15..1.0`）调节 | 使用 `SWP_NOACTIVATE`；自动识别并保护 `UpdateLayeredWindow` 窗口不卡重绘；还原位置与 100% 不透明度 |
 | `skydive_launch_app` | 启动或复用核验内置应用（`notepad`、`calc`、`mspaint`、`excel`、`powerpnt`、`winword`、`msedge`、`chrome`、`wechat`、`qq`、`practice`），支持启动即停靠并保持后台（`dock`、`ratio`、`background: true`） | 仅允许核验目录程序；`background: true` 时自动归还用户原前台焦点 |
 | `skydive_preflight_chat` | QQ/微信多开与隐藏/跨桌面窗口预检 | 只读，不读标题与聊天，不弹 HUD |
 | `skydive_list_windows` | 列出可操作的顶层窗口与位置 | 排除终端与密码工具 |
@@ -204,17 +204,14 @@ OpenSkydive 不会保存文档。Office 自带的自动保存、加载项或事�
 
 需要由 LLM 连续自主推进时可传 `--approval auto`（可与 `--background` 组合）；无论何种模式，排除列表、禁止剪贴板粘贴、密码框拦截、用户物理键鼠让出、五态黑色 AI 光标提示层和全局双按 `Esc` 急停锁均保持生效。
 
-### 实时闪烁黑色 AI 光标与五态状态框
+### 防闪动毛玻璃进度 HUD、双重透明度与鼠标避让淡化
 
-`OpenSkydive.exe` 与 `OpenSkydive.Mcp.exe` 在查看、后台运行、思考或前台操作任意非排除目标窗口时，都会显示完全鼠标穿透、不抢焦点的 WPF 状态层（`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）：
+`OpenSkydive.exe` 与 `OpenSkydive.Mcp.exe` 显示完全鼠标穿透、不抢焦点的 WPF 状态层（`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`），并专门针对并发工作场景做防闪动优化：
 
-- **闪烁黑色 AI 虚拟光标**：纯黑箭头（`#0B0F17`）+ 亮白描边 + 脉冲闪烁光环 + 轨迹尾迹 + 点击波纹与 `AI` 标签，一眼区分你自己的白色 Windows 系统鼠标。
-- **正在查看（翠绿边框）**：执行 UIA 控件读取（`skydive_inspect_window`）、本机 Windows OCR（`skydive_read_text`、界面读字）或窗口截屏观测（`skydive_observe_window`、视觉模式）时提示只读状态，你的键鼠保持完全自由。
-- **AI 后台运行（青绿边框）**：后台零鼠标会话与动作期间常驻显示（`不抢鼠标与焦点 · 双按 Esc 停止`），仅移动虚拟黑色光标，不触碰物理鼠标。
-- **AI 自主推进中 · 思考（湛蓝边框）**：前台 `skydive_session` 在 LLM 多轮推理间隙持续显示，让黑色 AI 光标稳定可见。
-- **等待确认（琥珀虚线边框）**：等待审批弹窗确认期间，将黑色 AI 光标锁定在拟点击位置供核对。
-- **AI 接管中（橙红脉冲边框）**：前台执行点击、拖动、滚动、输入文字或按键时实时显示并提示“动鼠标或双按 Esc 立即接管”；1 秒内双按 `Esc` 立即中断动作、隐藏黑色光标、短暂提示已停止并锁存 `stopped_by_user`。
-- **零内容预检保持静默**：`OpenSkydive.Check.exe` 与 `skydive_preflight_chat` 不唤醒窗口、不显示提示层。无人值守场景可传 `--no-visual-hud`（或在 DSH 插件配置 `visualHud: false`）关闭视觉提示层。
+- **平滑正弦呼吸与防闪动渲染**：用柔和正弦呼吸取代高频硬闪，缓存窗口穿透样式仅设置一次（避免 DWM 反复重绘抖动）；后台会话中读取 UIA 控件或本机 OCR 时稳定保持青绿 `AI 后台运行` 样式，不在翠绿与青绿之间来回闪色，也不重置虚拟黑光标位置。
+- **双重透明度控制与鼠标避让淡化**：支持调节 HUD 透明度（`--hud-opacity 0.15..1.0`，后台默认 `0.78`，亦可通过 `skydive_dock(action="opacity", hud_opacity=...)` 实时微调），以及把常规 Win32/UWP AI 目标窗调成半透明幽灵窗（`window_opacity: 0.25..1.0`，结束 `restore`/`restore_all` 自动还原）。当你的白色鼠标靠近顶部状态条时，状态条自动淡化至 `0.26` 避让，移开后恢复。
+- **实时进度条与完成轻提示**：顶部徽章支持确定进度（如 `2/4 · 50% · 00:01` + 实心进度条）或自动步数 + 耗时计时 + 平滑流动条；调用 `skydive_session(action="end", summary=...)` 时展示 1.7 秒绿色 **`✓ AI 后台任务已完成 · 100%`** 轻提示，与双按 `Esc` 急停提示一眼区分。
+- **五态窗口状态框与静默预检**：`正在查看`（翠绿）、`AI 后台运行`（青绿）、`思考中`（湛蓝）、`等待确认`（琥珀虚线）、`前台接管`（橙红）。`OpenSkydive.Check.exe` 与 `skydive_preflight_chat` 始终静默不弹层；无人值守场景可传 `--no-visual-hud` 关闭视觉提示层。
 
 ### 框选区域后用中文语音提问
 

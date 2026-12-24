@@ -4,14 +4,21 @@ using System.Runtime.InteropServices;
 
 namespace DeskPilot
 {
-    /// Non-activating split-screen AI workspace docking (confines AI target windows to a slice of the display
-    /// while leaving the rest of the screen free for the user, and saves original geometry for one-call restore).
+    /// Non-activating split-screen AI workspace docking & optional semi-transparent "ghost" window mode
+    /// (confines AI target windows to a slice of the display and optionally adjusts target window opacity
+    /// while leaving the rest of the screen free for the user; saves original bounds & ex-styles for one-call restore).
     internal sealed class WindowDock
     {
         const uint SPI_GETWORKAREA = 0x0030;
         const int SW_SHOWNOACTIVATE = 4;
         const uint SWP_NOZORDER = 0x0004;
         const uint SWP_NOACTIVATE = 0x0010;
+        const int GWL_EXSTYLE = -20;
+        const int WS_EX_LAYERED = 0x80000;
+        const uint LWA_ALPHA = 0x00000002;
+
+        internal const double MinWindowOpacity = 0.25;
+        internal const double MaxWindowOpacity = 1.0;
 
         [DllImport("user32.dll", SetLastError = true)]
         static extern bool SystemParametersInfo(uint uiAction, uint uiParam, out Native.Box pvParam, uint fWinIni);
@@ -25,9 +32,17 @@ namespace DeskPilot
         [DllImport("user32.dll")]
         static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint crKey, byte bAlpha, uint dwFlags);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool GetLayeredWindowAttributes(IntPtr hwnd, out uint pcrKey, out byte pbAlpha, out uint pdwFlags);
+
         readonly object gate = new object();
         readonly Dictionary<long, Native.Box> savedBounds = new Dictionary<long, Native.Box>();
         readonly Dictionary<long, string> activeZones = new Dictionary<long, string>();
+        readonly Dictionary<long, int> savedExStyles = new Dictionary<long, int>();
+        readonly Dictionary<long, double> activeOpacities = new Dictionary<long, double>();
 
         internal static readonly string[] ValidZones = new[] {
             "right", "left", "top_right", "bottom_right", "top_left", "bottom_left", "top", "bottom"
@@ -41,6 +56,18 @@ namespace DeskPilot
                 if (ValidZones[i] == norm) return true;
             }
             return false;
+        }
+
+        internal static double ClampWindowOpacity(double value)
+        {
+            if (Double.IsNaN(value) || Double.IsInfinity(value)) return MaxWindowOpacity;
+            return Math.Max(MinWindowOpacity, Math.Min(MaxWindowOpacity, value));
+        }
+
+        internal static byte ToAlphaByte(double opacity)
+        {
+            double clamped = ClampWindowOpacity(opacity);
+            return (byte)Math.Max(64, Math.Min(255, (int)Math.Round(clamped * 255.0)));
         }
 
         internal static Native.Box PhysicalWorkArea()
@@ -84,6 +111,70 @@ namespace DeskPilot
             }
         }
 
+        internal bool SetWindowOpacity(IntPtr hwnd, double opacity)
+        {
+            if (hwnd == IntPtr.Zero || !Native.IsWindowVisible(hwnd)) return false;
+            double clamped = ClampWindowOpacity(opacity);
+            if (clamped >= 0.995) {
+                RestoreOpacity(hwnd);
+                return true;
+            }
+            long key = hwnd.ToInt64();
+            int ex = Native.GetWindowLong(hwnd, GWL_EXSTYLE);
+            bool alreadyTracked;
+            lock (gate) { alreadyTracked = savedExStyles.ContainsKey(key); }
+            if (!alreadyTracked && (ex & WS_EX_LAYERED) != 0) {
+                // Windows already using per-pixel UpdateLayeredWindow (e.g. WPF AllowsTransparency=True)
+                // fail GetLayeredWindowAttributes; calling SetLayeredWindowAttributes on them breaks repainting.
+                uint crKey, flags;
+                byte curAlpha;
+                if (!GetLayeredWindowAttributes(hwnd, out crKey, out curAlpha, out flags)) {
+                    return false;
+                }
+            }
+            lock (gate) {
+                if (!savedExStyles.ContainsKey(key)) savedExStyles[key] = ex;
+            }
+            if ((ex & WS_EX_LAYERED) == 0) {
+                Native.SetWindowLong(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            }
+            byte alpha = ToAlphaByte(clamped);
+            bool ok = SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);
+            if (ok) {
+                lock (gate) { activeOpacities[key] = clamped; }
+            }
+            return ok;
+        }
+
+        internal bool RestoreOpacity(IntPtr hwnd)
+        {
+            long key = hwnd.ToInt64();
+            int origEx;
+            bool had;
+            lock (gate) {
+                had = savedExStyles.TryGetValue(key, out origEx);
+                savedExStyles.Remove(key);
+                activeOpacities.Remove(key);
+            }
+            if (!had) return false;
+            if (Native.IsWindowVisible(hwnd)) {
+                SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                if ((origEx & WS_EX_LAYERED) == 0) {
+                    int curEx = Native.GetWindowLong(hwnd, GWL_EXSTYLE);
+                    Native.SetWindowLong(hwnd, GWL_EXSTYLE, curEx & ~WS_EX_LAYERED);
+                }
+            }
+            return true;
+        }
+
+        internal double GetOpacity(IntPtr hwnd)
+        {
+            lock (gate) {
+                double op;
+                return activeOpacities.TryGetValue(hwnd.ToInt64(), out op) ? op : 1.0;
+            }
+        }
+
         internal Native.Box Dock(IntPtr hwnd, string zone, double ratio)
         {
             if (hwnd == IntPtr.Zero) throw new ArgumentException("Invalid window handle.");
@@ -113,38 +204,54 @@ namespace DeskPilot
         {
             long key = hwnd.ToInt64();
             Native.Box orig;
+            bool hasBounds;
             lock (gate) {
-                if (!savedBounds.TryGetValue(key, out orig)) {
-                    restoredBounds = default(Native.Box);
-                    return false;
+                hasBounds = savedBounds.TryGetValue(key, out orig);
+                if (hasBounds) {
+                    savedBounds.Remove(key);
+                    activeZones.Remove(key);
                 }
-                savedBounds.Remove(key);
-                activeZones.Remove(key);
             }
-            if (Native.IsWindowVisible(hwnd)) {
+            bool opRestored = RestoreOpacity(hwnd);
+            if (hasBounds && Native.IsWindowVisible(hwnd)) {
                 SetWindowPos(hwnd, IntPtr.Zero, orig.left, orig.top, orig.Width, orig.Height, SWP_NOZORDER | SWP_NOACTIVATE);
             }
-            restoredBounds = orig;
-            return true;
+            restoredBounds = hasBounds ? orig : default(Native.Box);
+            return hasBounds || opRestored;
         }
 
         internal int RestoreAll()
         {
-            KeyValuePair<long, Native.Box>[] entries;
+            KeyValuePair<long, Native.Box>[] boundEntries;
+            KeyValuePair<long, int>[] styleEntries;
             lock (gate) {
-                entries = new List<KeyValuePair<long, Native.Box>>(savedBounds).ToArray();
+                boundEntries = new List<KeyValuePair<long, Native.Box>>(savedBounds).ToArray();
+                styleEntries = new List<KeyValuePair<long, int>>(savedExStyles).ToArray();
                 savedBounds.Clear();
                 activeZones.Clear();
+                savedExStyles.Clear();
+                activeOpacities.Clear();
             }
-            int count = 0;
-            foreach (var kv in entries) {
+            var touched = new HashSet<long>();
+            foreach (var kv in styleEntries) {
+                IntPtr h = new IntPtr(kv.Key);
+                if (Native.IsWindowVisible(h)) {
+                    SetLayeredWindowAttributes(h, 0, 255, LWA_ALPHA);
+                    if ((kv.Value & WS_EX_LAYERED) == 0) {
+                        int curEx = Native.GetWindowLong(h, GWL_EXSTYLE);
+                        Native.SetWindowLong(h, GWL_EXSTYLE, curEx & ~WS_EX_LAYERED);
+                    }
+                    touched.Add(kv.Key);
+                }
+            }
+            foreach (var kv in boundEntries) {
                 IntPtr h = new IntPtr(kv.Key);
                 if (Native.IsWindowVisible(h)) {
                     SetWindowPos(h, IntPtr.Zero, kv.Value.left, kv.Value.top, kv.Value.Width, kv.Value.Height, SWP_NOZORDER | SWP_NOACTIVATE);
-                    count++;
+                    touched.Add(kv.Key);
                 }
             }
-            return count;
+            return touched.Count;
         }
 
         internal string GetZone(IntPtr hwnd)

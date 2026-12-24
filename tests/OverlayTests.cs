@@ -88,6 +88,33 @@ namespace DeskPilot
             Assert(negRight.right == 0 && negRight.left == -768, "WindowDock handles negative-coordinate secondary monitor");
             Assert(WindowDock.IsValidZone("right") && WindowDock.IsValidZone("bottom_right") && !WindowDock.IsValidZone("center"),
                 "WindowDock validates supported zones");
+            Assert(Math.Abs(WindowDock.ClampWindowOpacity(0.10) - 0.25) < 0.001 &&
+                Math.Abs(WindowDock.ClampWindowOpacity(1.50) - 1.0) < 0.001 &&
+                WindowDock.ToAlphaByte(0.50) == 128 && WindowDock.ToAlphaByte(1.0) == 255,
+                "WindowDock clamps ghost window opacity (0.25..1.0) and converts to alpha byte");
+
+            // Smooth HUD opacity, progress formatting, and anti-flicker sinusoidal breathing checks
+            Assert(Math.Abs(AgentHudStyle.ClampHudOpacity(0.05) - 0.15) < 0.001 &&
+                Math.Abs(AgentHudStyle.ClampHudOpacity(1.2) - 1.0) < 0.001,
+                "HUD opacity clamps cleanly to 0.15..1.0");
+            Assert(Math.Abs(AgentHudStyle.EffectiveWindowOpacity(1.0, AgentHudMode.Background, false) - AgentHudStyle.DefaultBackgroundHudOpacity) < 0.001 &&
+                Math.Abs(AgentHudStyle.EffectiveWindowOpacity(0.45, AgentHudMode.Background, true) - 0.45) < 0.001,
+                "HUD applies soft background default opacity and honors explicit overrides");
+            var progDet = new AgentProgressInfo { Step = 3, TotalSteps = 5, ElapsedSec = 8, Stage = "计算中" };
+            Assert(AgentHudStyle.ResolvePercent(progDet) == 60 &&
+                AgentHudStyle.FormatProgressBadge(progDet, true) == "3/5 · 60% · 00:08",
+                "HUD progress formats determinate step, percent, and elapsed timer");
+            var progIndet = new AgentProgressInfo { ActionCount = 4, ElapsedSec = 12 };
+            Assert(AgentHudStyle.ResolvePercent(progIndet) == -1 &&
+                AgentHudStyle.FormatProgressBadge(progIndet, true) == "第 4 步 · 00:12" &&
+                AgentHudStyle.FormatProgressBadge(progIndet, false) == "Step 4 · 00:12",
+                "HUD progress formats indeterminate action count and elapsed timer");
+            double maxWaveJump = 0.0;
+            for (int t = 1; t < 120; t++) {
+                double jump = Math.Abs(AgentHudStyle.SmoothWave(t) - AgentHudStyle.SmoothWave(t - 1));
+                if (jump > maxWaveJump) maxWaveJump = jump;
+            }
+            Assert(maxWaveJump < 0.08, "HUD breathing curve is smooth without square-wave flicker jumps");
 
             // Background keyboard honesty checks (single keys allowed, modifiers & clipboard blocked in background)
             Assert(BackgroundInput.SupportsKeyInBackground("enter") && BackgroundInput.SupportsKeyInBackground("tab") &&
@@ -162,6 +189,16 @@ namespace DeskPilot
 
                 Assert(Native.Title(frameHwnd) == AgentHudStyle.FrameTitle && Native.Title(cursorHwnd) == AgentHudStyle.CursorTitle,
                     "HUD window titles stay distinct from Guide/Preview overlays");
+
+                hud.SetOpacity(0.55);
+                hud.Show(sampleBox, AgentHudMode.Background, "CalculatorApp", "计算 7x8", 0, true, progDet);
+                PumpDispatcher();
+                Assert(hud.IsVisible && Math.Abs(hud.HudOpacity - 0.55) < 0.01,
+                    "AgentOverlay renders background progress HUD with custom opacity");
+
+                hud.ShowCompletedNotice(sampleBox, "CalculatorApp", "结果 56", 5);
+                PumpDispatcher();
+                Assert(hud.IsVisible, "Completed notice keeps green completion toast briefly visible");
 
                 hud.ShowStoppedNotice(sampleBox, "QQ");
                 PumpDispatcher();

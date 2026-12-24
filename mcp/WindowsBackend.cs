@@ -42,7 +42,13 @@ namespace DeskPilot
         Native.Box sessionBox;
         string sessionApp = "";
         string sessionGoal = "";
+        string sessionStage = "";
         string sessionMode = "foreground";
+        int sessionActionCount;
+        int sessionStep;
+        int sessionTotalSteps;
+        int sessionPercent = -1;
+        DateTime sessionStartedUtc = DateTime.UtcNow;
         int sessionIdleTimeoutMs = 30000;
         DateTime sessionLastTouchUtc = DateTime.UtcNow;
         CancellationTokenSource activeOpCts;
@@ -51,7 +57,7 @@ namespace DeskPilot
 
         public string ApprovalMode { get { return approvalMode; } }
 
-        internal WindowsMcpBackend(string mode, bool showVisualHud = true, bool backgroundDefault = false)
+        internal WindowsMcpBackend(string mode, bool showVisualHud = true, bool backgroundDefault = false, double initialHudOpacity = -1.0)
         {
             approvalMode = mode == "auto" ? "auto" : "ask";
             visualHud = showVisualHud;
@@ -62,7 +68,56 @@ namespace DeskPilot
             uiThread.SetApartmentState(ApartmentState.STA);
             uiThread.Start();
             uiReady.Wait(5000);
-            hud = new AgentOverlay(uiDispatcher, visualHud);
+            hud = new AgentOverlay(uiDispatcher, visualHud, initialHudOpacity);
+        }
+
+        string CurrentSessionMode()
+        {
+            lock (sessionLock) { return sessionMode; }
+        }
+
+        AgentProgressInfo BuildSessionProgress(string stageOverride = null)
+        {
+            lock (sessionLock) {
+                if (!sessionActive) return null;
+                int elapsed = Math.Max(0, (int)(DateTime.UtcNow - sessionStartedUtc).TotalSeconds);
+                string stage = !String.IsNullOrWhiteSpace(stageOverride)
+                    ? stageOverride
+                    : (!String.IsNullOrWhiteSpace(sessionStage) ? sessionStage : sessionGoal);
+                return new AgentProgressInfo {
+                    Step = sessionStep,
+                    TotalSteps = sessionTotalSteps,
+                    Percent = sessionPercent,
+                    ActionCount = sessionActionCount,
+                    ElapsedSec = elapsed,
+                    Stage = stage
+                };
+            }
+        }
+
+        void UpdateSessionProgress(int? step, int? totalSteps, int? percent, string stage, bool incrementAction)
+        {
+            lock (sessionLock) {
+                if (!sessionActive) return;
+                if (incrementAction) sessionActionCount++;
+                if (totalSteps.HasValue) sessionTotalSteps = totalSteps.Value;
+                if (step.HasValue) sessionStep = step.Value;
+                else if (incrementAction && sessionTotalSteps > 0 && sessionStep < sessionTotalSteps) sessionStep++;
+                if (percent.HasValue) sessionPercent = percent.Value;
+                else if (step.HasValue || totalSteps.HasValue) sessionPercent = -1;
+                if (!String.IsNullOrWhiteSpace(stage)) sessionStage = stage;
+                sessionLastTouchUtc = DateTime.UtcNow;
+            }
+        }
+
+        void ShowPassiveHud(Native.Box box, string app, string detail)
+        {
+            bool inSession = IsSessionActive();
+            if (inSession && CurrentSessionMode() == "background") {
+                hud.Show(box, AgentHudMode.Background, app, detail, 0, true, BuildSessionProgress(detail));
+            } else {
+                hud.Show(box, AgentHudMode.Observing, app, detail, inSession ? 0 : 1800, true, inSession ? BuildSessionProgress(detail) : null);
+            }
         }
 
         string EffectiveMode(string requested)
@@ -186,7 +241,7 @@ namespace DeskPilot
                         }
                         if (active && hud != null) {
                             var idleHudMode = mode == "background" ? AgentHudMode.Background : AgentHudMode.Thinking;
-                            hud.Show(box, idleHudMode, app, goal, idleMs, true);
+                            hud.Show(box, idleHudMode, app, goal, idleMs, true, BuildSessionProgress());
                         }
                     };
                     if (delayMs <= 0) {
@@ -332,6 +387,9 @@ namespace DeskPilot
                         black_ai_cursor = true,
                         window_status_frame = true,
                         click_through = true,
+                        hud_opacity = hud != null ? hud.HudOpacity : 1.0,
+                        hover_auto_fade = true,
+                        live_progress_bar = true,
                         modes = new[] { "observing", "thinking", "background", "pending", "operating" }
                     },
                     session = new {
@@ -341,7 +399,9 @@ namespace DeskPilot
                         hwnd = sHwnd > 0 ? sHwnd.ToString(CultureInfo.InvariantCulture) : null,
                         app = String.IsNullOrEmpty(sApp) ? null : sApp,
                         goal = String.IsNullOrEmpty(sGoal) ? null : sGoal,
-                        dock_zone = sHwnd > 0 ? dock.GetZone(new IntPtr(sHwnd)) : null
+                        dock_zone = sHwnd > 0 ? dock.GetZone(new IntPtr(sHwnd)) : null,
+                        window_opacity = sHwnd > 0 ? dock.GetOpacity(new IntPtr(sHwnd)) : 1.0,
+                        progress = BuildSessionProgress()
                     },
                     safety = new {
                         excludes_terminals_and_password_managers = true,
@@ -362,6 +422,7 @@ namespace DeskPilot
                     Data = new {
                         status = "ok",
                         docked_count = dock.DockedCount,
+                        hud_opacity = hud != null ? hud.HudOpacity : 1.0,
                         work_area = new { left = area.left, top = area.top, right = area.right, bottom = area.bottom, width = area.Width, height = area.Height },
                         valid_zones = WindowDock.ValidZones
                     }
@@ -371,10 +432,32 @@ namespace DeskPilot
                 int restored = dock.RestoreAll();
                 return new McpToolOutput { Data = new { status = "restored_all", restored_count = restored, stole_focus = false } };
             }
+            if (req.Action == "opacity" && !req.WindowOpacity.HasValue && req.HudOpacity.HasValue) {
+                hud.SetOpacity(req.HudOpacity.Value);
+                return new McpToolOutput {
+                    Data = new { status = "opacity_updated", hud_opacity = hud.HudOpacity, stole_focus = false, moved_mouse = false }
+                };
+            }
 
             McpToolOutput err;
             var w = ResolveWindow(req.Hwnd, req.App, req.Pid, out err);
             if (w == null) return err;
+
+            if (req.Action == "opacity") {
+                if (req.HudOpacity.HasValue) hud.SetOpacity(req.HudOpacity.Value);
+                bool opOk = !req.WindowOpacity.HasValue || dock.SetWindowOpacity(w.Handle, req.WindowOpacity.Value);
+                return new McpToolOutput {
+                    Data = new {
+                        status = "opacity_updated",
+                        window_opacity = dock.GetOpacity(w.Handle),
+                        window_opacity_applied = opOk,
+                        hud_opacity = hud.HudOpacity,
+                        stole_focus = false,
+                        moved_mouse = false,
+                        window = WindowRecord(w)
+                    }
+                };
+            }
 
             if (req.Action == "restore") {
                 Native.Box orig;
@@ -383,6 +466,7 @@ namespace DeskPilot
                     Data = new {
                         status = restored ? "restored" : "not_docked",
                         stole_focus = false,
+                        window_opacity = dock.GetOpacity(w.Handle),
                         window = WindowRecord(w)
                     }
                 };
@@ -399,6 +483,8 @@ namespace DeskPilot
                 };
             }
             var dockedBox = dock.Dock(w.Handle, req.Zone, req.Ratio);
+            if (req.HudOpacity.HasValue) hud.SetOpacity(req.HudOpacity.Value);
+            bool winOpApplied = !req.WindowOpacity.HasValue || dock.SetWindowOpacity(w.Handle, req.WindowOpacity.Value);
             TouchSession(w.Handle, dockedBox, w.App);
             if (IsSessionActive()) ScheduleThinkingReturn(dockedBox, w.App, 0);
             return new McpToolOutput {
@@ -406,6 +492,9 @@ namespace DeskPilot
                     status = "docked",
                     zone = req.Zone,
                     ratio = req.Ratio,
+                    window_opacity = dock.GetOpacity(w.Handle),
+                    window_opacity_applied = winOpApplied,
+                    hud_opacity = hud.HudOpacity,
                     stole_focus = false,
                     moved_mouse = false,
                     window = WindowRecord(w)
@@ -429,6 +518,7 @@ namespace DeskPilot
                     sHwnd = sessionHwnd.ToInt64();
                     idleMs = sessionIdleTimeoutMs;
                 }
+                var prog = BuildSessionProgress();
                 return new McpToolOutput {
                     Data = new {
                         status = stopped ? "stopped_by_user" : (active ? "active" : "idle"),
@@ -439,23 +529,50 @@ namespace DeskPilot
                         app = String.IsNullOrEmpty(sApp) ? null : sApp,
                         goal = String.IsNullOrEmpty(sGoal) ? null : sGoal,
                         dock_zone = sHwnd > 0 ? dock.GetZone(new IntPtr(sHwnd)) : null,
+                        window_opacity = sHwnd > 0 ? dock.GetOpacity(new IntPtr(sHwnd)) : 1.0,
+                        hud_opacity = hud.HudOpacity,
+                        progress = prog == null ? null : new {
+                            step = prog.Step,
+                            total_steps = prog.TotalSteps,
+                            percent = AgentHudStyle.ResolvePercent(prog),
+                            action_count = prog.ActionCount,
+                            elapsed_sec = prog.ElapsedSec,
+                            stage = prog.Stage
+                        },
                         idle_timeout_ms = idleMs
                     }
                 };
             }
 
             if (req.Action == "end") {
+                Native.Box endBox;
+                string endApp;
+                int endSteps;
+                bool wasActive;
                 lock (sessionLock) {
+                    wasActive = sessionActive && !stoppedByUser;
+                    endBox = sessionBox;
+                    endApp = sessionApp;
+                    endSteps = Math.Max(sessionActionCount, sessionStep);
                     sessionActive = false;
                     sessionGoal = "";
+                    sessionStage = "";
+                    sessionStep = 0;
+                    sessionTotalSteps = 0;
+                    sessionPercent = -1;
+                    sessionActionCount = 0;
                 }
                 var d = uiDispatcher;
                 if (d != null && !d.HasShutdownStarted) {
                     try { d.BeginInvoke(new Action(StopPostActionTimerOnUi)); } catch (Exception) { }
                 }
-                hud.Hide();
+                if (wasActive && endBox.Width >= 32 && endBox.Height >= 32) {
+                    hud.ShowCompletedNotice(endBox, endApp, req.Summary, endSteps);
+                } else {
+                    hud.Hide();
+                }
                 SetEscMonitor(false);
-                return new McpToolOutput { Data = new { status = "ended", active = false } };
+                return new McpToolOutput { Data = new { status = "ended", active = false, completed_steps = endSteps, summary = req.Summary } };
             }
 
             if (req.Action == "resume") {
@@ -465,7 +582,7 @@ namespace DeskPilot
                 return new McpToolOutput { Data = new { status = "resumed", stopped_by_user = false } };
             }
 
-            // start or thinking
+            // start, thinking, or progress
             McpToolOutput err;
             WindowIdentity w = null;
             if (req.Hwnd > 0 || !String.IsNullOrWhiteSpace(req.App)) {
@@ -494,8 +611,12 @@ namespace DeskPilot
                     }
                 };
             }
+            if (req.HudOpacity.HasValue) hud.SetOpacity(req.HudOpacity.Value);
             if (!String.IsNullOrWhiteSpace(req.Dock)) {
                 dock.Dock(w.Handle, req.Dock, req.DockRatio);
+            }
+            if (req.WindowOpacity.HasValue) {
+                dock.SetWindowOpacity(w.Handle, req.WindowOpacity.Value);
             }
             Native.Box box;
             if (!Native.GetWindowRect(w.Handle, out box) || box.Width < 32 || box.Height < 32) {
@@ -505,7 +626,7 @@ namespace DeskPilot
                 };
             }
 
-            if (req.Action == "thinking" && IsStoppedByUser()) return StoppedByUserOutput();
+            if ((req.Action == "thinking" || req.Action == "progress") && IsStoppedByUser()) return StoppedByUserOutput();
 
             string goalLabel = req.Goal ?? "";
             string resolvedMode;
@@ -515,8 +636,22 @@ namespace DeskPilot
                 sessionHwnd = w.Handle;
                 sessionBox = box;
                 sessionApp = w.App;
-                if (!String.IsNullOrWhiteSpace(req.Mode)) sessionMode = req.Mode;
-                else if (req.Action == "start") sessionMode = defaultBackground ? "background" : "foreground";
+                if (req.Action == "start") {
+                    sessionStartedUtc = DateTime.UtcNow;
+                    sessionActionCount = 0;
+                    sessionStep = req.Step ?? 0;
+                    sessionTotalSteps = req.TotalSteps ?? 0;
+                    sessionPercent = req.Progress ?? -1;
+                    sessionStage = req.Stage ?? "";
+                    sessionMode = !String.IsNullOrWhiteSpace(req.Mode) ? req.Mode : (defaultBackground ? "background" : "foreground");
+                } else {
+                    if (!String.IsNullOrWhiteSpace(req.Mode)) sessionMode = req.Mode;
+                    if (req.TotalSteps.HasValue) sessionTotalSteps = req.TotalSteps.Value;
+                    if (req.Step.HasValue) sessionStep = req.Step.Value;
+                    if (req.Progress.HasValue) sessionPercent = req.Progress.Value;
+                    else if (req.Step.HasValue || req.TotalSteps.HasValue) sessionPercent = -1;
+                    if (!String.IsNullOrWhiteSpace(req.Stage)) sessionStage = req.Stage;
+                }
                 resolvedMode = sessionMode;
                 if (req.Action == "start" || !String.IsNullOrWhiteSpace(goalLabel)) sessionGoal = goalLabel;
                 sessionIdleTimeoutMs = req.IdleTimeoutMs > 0 ? req.IdleTimeoutMs : 30000;
@@ -524,19 +659,30 @@ namespace DeskPilot
                 goalLabel = sessionGoal;
             }
 
+            var progressInfo = BuildSessionProgress();
             SetEscMonitor(true);
             var hudMode = resolvedMode == "background" ? AgentHudMode.Background : AgentHudMode.Thinking;
-            hud.Show(box, hudMode, w.App, goalLabel, req.IdleTimeoutMs > 0 ? req.IdleTimeoutMs : 30000, true);
+            hud.Show(box, hudMode, w.App, goalLabel, req.IdleTimeoutMs > 0 ? req.IdleTimeoutMs : 30000, true, progressInfo);
             return new McpToolOutput {
                 Data = new {
-                    status = req.Action == "start" ? "session_started" : "thinking",
+                    status = req.Action == "start" ? "session_started" : (req.Action == "progress" ? "progress_updated" : "thinking"),
                     active = true,
                     stopped_by_user = false,
                     mode = resolvedMode,
                     dock_zone = dock.GetZone(w.Handle),
+                    hud_opacity = hud.HudOpacity,
+                    window_opacity = dock.GetOpacity(w.Handle),
                     stole_focus = false,
                     window = WindowRecord(w),
                     goal = goalLabel,
+                    progress = progressInfo == null ? null : new {
+                        step = progressInfo.Step,
+                        total_steps = progressInfo.TotalSteps,
+                        percent = AgentHudStyle.ResolvePercent(progressInfo),
+                        action_count = progressInfo.ActionCount,
+                        elapsed_sec = progressInfo.ElapsedSec,
+                        stage = progressInfo.Stage
+                    },
                     idle_timeout_ms = sessionIdleTimeoutMs,
                     emergency_stop = "Press Esc twice within 1 second to stop immediately."
                 }
@@ -553,17 +699,22 @@ namespace DeskPilot
             ).ToList();
         }
 
-        void FinishLaunchedWindow(WindowIdentity win, McpLaunchRequest req, IntPtr prevFg)
+        void FinishLaunchedWindow(WindowIdentity win, McpLaunchRequest req, IntPtr prevFg, uint inputBefore)
         {
             if (!String.IsNullOrWhiteSpace(req.Dock)) {
                 dock.Dock(win.Handle, req.Dock, req.DockRatio);
             }
+            if (req.WindowOpacity.HasValue) {
+                dock.SetWindowOpacity(win.Handle, req.WindowOpacity.Value);
+            }
             bool keepBg = req.Background || defaultBackground;
             if (keepBg && prevFg != IntPtr.Zero && prevFg != win.Handle && Native.IsWindowVisible(prevFg)) {
-                Native.FocusWindow(prevFg);
-                // Guard against asynchronous UWP/WPF post-launch self-activation.
-                Thread.Sleep(160);
-                if (Native.GetForegroundWindow() != prevFg && Native.IsWindowVisible(prevFg)) {
+                // Only return focus to prevFg if the newly launched AI window took focus AND the user has not clicked elsewhere.
+                if (Native.Last == inputBefore && Native.GetForegroundWindow() == win.Handle) {
+                    Native.FocusWindow(prevFg);
+                }
+                Thread.Sleep(150);
+                if (Native.Last == inputBefore && Native.GetForegroundWindow() == win.Handle && Native.IsWindowVisible(prevFg)) {
                     Native.FocusWindow(prevFg);
                 }
             } else if (!keepBg) {
@@ -580,6 +731,7 @@ namespace DeskPilot
             if (!req.DryRun && IsStoppedByUser()) return StoppedByUserOutput();
 
             IntPtr prevFg = Native.GetForegroundWindow();
+            uint inputBefore = Native.Last;
             string raw = (req.App ?? "").Trim();
             string lower = raw.ToLowerInvariant();
             bool isPractice = lower == "practice" || lower == "demo" || lower == "图表练习" || lower == "openskydive";
@@ -590,12 +742,12 @@ namespace DeskPilot
                     var picked = existing.FirstOrDefault(x => x.OnScreen) ?? existing[0];
                     if (req.DryRun) {
                         return new McpToolOutput {
-                            Data = new { status = "dry_run", action = "reuse", app = "practice", dock = req.Dock, window = WindowRecord(picked), approval_required = approvalMode != "auto" }
+                            Data = new { status = "dry_run", action = "reuse", app = "practice", dock = req.Dock, window_opacity = req.WindowOpacity, window = WindowRecord(picked), approval_required = approvalMode != "auto" }
                         };
                     }
                     if (picked.Sleeping) picked.Wake(CancellationToken.None).GetAwaiter().GetResult();
-                    FinishLaunchedWindow(picked, req, prevFg);
-                    return new McpToolOutput { Data = new { status = "already_running", app = "practice", dock_zone = dock.GetZone(picked.Handle), window = WindowRecord(picked) } };
+                    FinishLaunchedWindow(picked, req, prevFg, inputBefore);
+                    return new McpToolOutput { Data = new { status = "already_running", app = "practice", dock_zone = dock.GetZone(picked.Handle), window_opacity = dock.GetOpacity(picked.Handle), window = WindowRecord(picked) } };
                 }
                 string dir = System.IO.Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "";
                 string exe = System.IO.Path.Combine(dir, "OpenSkydive.exe");
@@ -607,7 +759,7 @@ namespace DeskPilot
                 }
                 if (req.DryRun) {
                     return new McpToolOutput {
-                        Data = new { status = "dry_run", action = "launch", app = "practice", dock = req.Dock, executable = exe, approval_required = approvalMode != "auto" }
+                        Data = new { status = "dry_run", action = "launch", app = "practice", dock = req.Dock, window_opacity = req.WindowOpacity, executable = exe, approval_required = approvalMode != "auto" }
                     };
                 }
                 if (approvalMode != "auto") {
@@ -616,7 +768,9 @@ namespace DeskPilot
                     if (!ok) return new McpToolOutput { Data = new { status = "declined", action = "launch", app = "practice" } };
                 }
                 var existingHandles = new HashSet<IntPtr>(FindPracticeWindows().Select(x => x.Handle));
-                Process.Start(new ProcessStartInfo(exe, Ui.Zh ? "--demo --zh" : "--demo --en") {
+                bool bgPractice = req.Background || defaultBackground;
+                string practiceArgs = (bgPractice ? "--practice-only " : "--demo ") + (Ui.Zh ? "--zh" : "--en");
+                Process.Start(new ProcessStartInfo(exe, practiceArgs) {
                     UseShellExecute = false,
                     WorkingDirectory = dir
                 });
@@ -634,8 +788,8 @@ namespace DeskPilot
                         Data = new { status = "launch_timeout", error = "OpenSkydive Practice window did not appear in time.", app = "practice" }
                     };
                 }
-                FinishLaunchedWindow(found, req, prevFg);
-                return new McpToolOutput { Data = new { status = "launched", app = "practice", executable = exe, dock_zone = dock.GetZone(found.Handle), window = WindowRecord(found) } };
+                FinishLaunchedWindow(found, req, prevFg, inputBefore);
+                return new McpToolOutput { Data = new { status = "launched", app = "practice", executable = exe, dock_zone = dock.GetZone(found.Handle), window_opacity = dock.GetOpacity(found.Handle), window = WindowRecord(found) } };
             }
 
             string key = AppCatalog.Key(raw);
@@ -665,8 +819,8 @@ namespace DeskPilot
                     }
                     win.Wake(CancellationToken.None).GetAwaiter().GetResult();
                 }
-                FinishLaunchedWindow(win, req, prevFg);
-                return new McpToolOutput { Data = new { status = "already_running", app = key, dock_zone = dock.GetZone(win.Handle), window = WindowRecord(win) } };
+                FinishLaunchedWindow(win, req, prevFg, inputBefore);
+                return new McpToolOutput { Data = new { status = "already_running", app = key, dock_zone = dock.GetZone(win.Handle), window_opacity = dock.GetOpacity(win.Handle), window = WindowRecord(win) } };
             }
 
             string exePath = AppCatalog.Installed(key);
@@ -707,13 +861,14 @@ namespace DeskPilot
                     Data = new { status = "launch_timeout", error = "Launched process did not produce an on-screen window within wait_ms.", app = key, executable = exePath }
                 };
             }
-            FinishLaunchedWindow(launched, req, prevFg);
+            FinishLaunchedWindow(launched, req, prevFg, inputBefore);
             return new McpToolOutput {
                 Data = new {
                     status = "launched",
                     app = key,
                     executable = exePath,
                     dock_zone = dock.GetZone(launched.Handle),
+                    window_opacity = dock.GetOpacity(launched.Handle),
                     window = WindowRecord(launched)
                 }
             };
@@ -999,8 +1154,7 @@ namespace DeskPilot
             var sw = Stopwatch.StartNew();
             object[] controls;
             TouchSession(w.Handle, box, w.App);
-            bool inSession = IsSessionActive();
-            hud.Show(box, AgentHudMode.Observing, w.App, Ui.T("Inspecting UIA", "UIA 控件读取"), inSession ? 0 : 1800, true);
+            ShowPassiveHud(box, w.App, Ui.T("Inspecting UIA", "UIA 控件读取"));
             try {
                 controls = CollectUiaControls(w.Handle, box, maxControls, CancellationToken.None);
             } catch {
@@ -1049,9 +1203,7 @@ namespace DeskPilot
             byte[] png = null;
             var sw = Stopwatch.StartNew();
             TouchSession(w.Handle, box, w.App);
-            bool inSession = IsSessionActive();
-            hud.Show(box, AgentHudMode.Observing, w.App,
-                groupsOnly ? Ui.T("Local OCR (groups)", "本机 OCR 群名") : Ui.T("Local OCR", "本机 OCR 读字"), inSession ? 0 : 1800, true);
+            ShowPassiveHud(box, w.App, groupsOnly ? Ui.T("Local OCR (groups)", "本机 OCR 群名") : Ui.T("Local OCR", "本机 OCR 读字"));
             try {
                 png = CapturePassive(w, box, true);
                 var lines = LocalText.Lines(png, CancellationToken.None).GetAwaiter().GetResult();
@@ -1113,8 +1265,7 @@ namespace DeskPilot
             object[] controls;
             string[] ocrLines = null;
             TouchSession(w.Handle, box, w.App);
-            bool inSession = IsSessionActive();
-            hud.Show(box, AgentHudMode.Observing, w.App, Ui.T("Observing window", "正在查看窗口"), inSession ? 0 : 2000, true);
+            ShowPassiveHud(box, w.App, Ui.T("Observing window", "正在查看窗口"));
             try {
                 scaledPng = CapturePassive(w, box, false);
                 controls = includeControls ? CollectUiaControls(w.Handle, box, 80, CancellationToken.None) : null;
@@ -1550,6 +1701,10 @@ namespace DeskPilot
             if (execMode == "background") {
                 bool bgCompleted = false;
                 BackgroundResult bgRes = null;
+                string bgStage = !String.IsNullOrWhiteSpace(req.Stage)
+                    ? req.Stage
+                    : (!String.IsNullOrWhiteSpace(req.Control) ? actionLabel + "「" + req.Control + "」" : actionLabel);
+                UpdateSessionProgress(req.Step, req.TotalSteps, req.Progress, bgStage, false);
                 using (var opCts = new CancellationTokenSource()) {
                     lock (sessionLock) { activeOpCts = opCts; }
                     SetEscMonitor(true);
@@ -1557,10 +1712,13 @@ namespace DeskPilot
                         if (IsStoppedByUser()) return StoppedByUserOutput();
                         if (!w.OnScreen || !w.Same(false) || !box.Equals(target.Bounds()))
                             throw new InvalidOperationException("Target window moved, resized, or is no longer visible.");
-                        hud.Show(box, AgentHudMode.Background, target.App, actionLabel);
+                        hud.Show(box, AgentHudMode.Background, target.App, bgStage, 0, false, BuildSessionProgress(bgStage));
                         bgRes = BackgroundInput.Execute(target, box, step, req.Control, opCts.Token,
                             (pt, flash) => hud.MoveCursor(box, pt, actionLabel, flash));
                         bgCompleted = bgRes != null && bgRes.Handled;
+                        if (bgCompleted) {
+                            UpdateSessionProgress(req.Step, req.TotalSteps, req.Progress, bgStage, true);
+                        }
                     } catch (OperationCanceledException) {
                         if (IsStoppedByUser()) return StoppedByUserOutput();
                         return new McpToolOutput { Data = new { status = "cancelled", action = step.kind, mode = "background" } };
