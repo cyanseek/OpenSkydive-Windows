@@ -35,8 +35,11 @@ namespace DeskPilot
     internal static class Commands
     {
         internal static readonly Dictionary<string, int> Keys = new Dictionary<string, int> {
-            {"enter",13},{"tab",9},{"escape",27},{"backspace",8},{"up",38},{"down",40},{"left",37},{"right",39},
-            {"home",36},{"end",35},{"ctrl+a",65},{"ctrl+z",90}
+            {"enter",13},{"tab",9},{"escape",27},{"backspace",8},{"space",32},{"delete",46},
+            {"up",38},{"down",40},{"left",37},{"right",39},{"home",36},{"end",35},{"pageup",33},{"pagedown",34},
+            {"f2",113},{"f5",116},
+            {"ctrl+a",65},{"ctrl+z",90},{"ctrl+y",89},{"ctrl+s",83},{"ctrl+f",70},{"ctrl+l",76},
+            {"ctrl+enter",13},{"shift+tab",9}
         };
         internal static readonly string[] SpeechEn = {
             "stop", "clear", "open demo", "show me the legend", "circle dark mode", "turn on dark mode",

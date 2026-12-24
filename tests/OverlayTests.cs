@@ -56,6 +56,13 @@ namespace DeskPilot
             Assert(opEn.StatusText.Contains("AI Active") && opEn.HintText.Contains("Esc"),
                 "Operating HUD spec (EN)");
 
+            var thZh = AgentHudStyle.Describe(AgentHudMode.Thinking, "QQ", "整理消息", true);
+            Assert(thZh.AccentHex == "#6EA8FF" && !thZh.DashedBorder && thZh.StatusText.Contains("AI 自主推进中") && thZh.HintText.Contains("Esc"),
+                "Thinking HUD spec (ZH)");
+            var thEn = AgentHudStyle.Describe(AgentHudMode.Thinking, "Calculator", "Calculate 7x8", false);
+            Assert(thEn.StatusText.Contains("AI Autonomous") && thEn.HintText.Contains("Esc"),
+                "Thinking HUD spec (EN)");
+
             // 3. Multi-DPI and negative multi-monitor coordinate transforms
             var negBox = new Native.Box { left = -1440, top = -288, right = -480, bottom = 576 };
             var dip150 = AgentHudStyle.ToDip(negBox, 144.0, 144.0);
@@ -121,6 +128,10 @@ namespace DeskPilot
 
                 Assert(Native.Title(frameHwnd) == AgentHudStyle.FrameTitle && Native.Title(cursorHwnd) == AgentHudStyle.CursorTitle,
                     "HUD window titles stay distinct from Guide/Preview overlays");
+
+                hud.ShowStoppedNotice(sampleBox, "QQ");
+                PumpDispatcher();
+                Assert(hud.IsVisible, "Stopped notice keeps non-intrusive status confirmation briefly visible");
 
                 hud.Hide();
                 PumpDispatcher();

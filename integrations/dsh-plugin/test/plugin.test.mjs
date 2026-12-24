@@ -9,7 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..', '..', '..')
 const MOCK_SERVER = resolve(__dirname, 'mock-mcp-server.mjs')
 
-test('DSH Cordis plugin registers all 9 tools, forwards image blocks, handles abort, and disposes cleanly', async () => {
+test('DSH Cordis plugin registers all 11 tools, forwards image blocks, handles abort, and disposes cleanly', async () => {
   const registered = new Map()
   const disposeHooks = []
   const ctx = {
@@ -30,11 +30,21 @@ test('DSH Cordis plugin registers all 9 tools, forwards image blocks, handles ab
   })
 
   try {
-    assert.equal(registered.size, 9)
+    assert.equal(registered.size, 11)
     assert.ok(registered.has('openskydive_status'))
+    assert.ok(registered.has('openskydive_session'))
+    assert.ok(registered.has('openskydive_launch_app'))
     assert.ok(registered.has('openskydive_preflight_chat'))
     assert.ok(registered.has('openskydive_observe_window'))
     assert.ok(registered.has('openskydive_act'))
+
+    const sesRes = await registered.get('openskydive_session').execute({ action: 'start', hwnd: '1024', goal: 'Test loop' })
+    assert.equal(sesRes.ok, true)
+    assert.equal(sesRes.data.status, 'session_started')
+
+    const launchRes = await registered.get('openskydive_launch_app').execute({ app: 'calc', dry_run: true })
+    assert.equal(launchRes.ok, true)
+    assert.equal(launchRes.data.status, 'dry_run')
 
     const statusRes = await registered.get('openskydive_status').execute({})
     assert.equal(statusRes.ok, true)
@@ -106,17 +116,27 @@ test(
     })
     try {
       const tools = await bridge.listTools()
-      assert.equal(tools.tools.length, 9)
+      assert.equal(tools.tools.length, 11)
 
       const st = await bridge.callTool('skydive_status', {})
       assert.equal(st.isError, false)
       assert.equal(st.data.status, 'ready')
-      assert.equal(st.data.version, '0.9.1')
+      assert.equal(st.data.version, '0.10.0')
       assert.equal(st.data.approval_mode, 'ask')
       assert.equal(st.data.visual_hud.enabled, true)
       assert.equal(st.data.visual_hud.black_ai_cursor, true)
       assert.equal(st.data.visual_hud.click_through, true)
+      assert.equal(st.data.visual_hud.modes.length, 4)
       assert.equal(st.data.safety.excludes_terminals_and_password_managers, true)
+      assert.equal(st.data.safety.global_double_esc_stop, true)
+
+      const ses = await bridge.callTool('skydive_session', { action: 'status' })
+      assert.equal(ses.isError, false)
+      assert.equal(ses.data.status, 'idle')
+
+      const dryLaunch = await bridge.callTool('skydive_launch_app', { app: 'calc', dry_run: true })
+      assert.equal(dryLaunch.isError, false)
+      assert.equal(dryLaunch.data.status, 'dry_run')
 
       const apps = await bridge.callTool('skydive_list_apps', { query: 'calc' })
       assert.equal(apps.isError, false)

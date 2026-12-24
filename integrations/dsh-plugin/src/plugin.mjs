@@ -7,8 +7,42 @@ const TOOL_SPECS = [
   {
     dshName: 'openskydive_status',
     mcpName: 'skydive_status',
-    description: 'Check OpenSkydive for Windows status: OS, DPI, Windows OCR languages, speech recognizers, approval mode, and safety boundaries.',
+    description: 'Check OpenSkydive for Windows status: OS, DPI, Windows OCR languages, speech recognizers, autonomous session & Esc×2 state, visual HUD, approval mode, and safety boundaries.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    dshName: 'openskydive_session',
+    mcpName: 'skydive_session',
+    description: 'Manage an autonomous LLM desktop session (start, thinking, status, end, resume). Keeps the click-through flashing black AI cursor and target-window status frame visible across thinking turns and arms the global Esc×2 kill-switch.',
+    parameters: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['start', 'thinking', 'status', 'end', 'resume'], description: 'Session lifecycle action.' },
+        hwnd: { type: 'string', description: 'Target window handle string.' },
+        app: { type: 'string', description: 'Alternative to hwnd: app name or alias.' },
+        pid: { type: 'integer', minimum: 1, description: 'Optional exact process ID.' },
+        goal: { type: 'string', description: 'Short human-readable task label shown on the live HUD pill.' },
+        idle_timeout_ms: { type: 'integer', minimum: 5000, maximum: 120000, description: 'Auto-release HUD timeout in ms (default 30000).' },
+      },
+      required: ['action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    dshName: 'openskydive_launch_app',
+    mcpName: 'skydive_launch_app',
+    description: 'Launch or reuse a verified built-in Windows app (notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice) and return its live HWND and bounds.',
+    parameters: {
+      type: 'object',
+      properties: {
+        app: { type: 'string', description: 'Verified app alias (e.g. calc, notepad, practice, wechat, qq).' },
+        reuse_existing: { type: 'boolean', description: 'Reuse an existing unique window if open (default true).' },
+        wait_ms: { type: 'integer', minimum: 500, maximum: 15000, description: 'Wait timeout in ms (default 5000).' },
+        dry_run: { type: 'boolean', description: 'Validate verified path without launching.' },
+      },
+      required: ['app'],
+      additionalProperties: false,
+    },
   },
   {
     dshName: 'openskydive_preflight_chat',
@@ -122,7 +156,7 @@ const TOOL_SPECS = [
   {
     dshName: 'openskydive_act',
     mcpName: 'skydive_act',
-    description: 'Run one verified, approval-gated desktop action on a non-excluded Windows app (click, doubleclick, rightclick, drag, type, key, scroll, restore, or native office_chart edit). Supports dry_run preview and yields immediately to physical user input.',
+    description: 'Run one verified desktop action on a non-excluded Windows app (click, doubleclick, rightclick, drag, type, key, scroll, wait, restore, or native office_chart edit). Supports click-before-type, verify_after post-action observation, dry_run preview, and yields immediately to physical input or global Esc×2.',
     parameters: {
       type: 'object',
       properties: {
@@ -131,15 +165,17 @@ const TOOL_SPECS = [
         pid: { type: 'integer', minimum: 1, description: 'Optional exact process ID.' },
         action: {
           type: 'string',
-          enum: ['click', 'doubleclick', 'rightclick', 'drag', 'type', 'key', 'scroll', 'restore', 'office_chart'],
+          enum: ['click', 'doubleclick', 'rightclick', 'drag', 'type', 'key', 'scroll', 'wait', 'restore', 'office_chart'],
           description: 'Desktop action to execute.',
         },
-        control: { type: 'string', description: 'Optional UIA control label.' },
+        control: { type: 'string', description: 'Optional UIA control label (also supported on type).' },
         x: { type: 'integer', minimum: 0, maximum: 1000 },
         y: { type: 'integer', minimum: 0, maximum: 1000 },
         x2: { type: 'integer', minimum: 0, maximum: 1000 },
         y2: { type: 'integer', minimum: 0, maximum: 1000 },
-        text: { type: 'string', description: 'Text to type, allowed key name, scroll direction, or Office chart request.' },
+        text: { type: 'string', description: 'Text to type, allowed key/shortcut name, scroll direction, or Office chart request.' },
+        wait_ms: { type: 'integer', minimum: 100, maximum: 5000, description: 'Wait duration in ms for action=wait.' },
+        verify_after: { type: 'boolean', description: 'Return fresh post-action screenshot and UIA controls in the same call.' },
         dry_run: { type: 'boolean', description: 'Preview target and safety checks without executing OS input.' },
       },
       required: ['action'],

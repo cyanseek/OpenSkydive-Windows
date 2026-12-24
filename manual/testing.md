@@ -15,7 +15,7 @@ The Practice checks distinguish pointing, discussion, refusals and explicit edit
 
 ## Test the MCP server and DeepSeek Harness plugin
 
-Run `.\build.ps1 -TestMcp` to build `OpenSkydive.Mcp.exe` and run 46 offline JSON-RPC protocol, framing, schema, visual HUD capability, validation and `--print-config` checks via `McpTests.exe`. Run `node --test integrations/dsh-plugin/test/plugin.test.mjs` to test the DeepSeek Harness Cordis plugin (mocked MCP server on all platforms, plus live Windows stdio E2E checks against `dist\OpenSkydive.Mcp.exe` when present). Run `.\scripts\install-agent.ps1 -Target all -DryRun` to verify Antigravity, Gemini CLI, DSH, Codex and Claude configuration generation without modifying user settings.
+Run `.\build.ps1 -TestMcp` to build `OpenSkydive.Mcp.exe` and run 57 offline JSON-RPC protocol, framing, schema, autonomous session/launch/verify_after, visual HUD capability, clipboard-isolation, validation and `--print-config` checks via `McpTests.exe`. Run `node --test integrations/dsh-plugin/test/plugin.test.mjs` to test the DeepSeek Harness Cordis plugin (11 tools over mocked MCP server on all platforms, plus live Windows stdio E2E checks against `dist\OpenSkydive.Mcp.exe` when present). Run `.\scripts\install-agent.ps1 -Target all -DryRun` to verify Antigravity, Gemini CLI, DSH, Codex and Claude configuration generation without modifying user settings.
 
 ## Test the console helper in isolation
 

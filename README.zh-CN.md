@@ -6,7 +6,7 @@
 [![MCP: Gemini · DSH · Codex · Claude](https://img.shields.io/badge/MCP-Gemini%20%C2%B7%20DSH%20%C2%B7%20Codex%20%C2%B7%20Claude-6E56CF)](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[下载免安装 ZIP (v0.9.1 · 3.1 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [接入 Gemini / DSH / MCP](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体) · [核心优势](#为什么选择-openskydive-for-windows) · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [English](README.md)
+**[下载免安装 ZIP (v0.10.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [接入 Gemini / DSH / MCP](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体) · [核心优势](#为什么选择-openskydive-for-windows) · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [English](README.md)
 
 **让 Gemini（Antigravity / Gemini CLI）、DeepSeek（DeepSeek Harness `dsh` / `deepseek-flash`）、Codex、Claude Code——或你的中文语音——直接安全操作 Windows 电脑，零 Python / Node.js 运行时依赖。**
 
@@ -14,17 +14,17 @@ OpenSkydive for Windows 是基于 Windows 原生 `.NET Framework 4.8` 独立开�
 
 ## 为什么选择 OpenSkydive for Windows？
 
-| 维度 | OpenSkydive for Windows (v0.9.1) | 常见 Python / Electron / macOS 优先的 Skydive 替代方案 |
+| 维度 | OpenSkydive for Windows (v0.10.0) | 常见 Python / Electron / macOS 优先的 Skydive 替代方案 |
 | --- | --- | --- |
-| **零运行时与体量** | **约 3.1 MB 便携 ZIP**，直接用 Windows 自带 `.NET 4.8` 编译器（`csc.exe`）构建。运行 `OpenSkydive.exe`、`OpenSkydive.Mcp.exe`、`OpenSkydive.Check.exe` **不依赖 Python、Node.js 或 Electron**。 | 通常需要配置 Python 虚拟环境、下载数百 MB 运行时，或以 macOS Swift 为主、Windows 为次级适配。 |
-| **双向打通 Gemini 与 DeepSeek (DSH)** | **智能体侧**：原生 MCP stdio 服务（`2024-11-05`–`2025-11-25`，兼容 NDJSON 与 `Content-Length`）、Antigravity 插件、Gemini CLI 扩展、**DeepSeek Harness (`dsh`) 原生 Cordis 插件**、Codex 与 Claude 一键配置。<br>**视觉模型侧**：内置 **Gemini**（2/3/4 Flash 低延迟思考配置）与 **DeepSeek**（`deepseek-flash`，快速动作关闭思考）、OpenAI、Anthropic 及本地服务。 | 往往绑定单一订阅，或缺少 Antigravity / Gemini CLI / DSH 原生 Cordis 插件。 |
-| **UIA 优先 + 本机 OCR（低延迟、省 Token）** | 先通过 **Windows UI Automation (`0..1000` 归一化坐标)** 读取控件树、通过 **本机 Windows OCR** 读字，再按需截屏（本机实测被动 UIA 控件读取 `~195 ms`，截屏+UIA+本机 OCR 合计 `~849 ms`）。本地模式零截图上传。 | 纯视觉截图循环即便点一个具名按钮或读一行字也要反复传图推理，耗时和 Token 消耗高。 |
+| **零运行时与体量** | **约 3.2 MB 便携 ZIP**，直接用 Windows 自带 `.NET 4.8` 编译器（`csc.exe`）构建。运行 `OpenSkydive.exe`、`OpenSkydive.Mcp.exe`、`OpenSkydive.Check.exe` **不依赖 Python、Node.js 或 Electron**。 | 通常需要配置 Python 虚拟环境、下载数百 MB 运行时，或以 macOS Swift 为主、Windows 为次级适配。 |
+| **面向 LLM 自主推进的 MCP 运行时** | **11 个原生 MCP 工具**：支持 `skydive_launch_app`（启动核验应用/练习窗）、`skydive_session`（多轮自主会话与持续状态）、`click-before-type` 一步点击并输入、`wait`、单轮 `verify_after` 动作后直出截图+控件复核，以及 `--approval auto` 自主推进模式。完整覆盖 Antigravity、Gemini CLI、**DeepSeek Harness (`dsh`) 原生 Cordis 插件**、Codex、Claude 与内置 **Gemini / DeepSeek** 视觉模型。 | 往往绑定单一订阅，缺少自主会话生命周期与单轮动作后核验，或缺少 Gemini CLI / Antigravity / DSH 原生插件。 |
+| **UIA 优先 + 本机 OCR（低延迟、省 Token）** | 先通过 **Windows UI Automation (`0..1000` 归一化坐标)** 读取控件树、通过 **本机 Windows OCR** 读字，再按需截屏（本机实测 UIA 控件读取 `~126–195 ms`）。本地模式零截图上传。 | 纯视觉截图循环即便点一个具名按钮或读一行字也要反复传图推理，耗时和 Token 消耗高。 |
 | **真实 Windows 高频工作流** | **QQ / 微信零内容多开与跨虚拟桌面预检**（不读标题与聊天）、按精确 PID 恢复最小化/托盘窗口、**Excel 与 PowerPoint 原生 COM 图表直编**（无需宏和截图）、鼠标悬停锁定 **“点击这里”**。 | 很少针对微信/QQ 托盘恢复、跨桌面遮蔽窗口或原生 Office COM 图表对象做工程适配。 |
-| **接管可视提示与物理让出** | **闪烁黑色 AI 虚拟光标**（纯黑箭头 + 亮白描边 + 脉冲光环 + 点击波纹，一眼区分你自己的白色 Windows 光标）+ **点击穿透窗口状态框**（绿色`正在查看` / 琥珀虚线`等待确认` / 橙红脉冲`AI 接管中`），GUI 与 MCP 全覆盖；支持 `skydive_guide_overlay`、`dry_run`、默认 `ask` 确认、终端/密码框拦截，以及**用户动键鼠立即中断让出**。 | 后台自动化容易静默查看或接管窗口，缺少醒目的 AI 黑色光标区分与即时物理让出。 |
+| **接管可视提示与全局双按 Esc 急停** | **闪烁黑色 AI 虚拟光标**（纯黑箭头 + 亮白描边 + 脉冲光环 + 轨迹尾迹 + 点击波纹，一眼区分用户白色鼠标）+ **四态点击穿透窗口状态框**（翠绿`正在查看` / 湛蓝`AI 自主推进中·思考` / 琥珀虚线`等待确认` / 橙红脉冲`AI 接管中`），思考间隙也持续可见；内置**全局双按 `Esc` 急停锁**（立即中断动作并拒绝后续重试直到恢复）、拦截终端/密码框/剪贴板粘贴（`ctrl+v`），以及**用户动键鼠即让出**。 | 后台自主代理往往静默接管，LLM 思考间隙无状态提示，且缺少可锁存的全局双按 Esc 急停保护。 |
 
 ## 30 秒接入 Gemini、DeepSeek Harness (DSH) 与其他 MCP 智能体
 
-`OpenSkydive.Mcp.exe` 通过标准 MCP stdio 对外暴露 9 个原生 Windows 工具：`skydive_status`、`skydive_preflight_chat`、`skydive_list_windows`、`skydive_list_apps`、`skydive_inspect_window`、`skydive_read_text`、`skydive_observe_window`、`skydive_guide_overlay`、`skydive_act`。
+`OpenSkydive.Mcp.exe` 通过标准 MCP stdio 对外暴露 11 个原生 Windows 工具：`skydive_status`、`skydive_session`、`skydive_launch_app`、`skydive_preflight_chat`、`skydive_list_windows`、`skydive_list_apps`、`skydive_inspect_window`、`skydive_read_text`、`skydive_observe_window`、`skydive_guide_overlay`、`skydive_act`。自主多步执行可传 `--approval auto`（配合持续闪烁黑色 AI 光标、全局双按 `Esc` 急停锁与物理键鼠让出），需要逐次人工弹窗确认时使用默认 `--approval ask`。
 
 ### 1. Antigravity 与 Gemini CLI
 ```powershell
@@ -54,11 +54,12 @@ dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
 无论是通过 `OpenSkydive.exe` 本机操作，还是由 Gemini、DeepSeek Harness (`dsh`)、Codex、Claude 经由 `OpenSkydive.Mcp.exe` 查看或操作 QQ、微信、Excel、浏览器等任意非排除窗口，屏幕都会自动出现**完全鼠标穿透（不抢焦点、不遮挡点击）**的实时提示层：
 
 - **闪烁黑色 AI 虚拟光标**：纯黑箭头（`#0B0F17`）+ 亮白高对比描边 + 脉冲闪烁光环 + 轨迹尾迹 + 点击波纹与 `AI` 标签，在浅色/深色应用上都能与你自己的白色 Windows 系统鼠标一眼区分。
-- **目标窗口实时状态框与顶部徽章**：
+- **四态目标窗口实时状态框与顶部徽章**：
   - **翠绿框（`正在查看 · 仅读取画面，未接管键鼠`）**：执行 UIA 控件读取、本机 OCR 读字或截屏观测时，黑色 AI 光标在目标窗口内巡检闪烁，你的真实鼠标完全自由。
+  - **湛蓝框（`AI 自主推进中 · 思考下一步… · 双按 Esc 立即停止接管`）**：由 `skydive_session` 维持，LLM 多轮自主推理间隙黑色 AI 光标依然持续可见，不会时隐时现。
   - **琥珀虚线框（`等待确认`）**：等待你批准单次操作时，黑色 AI 光标提前锁定在待点位置。
-  - **橙红脉冲框（`AI 接管中 · 动鼠标或双按 Esc 立即接管`）**：执行已确认的点击、拖动、滚动、打字、按键或 Office 图表修改时实时跟踪；一旦你动鼠标、按键、取消或点停止，黑色光标与状态框立即消失。
-- **零内容预检保持静默**：`OpenSkydive.Check.exe` 与 `skydive_preflight_chat` 不唤醒窗口、不弹任何覆盖层。无人值守场景可传 `--no-visual-hud` 关闭视觉提示层。
+  - **橙红脉冲框（`AI 接管中 · 动鼠标或双按 Esc 立即接管`）**：执行点击、拖动、滚动、打字、按键或 Office 图表修改时实时跟踪；一旦你动鼠标、按键、取消或点停止，黑色光标与状态框立即消失。
+- **全局双按 `Esc` 急停锁与零内容预检**：1 秒内连按两次 `Esc` 立即打断当前操作、隐藏黑色 AI 光标、弹出短暂“已停止 AI 接管”提示并锁存 `stopped_by_user`，阻止自主 LLM 抢回焦点。`OpenSkydive.Check.exe` 与 `skydive_preflight_chat` 始终静默不弹层。无人值守场景可传 `--no-visual-hud` 关闭视觉提示层。
 
 ---
 

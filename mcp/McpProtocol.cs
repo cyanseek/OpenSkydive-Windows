@@ -30,7 +30,27 @@ namespace DeskPilot
         internal string Control;
         internal int? X, Y, X2, Y2;
         internal string Text;
+        internal int WaitMs;
+        internal bool VerifyAfter;
         internal bool DryRun;
+    }
+
+    internal sealed class McpLaunchRequest
+    {
+        internal string App;
+        internal bool ReuseExisting;
+        internal int WaitMs;
+        internal bool DryRun;
+    }
+
+    internal sealed class McpSessionRequest
+    {
+        internal string Action;
+        internal long Hwnd;
+        internal string App;
+        internal int Pid;
+        internal string Goal;
+        internal int IdleTimeoutMs;
     }
 
     internal sealed class McpGuideRequest
@@ -49,6 +69,8 @@ namespace DeskPilot
     {
         string ApprovalMode { get; }
         McpToolOutput Status();
+        McpToolOutput Session(McpSessionRequest req);
+        McpToolOutput LaunchApp(McpLaunchRequest req);
         McpToolOutput PreflightChat(string app, int pid);
         McpToolOutput ListWindows(string app, int pid, string query, bool includeMinimized);
         McpToolOutput ListApps(string query);
@@ -62,13 +84,15 @@ namespace DeskPilot
     internal static class McpProtocol
     {
         internal const string ServerName = "openskydive-windows";
-        internal const string ServerVersion = "0.9.1";
+        internal const string ServerVersion = "0.10.0";
         internal const string CapabilitiesSchema = "openskydive.mcp.v1";
         internal static readonly string[] SupportedProtocols = new[] {
             "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"
         };
         internal static readonly string[] ToolNames = new[] {
             "skydive_status",
+            "skydive_session",
+            "skydive_launch_app",
             "skydive_preflight_chat",
             "skydive_list_windows",
             "skydive_list_apps",
@@ -99,7 +123,13 @@ namespace DeskPilot
                     black_ai_cursor = true,
                     window_status_frame = true,
                     click_through = true,
-                    modes = new[] { "observing", "pending", "operating" }
+                    modes = new[] { "observing", "thinking", "pending", "operating" }
+                },
+                autonomous_runtime = new {
+                    session_hud = true,
+                    global_double_esc_stop = true,
+                    verify_after = true,
+                    launch_verified_apps = true
                 },
                 clients = new[] { "gemini", "antigravity", "dsh", "codex", "claude" },
                 tools = ToolNames,
@@ -195,9 +225,43 @@ namespace DeskPilot
             return new object[] {
                 new {
                     name = "skydive_status",
-                    description = "Check OpenSkydive for Windows runtime capabilities: OS, display DPI, installed Windows OCR languages, desktop speech recognizers, visual takeover HUD (black AI cursor + status frame), approval policy, and excluded safety apps.",
+                    description = "Check OpenSkydive for Windows runtime capabilities: OS, display DPI, installed Windows OCR languages, desktop speech recognizers, autonomous session & Esc×2 kill-switch state, visual takeover HUD (black AI cursor + 4-state status frame), approval policy, and excluded safety apps.",
                     inputSchema = new { type = "object", properties = new Dictionary<string, object>(), additionalProperties = false },
                     annotations = ro
+                },
+                new {
+                    name = "skydive_session",
+                    description = "Manage an autonomous LLM desktop session (start, thinking, status, end, resume). Keeps the click-through flashing black AI cursor and target-window status frame continuously visible across LLM thinking turns, arms the global Esc×2 emergency kill-switch, and auto-releases on idle timeout.",
+                    inputSchema = new {
+                        type = "object",
+                        properties = new Dictionary<string, object> {
+                            { "action", new { type = "string", @enum = new[] { "start", "thinking", "status", "end", "resume" }, description = "Session lifecycle action." } },
+                            { "hwnd", new { type = "string", description = "Target window handle as decimal string (used for start/thinking)." } },
+                            { "app", new { type = "string", description = "Alternative to hwnd: app name or alias." } },
+                            { "pid", new { type = "integer", minimum = 1, description = "Optional exact process ID." } },
+                            { "goal", new { type = "string", description = "Short human-readable task label shown in the live window status pill (e.g. 'Calculate 7x8')." } },
+                            { "idle_timeout_ms", new { type = "integer", minimum = 5000, maximum = 120000, description = "Auto-release HUD timeout in ms if no tool call arrives (default 30000)." } }
+                        },
+                        required = new[] { "action" },
+                        additionalProperties = false
+                    },
+                    annotations = guideHint
+                },
+                new {
+                    name = "skydive_launch_app",
+                    description = "Launch or reuse a verified built-in Windows app (notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice for OpenSkydive Practice window) and return its live HWND and bounds. Only verified catalog apps are allowed; arbitrary paths and terminals are rejected.",
+                    inputSchema = new {
+                        type = "object",
+                        properties = new Dictionary<string, object> {
+                            { "app", new { type = "string", description = "Verified app alias: notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice." } },
+                            { "reuse_existing", new { type = "boolean", description = "Reuse an already-open unique window of this app if present (default true)." } },
+                            { "wait_ms", new { type = "integer", minimum = 500, maximum = 15000, description = "Max milliseconds to wait for the launched window to appear (default 5000)." } },
+                            { "dry_run", new { type = "boolean", description = "Validate verified executable path and existing windows without launching (default false)." } }
+                        },
+                        required = new[] { "app" },
+                        additionalProperties = false
+                    },
+                    annotations = actHint
                 },
                 new {
                     name = "skydive_preflight_chat",
@@ -310,20 +374,22 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_act",
-                    description = "Perform one verified, approval-gated desktop action on a non-excluded window: click, doubleclick, rightclick, drag, type, key, scroll, restore (wake minimized/hidden window), or office_chart (native Excel/PowerPoint chart edit). Shows a live click-through black AI cursor and target-window takeover frame while active, supports UIA control targeting, normalized 0..1000 coordinates, and dry_run preview. Yields immediately on physical user input.",
+                    description = "Perform one verified desktop action on a non-excluded window: click, doubleclick, rightclick, drag, type (optionally clicking a control or x/y first), key, scroll, wait, restore (wake minimized/hidden window), or office_chart (native Excel/PowerPoint chart edit). Shows a live click-through flashing black AI cursor and target-window takeover frame while active, supports verify_after for immediate post-action screenshot+UIA verification, and yields immediately on physical input or global Esc×2.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
                             { "hwnd", new { type = "string", description = "Target window handle as decimal string." } },
                             { "app", new { type = "string", description = "Alternative to hwnd: app name or alias." } },
                             { "pid", new { type = "integer", minimum = 1, description = "Optional exact process ID." } },
-                            { "action", new { type = "string", @enum = new[] { "click", "doubleclick", "rightclick", "drag", "type", "key", "scroll", "restore", "office_chart" }, description = "Desktop action to perform." } },
-                            { "control", new { type = "string", description = "Optional visible UIA control label to resolve coordinates automatically." } },
+                            { "action", new { type = "string", @enum = new[] { "click", "doubleclick", "rightclick", "drag", "type", "key", "scroll", "wait", "restore", "office_chart" }, description = "Desktop action to perform." } },
+                            { "control", new { type = "string", description = "Optional visible UIA control label to resolve coordinates automatically (also supported on type to click-then-type)." } },
                             { "x", new { type = "integer", minimum = 0, maximum = 1000, description = "Normalized horizontal coordinate 0..1000." } },
                             { "y", new { type = "integer", minimum = 0, maximum = 1000, description = "Normalized vertical coordinate 0..1000." } },
                             { "x2", new { type = "integer", minimum = 0, maximum = 1000, description = "Drag destination horizontal coordinate 0..1000." } },
                             { "y2", new { type = "integer", minimum = 0, maximum = 1000, description = "Drag destination vertical coordinate 0..1000." } },
-                            { "text", new { type = "string", description = "Single-line literal text (type), allowed key name (key), up/down (scroll), or English/Chinese chart command (office_chart)." } },
+                            { "text", new { type = "string", description = "Single-line literal text (type), allowed key/shortcut name (key), up/down (scroll), or English/Chinese chart command (office_chart)." } },
+                            { "wait_ms", new { type = "integer", minimum = 100, maximum = 5000, description = "Duration in milliseconds for action='wait' (default 500)." } },
+                            { "verify_after", new { type = "boolean", description = "Wait ~220ms after acting and return a fresh scaled PNG image plus updated UIA controls directly in the response (default false)." } },
                             { "dry_run", new { type = "boolean", description = "Validate target, safety guards, and resolved coordinates/chart diff without executing OS input (default false)." } }
                         },
                         required = new[] { "action" },
@@ -402,6 +468,38 @@ namespace DeskPilot
                 switch (name) {
                     case "skydive_status":
                         return backend.Status();
+                    case "skydive_session": {
+                        string action = (Str(args, "action") ?? "").Trim().ToLowerInvariant();
+                        var allowed = new[] { "start", "thinking", "status", "end", "resume" };
+                        if (!allowed.Contains(action))
+                            throw new ArgumentException("Parameter 'action' must be start, thinking, status, end, or resume.");
+                        long hwnd = HwndVal(args);
+                        string app = Str(args, "app");
+                        int pid = IntVal(args, "pid") ?? 0;
+                        if (pid < 0) throw new ArgumentException("Parameter 'pid' must be positive.");
+                        if (action == "start") RequireTarget(hwnd, app);
+                        string goal = Str(args, "goal") ?? "";
+                        if (goal.Length > 120) goal = goal.Substring(0, 120);
+                        int idleMs = IntVal(args, "idle_timeout_ms") ?? 30000;
+                        if (idleMs < 5000 || idleMs > 120000)
+                            throw new ArgumentException("Parameter 'idle_timeout_ms' must be between 5000 and 120000.");
+                        return backend.Session(new McpSessionRequest {
+                            Action = action, Hwnd = hwnd, App = app, Pid = pid, Goal = goal, IdleTimeoutMs = idleMs
+                        });
+                    }
+                    case "skydive_launch_app": {
+                        string app = (Str(args, "app") ?? "").Trim();
+                        if (String.IsNullOrWhiteSpace(app))
+                            throw new ArgumentException("Parameter 'app' is required.");
+                        bool reuse = Bool(args, "reuse_existing") ?? true;
+                        int waitMs = IntVal(args, "wait_ms") ?? 5000;
+                        if (waitMs < 500 || waitMs > 15000)
+                            throw new ArgumentException("Parameter 'wait_ms' must be between 500 and 15000.");
+                        bool dryRun = Bool(args, "dry_run") ?? false;
+                        return backend.LaunchApp(new McpLaunchRequest {
+                            App = app, ReuseExisting = reuse, WaitMs = waitMs, DryRun = dryRun
+                        });
+                    }
                     case "skydive_preflight_chat": {
                         string app = (Str(args, "app") ?? "").Trim().ToLowerInvariant();
                         if (app != "qq" && app != "wechat")
@@ -485,7 +583,7 @@ namespace DeskPilot
                         if (pid < 0) throw new ArgumentException("Parameter 'pid' must be positive.");
                         RequireTarget(hwnd, app);
                         string action = (Str(args, "action") ?? "").Trim().ToLowerInvariant();
-                        var allowed = new[] { "click", "doubleclick", "rightclick", "drag", "type", "key", "scroll", "restore", "office_chart" };
+                        var allowed = new[] { "click", "doubleclick", "rightclick", "drag", "type", "key", "scroll", "wait", "restore", "office_chart" };
                         if (!allowed.Contains(action))
                             throw new ArgumentException("Unsupported action '" + action + "'.");
                         string control = Str(args, "control");
@@ -498,6 +596,10 @@ namespace DeskPilot
                         CheckCoord(x2, "x2");
                         CheckCoord(y2, "y2");
                         string text = Str(args, "text") ?? "";
+                        int waitMs = IntVal(args, "wait_ms") ?? 500;
+                        if (waitMs < 100 || waitMs > 5000)
+                            throw new ArgumentException("Parameter 'wait_ms' must be between 100 and 5000.");
+                        bool verifyAfter = Bool(args, "verify_after") ?? false;
                         bool dryRun = Bool(args, "dry_run") ?? false;
 
                         if ((action == "click" || action == "doubleclick" || action == "rightclick") &&
@@ -516,7 +618,7 @@ namespace DeskPilot
 
                         return backend.Act(new McpActRequest {
                             Hwnd = hwnd, App = app, Pid = pid, Action = action, Control = control,
-                            X = x, Y = y, X2 = x2, Y2 = y2, Text = text, DryRun = dryRun
+                            X = x, Y = y, X2 = x2, Y2 = y2, Text = text, WaitMs = waitMs, VerifyAfter = verifyAfter, DryRun = dryRun
                         });
                     }
                     default:
@@ -573,7 +675,7 @@ namespace DeskPilot
                             tools = new { listChanged = false }
                         },
                         serverInfo = new { name = ServerName, version = ServerVersion },
-                        instructions = "OpenSkydive for Windows MCP server. Prefer skydive_preflight_chat for QQ/WeChat checks, skydive_inspect_window for fast UIA grounding, skydive_read_text for local OCR, skydive_guide_overlay for non-destructive guidance, and skydive_act (with dry_run first when uncertain) for approval-gated actions."
+                        instructions = "OpenSkydive for Windows MCP server. For autonomous multi-step control, start with skydive_launch_app (if needed) and skydive_session(action='start', goal=...) so the live flashing black AI cursor and global Esc×2 kill-switch stay active across turns. Prefer skydive_preflight_chat for QQ/WeChat checks, skydive_inspect_window for fast UIA grounding, skydive_read_text for local OCR, skydive_guide_overlay for non-destructive guidance, and skydive_act (with verify_after=true for single-turn verification or dry_run=true when uncertain). End with skydive_session(action='end')."
                     });
                 }
                 if (method == "ping") {

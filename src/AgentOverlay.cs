@@ -13,7 +13,8 @@ namespace DeskPilot
         Idle = 0,
         Observing = 1,
         Pending = 2,
-        Operating = 3
+        Operating = 3,
+        Thinking = 4
     }
 
     internal struct DipRect
@@ -93,6 +94,19 @@ namespace DeskPilot
                             : "AI Active · " + appLabel + suffix,
                         HintText = zh ? "动鼠标或双按 Esc 立即接管" : "Move mouse or Esc×2 to take over",
                         DefaultCursorTag = zh ? "AI · 接管" : "AI · Act"
+                    };
+                case AgentHudMode.Thinking:
+                    return new AgentHudSpec {
+                        Mode = mode,
+                        AccentHex = "#6EA8FF",
+                        BadgeBackgroundHex = "#EB0D1322",
+                        BorderThickness = 3.0,
+                        DashedBorder = false,
+                        StatusText = zh
+                            ? "AI 自主推进中 · " + appLabel + (suffix.Length > 0 ? suffix : " · 思考下一步…")
+                            : "AI Autonomous · " + appLabel + (suffix.Length > 0 ? suffix : " · Thinking…"),
+                        HintText = zh ? "双按 Esc 立即停止接管" : "Press Esc twice to stop",
+                        DefaultCursorTag = zh ? "AI · 思考" : "AI · Think"
                     };
                 default:
                     return new AgentHudSpec {
@@ -279,6 +293,12 @@ namespace DeskPilot
         {
             if (!enabled) return;
             DispatchAsync(() => ScheduleAutoHideOnUi(delayMs));
+        }
+
+        internal void ShowStoppedNotice(Native.Box box, string app)
+        {
+            if (!enabled) return;
+            DispatchAsync(() => ShowStoppedNoticeOnUi(box, app));
         }
 
         internal void Hide()
@@ -667,6 +687,66 @@ namespace DeskPilot
             rippleFrames--;
         }
 
+        void ShowStoppedNoticeOnUi(Native.Box box, string app)
+        {
+            if (disposed) return;
+            EnsureWindowsOnUi();
+            StopAutoHideOnUi();
+            if (pulseTimer != null) pulseTimer.Stop();
+            currentMode = AgentHudMode.Idle;
+            scanMotion = false;
+            ClearTrailOnUi();
+            if (cursorWindow != null && cursorWindow.IsVisible) cursorWindow.Hide();
+
+            if (box.Width < 32 || box.Height < 32) {
+                if (frameWindow != null && frameWindow.IsVisible) frameWindow.Hide();
+                return;
+            }
+            AgentHudStyle.SystemDpi(out currentDpiX, out currentDpiY);
+            var dip = AgentHudStyle.ToDip(box, currentDpiX, currentDpiY);
+            var okAccent = Ui.Color("#29D99B");
+
+            frameWindow.Left = dip.Left;
+            frameWindow.Top = dip.Top;
+            frameWindow.Width = dip.Width;
+            frameWindow.Height = dip.Height;
+            frameCanvas.Width = dip.Width;
+            frameCanvas.Height = dip.Height;
+
+            double inset = 2.0;
+            double bw = Math.Max(8.0, dip.Width - inset * 2);
+            double bh = Math.Max(8.0, dip.Height - inset * 2);
+            frameOuterBorder.Width = bw;
+            frameOuterBorder.Height = bh;
+            Canvas.SetLeft(frameOuterBorder, inset);
+            Canvas.SetTop(frameOuterBorder, inset);
+
+            frameInnerBorder.Width = bw;
+            frameInnerBorder.Height = bh;
+            frameInnerBorder.Stroke = okAccent;
+            frameInnerBorder.StrokeThickness = 2.5;
+            frameInnerBorder.StrokeDashArray = null;
+            frameInnerBorder.Opacity = 0.85;
+            Canvas.SetLeft(frameInnerBorder, inset);
+            Canvas.SetTop(frameInnerBorder, inset);
+
+            string appLabel = String.IsNullOrWhiteSpace(app) ? "" : " · " + app.Trim();
+            statusPill.Background = Ui.Color("#F00E1B17");
+            statusPill.BorderBrush = okAccent;
+            statusDot.Fill = okAccent;
+            statusDot.Opacity = 1.0;
+            statusLabel.Text = Ui.Zh ? "■ 已停止 AI 接管" + appLabel : "■ AI Control Stopped" + appLabel;
+            hintLabel.Text = dip.Width >= 380 ? (Ui.Zh ? "你已恢复完全控制" : "You have full control") : "";
+            hintLabel.Visibility = dip.Width >= 380 ? Visibility.Visible : Visibility.Collapsed;
+            statusPill.Measure(new System.Windows.Size(Math.Max(80.0, dip.Width - 20.0), 48.0));
+            Canvas.SetLeft(statusPill, Math.Max(8.0, (dip.Width - statusPill.DesiredSize.Width) / 2.0));
+            Canvas.SetTop(statusPill, 8.0);
+
+            if (!frameWindow.IsVisible) frameWindow.Show();
+            ApplyClickThrough(frameWindow);
+            ScheduleAutoHideOnUi(1400);
+        }
+
         void OnPulseTick(object sender, EventArgs e)
         {
             pulseTick++;
@@ -696,8 +776,9 @@ namespace DeskPilot
 
             if (rippleFrames > 0) UpdateRippleOnUi();
 
-            if (scanMotion && currentMode == AgentHudMode.Observing && currentBox.Width >= 32 && currentBox.Height >= 32) {
-                var nextPt = AgentHudStyle.ScanPoint(currentBox, pulseTick);
+            if (scanMotion && (currentMode == AgentHudMode.Observing || currentMode == AgentHudMode.Thinking) &&
+                currentBox.Width >= 32 && currentBox.Height >= 32) {
+                var nextPt = AgentHudStyle.ScanPoint(currentBox, currentMode == AgentHudMode.Thinking ? pulseTick / 2 : pulseTick);
                 PositionCursorWindowOnUi(nextPt, null, false);
             }
         }

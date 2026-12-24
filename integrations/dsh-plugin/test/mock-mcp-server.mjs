@@ -14,7 +14,7 @@ rl.on('line', (line) => {
       result: {
         protocolVersion: msg.params?.protocolVersion || '2025-03-26',
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'openskydive-windows-mock', version: '0.9.1' },
+        serverInfo: { name: 'openskydive-windows-mock', version: '0.10.0' },
       },
     }) + '\n')
     return
@@ -26,6 +26,22 @@ rl.on('line', (line) => {
         jsonrpc: '2.0',
         id: msg.id,
         result: { isError: false, content: [{ type: 'text', text: JSON.stringify({ status: 'ready', approval_mode: 'ask' }) }] },
+      }) + '\n')
+      return
+    }
+    if (name === 'skydive_session') {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: { isError: false, content: [{ type: 'text', text: JSON.stringify({ status: args.action === 'start' ? 'session_started' : args.action, active: args.action === 'start' }) }] },
+      }) + '\n')
+      return
+    }
+    if (name === 'skydive_launch_app') {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: { isError: false, content: [{ type: 'text', text: JSON.stringify({ status: args.dry_run ? 'dry_run' : 'launched', app: args.app }) }] },
       }) + '\n')
       return
     }

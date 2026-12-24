@@ -50,6 +50,36 @@ namespace DeskPilot
         [DllImport("user32.dll")] internal static extern short GetAsyncKeyState(int key);
         [DllImport("user32.dll")] static extern uint SendInput(uint count, Input[] data, int size);
         [DllImport("user32.dll")] internal static extern bool PrintWindow(IntPtr w, IntPtr dc, uint flags);
+        [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr w);
+        [DllImport("user32.dll")] static extern bool AttachThreadInput(uint attach, uint attachTo, bool enable);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+
+        /// Brings a verified target window to foreground without generating simulated keyboard/mouse input
+        /// (so GetLastInputInfo / physical user-yield detection remains intact).
+        internal static bool FocusWindow(IntPtr target)
+        {
+            if (target == IntPtr.Zero) return false;
+            if (GetForegroundWindow() == target) return true;
+            SetForegroundWindow(target);
+            if (GetForegroundWindow() == target) return true;
+
+            IntPtr fg = GetForegroundWindow();
+            int unusedPid;
+            uint fgTid = fg != IntPtr.Zero ? (uint)GetWindowThreadProcessId(fg, out unusedPid) : 0u;
+            uint targetTid = (uint)GetWindowThreadProcessId(target, out unusedPid);
+            uint curTid = GetCurrentThreadId();
+            bool attachedFg = false, attachedTarget = false;
+            try {
+                if (fgTid != 0u && fgTid != curTid) attachedFg = AttachThreadInput(curTid, fgTid, true);
+                if (targetTid != 0u && targetTid != curTid && targetTid != fgTid) attachedTarget = AttachThreadInput(curTid, targetTid, true);
+                BringWindowToTop(target);
+                SetForegroundWindow(target);
+            } finally {
+                if (attachedTarget) AttachThreadInput(curTid, targetTid, false);
+                if (attachedFg) AttachThreadInput(curTid, fgTid, false);
+            }
+            return GetForegroundWindow() == target;
+        }
 
         public static string Title(IntPtr w)
         {
@@ -98,6 +128,8 @@ namespace DeskPilot
             int key = Commands.Keys[name];
             if (name.StartsWith("ctrl+",StringComparison.Ordinal)) {
                 Send(Stroke(17,false,false),Stroke(key,false,false),Stroke(key,true,false),Stroke(17,true,false));
+            } else if (name.StartsWith("shift+",StringComparison.Ordinal)) {
+                Send(Stroke(16,false,false),Stroke(key,false,false),Stroke(key,true,false),Stroke(16,true,false));
             } else Send(Stroke(key,false,false),Stroke(key,true,false));
         }
         internal static void TypeText(string text)

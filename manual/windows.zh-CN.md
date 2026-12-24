@@ -181,26 +181,29 @@ OpenSkydive 不会保存文档。Office 自带的自动保存、加载项或事�
 
 | 工具名 | 用途 | 安全边界 |
 | --- | --- | --- |
-| `skydive_status` | 系统、DPI、本机 OCR 语言、语音识别器与审批策略 | 只读 |
-| `skydive_preflight_chat` | QQ/微信多开与隐藏/跨桌面窗口预检 | 只读，不读标题与聊天 |
+| `skydive_status` | 系统、DPI、本机 OCR 语言、语音识别器、自主会话与双按 Esc 状态、视觉 HUD 与审批策略 | 只读 |
+| `skydive_session` | 管理 LLM 自主推进会话（`start` / `thinking` / `status` / `end` / `resume`），思考间隙保持黑色 AI 光标与蓝框常显 | 启用全局双按 `Esc` 急停锁与空闲自动释放 |
+| `skydive_launch_app` | 启动或复用核验内置应用（`notepad`、`calc`、`mspaint`、`excel`、`powerpnt`、`winword`、`msedge`、`chrome`、`wechat`、`qq`、`practice`） | 仅允许核验目录程序，拦截任意路径与终端 |
+| `skydive_preflight_chat` | QQ/微信多开与隐藏/跨桌面窗口预检 | 只读，不读标题与聊天，不弹 HUD |
 | `skydive_list_windows` | 列出可操作的顶层窗口与位置 | 排除终端与密码工具 |
 | `skydive_list_apps` | 列出已核验内置/已安装/商店应用 | 只读 |
 | `skydive_inspect_window` | Windows UI Automation (UIA) 控件树（`0..1000` 坐标） | 只读，过滤密码框 |
 | `skydive_read_text` | 本机 Windows OCR 读字，支持 QQ/微信群名筛选 | 纯本机，零上传 |
 | `skydive_observe_window` | 被动截取窗口 PNG（`<=1440px`）并可选附带 UIA 与 OCR | 非侵入式 `PrintWindow` |
-| `skydive_guide_overlay` | 在目标窗口上绘制鼠标穿透的指引圆环、箭头或备注 | 仅视觉指引，不接管键鼠 |
-| `skydive_act` | `click`、`doubleclick`、`rightclick`、`drag`、`type`、`key`、`scroll`、`restore`、`office_chart` | 支持 `dry_run`；默认 `ask` 逐次人工确认；用户动键鼠即让出 |
+| `skydive_guide_overlay` | 在目标窗口上绘制鼠标穿透的指引圆环、黑色 AI 箭头或备注 | 仅视觉指引，不接管键鼠 |
+| `skydive_act` | `click`、`doubleclick`、`rightclick`、`drag`、`type`（支持先点控件/坐标再输入）、`key`、`scroll`、`wait`、`restore`、`office_chart` | 支持 `verify_after` 与 `dry_run`；禁止剪贴板粘贴（`ctrl+v`）与密码框；用户动键鼠或双按 `Esc` 即让出 |
 
-仅在完全信任的本地自动化场景下使用 `--approval auto` 跳过确认弹窗；即便在 `auto` 模式下，排除列表、密码框拦截和用户物理键鼠接管保护仍保持生效。
+需要由 LLM 连续自主推进（类似 Skydive 无需人工逐次点弹窗）时可传 `--approval auto`；无论 `ask` 还是 `auto` 模式，排除列表、禁止剪贴板粘贴、密码框拦截、用户物理键鼠让出、四态黑色 AI 光标提示层和全局双按 `Esc` 急停锁均保持生效。
 
 ### 实时闪烁黑色 AI 光标与接管状态框
 
-`OpenSkydive.exe` 与 `OpenSkydive.Mcp.exe` 在查看或操作任意非排除目标窗口（如 QQ、微信、Excel、浏览器）时，都会显示完全鼠标穿透、不抢焦点的 WPF 状态层（`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）：
+`OpenSkydive.exe` 与 `OpenSkydive.Mcp.exe` 在查看、思考或操作任意非排除目标窗口（如 QQ、微信、计算器、记事本、Excel、浏览器）时，都会显示完全鼠标穿透、不抢焦点的 WPF 状态层（`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）：
 
 - **闪烁黑色 AI 虚拟光标**：纯黑箭头（`#0B0F17`）+ 亮白描边 + 脉冲闪烁光环 + 轨迹尾迹 + 点击波纹与 `AI` 标签，一眼区分你自己的白色 Windows 系统鼠标。
 - **正在查看（翠绿边框）**：执行 UIA 控件读取（`skydive_inspect_window`）、本机 Windows OCR（`skydive_read_text`、界面读字）或窗口截屏观测（`skydive_observe_window`、视觉模式）时提示只读状态，你的键鼠保持完全自由。
+- **AI 自主推进中 · 思考（湛蓝边框）**：通过 `skydive_session` 在 LLM 多轮推理间隙持续显示，让黑色 AI 光标稳定可见，避免思考空档期突然消失造成困惑。
 - **等待确认（琥珀虚线边框）**：等待审批弹窗确认期间，将黑色 AI 光标锁定在拟点击位置供核对。
-- **AI 接管中（橙红脉冲边框）**：执行已确认的点击、拖动、滚动、输入文字、按键或 Office 图表修改时实时显示并提示“动鼠标或双按 Esc 立即接管”；检测到用户操作、取消或停止后立即隐藏。
+- **AI 接管中（橙红脉冲边框）**：执行点击、拖动、滚动、输入文字、按键或 Office 图表修改时实时显示并提示“动鼠标或双按 Esc 立即接管”；1 秒内双按 `Esc` 立即中断动作、隐藏黑色光标、短暂提示已停止并锁存 `stopped_by_user`。
 - **零内容预检保持静默**：`OpenSkydive.Check.exe` 与 `skydive_preflight_chat` 不唤醒窗口、不显示提示层。无人值守场景可传 `--no-visual-hud`（或在 DSH 插件配置 `visualHud: false`）关闭视觉提示层。
 
 ### 框选区域后用中文语音提问

@@ -181,26 +181,29 @@ Click **Local** to configure a provider, or open **Settings → Vision settings*
 
 | Tool | Purpose | Safety boundary |
 | --- | --- | --- |
-| `skydive_status` | OS, DPI, OCR languages, speech recognizers, approval policy | Read-only |
-| `skydive_preflight_chat` | Zero-content QQ/WeChat multi-instance & hidden/cloaked check | Read-only, never reads titles or chats |
+| `skydive_status` | OS, DPI, OCR languages, speech recognizers, session/Esc×2 state, visual HUD & approval policy | Read-only |
+| `skydive_session` | Autonomous multi-turn session (`start`, `thinking`, `status`, `end`, `resume`) keeping the Thinking HUD + black AI cursor visible across turns | Arms global `Esc×2` kill-switch + idle auto-release |
+| `skydive_launch_app` | Launch or reuse a verified catalog app (`notepad`, `calc`, `mspaint`, `excel`, `powerpnt`, `winword`, `msedge`, `chrome`, `wechat`, `qq`, or `practice`) | Verified system/signed catalog binaries only; respects `dry_run`, approval & `Esc×2` |
+| `skydive_preflight_chat` | Zero-content QQ/WeChat multi-instance & hidden/cloaked check | Read-only, never reads titles/chats or shows HUD |
 | `skydive_list_windows` | Enumerate non-excluded top-level Windows frames and bounds | Excludes terminals and password tools |
 | `skydive_list_apps` | List verified catalog, installed desktop and Store apps | Read-only |
 | `skydive_inspect_window` | Windows UI Automation (UIA) controls on `0..1000` grid | Read-only, skips password controls |
 | `skydive_read_text` | On-device Windows OCR with optional QQ/WeChat group filter | Local only, zero cloud upload |
 | `skydive_observe_window` | Scaled PNG window image (`<=1440px`) + optional UIA and OCR | Passive `PrintWindow`, non-excluded windows only |
-| `skydive_guide_overlay` | Click-through WPF ring, pointer or note over target window | Visual guide only, no mouse/keyboard input |
-| `skydive_act` | `click`, `doubleclick`, `rightclick`, `drag`, `type`, `key`, `scroll`, `restore`, `office_chart` | Supports `dry_run`; requires confirmation in default `ask` mode; yields on physical input |
+| `skydive_guide_overlay` | Click-through WPF ring, black AI pointer or note over target window | Visual guide only, no mouse/keyboard input |
+| `skydive_act` | `click`, `doubleclick`, `rightclick`, `drag`, `type` (with optional click-before-type), `key`, `scroll`, `wait`, `restore`, `office_chart` | Supports `verify_after` & `dry_run`; blocks clipboard paste (`ctrl+v`) & password fields; yields on physical input or global `Esc×2` |
 
-Pass `--approval auto` only for trusted local automation where you accept skipping the confirmation prompt; exclusion rules, password-field checks and physical-input yield remain active in both modes.
+Pass `--approval auto` for autonomous LLM loops (such as Skydive-style multi-step desktop control without human modal popups); exclusion rules, clipboard-paste blocking, password-field checks, physical-input yield, the 4-state black AI cursor HUD, and the global `Esc×2` emergency kill-switch remain active in both modes.
 
 ### Live black AI cursor and takeover status HUD
 
-Both `OpenSkydive.exe` and `OpenSkydive.Mcp.exe` display a click-through, non-activating WPF visual HUD (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`) over the active target window so you always know when AI is watching or controlling an app (for example QQ, WeChat, Excel, or a browser):
+Both `OpenSkydive.exe` and `OpenSkydive.Mcp.exe` display a click-through, non-activating WPF visual HUD (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`) over the active target window so you always know when AI is watching, thinking, or controlling an app (for example QQ, WeChat, Calculator, Notepad, Excel, or a browser):
 
 - **Flashing black AI virtual cursor** (`#0B0F17` jet-black arrow with crisp white stroke, pulsing halo, motion trail, click ripple, and `AI` tag) — clearly distinguished from your white Windows OS cursor.
 - **Observing (emerald frame):** shown during UIA control inspection (`skydive_inspect_window`), local Windows OCR (`skydive_read_text`, GUI Read text), and window capture (`skydive_observe_window`, GUI Vision) while your mouse and keyboard remain free.
+- **AI Autonomous / Thinking (electric-blue frame):** kept continuously visible across LLM thinking turns during `skydive_session` so the flashing black AI cursor never disappears unexpectedly between actions.
 - **Review required (dashed amber frame):** shown while an approval dialog is waiting for confirmation, pinning the black AI cursor on the proposed destination.
-- **AI Active (pulsing coral frame):** shown during approved clicks, drags, scrolls, typing, keystrokes, and Office chart edits, reminding you to move your mouse or press Esc twice to take over immediately. Disappears immediately on user input, cancellation, or Stop.
+- **AI Active (pulsing coral frame):** shown during clicks, drags, scrolls, typing, keystrokes, and Office chart edits, reminding you to move your mouse or press Esc twice to take over immediately. Pressing `Esc` twice latches an immediate emergency stop (`stopped_by_user`), hides the black AI cursor, and shows a brief confirmation pill.
 - **Zero-content preflight stays invisible:** `OpenSkydive.Check.exe` and `skydive_preflight_chat` never wake windows or show overlays. Pass `--no-visual-hud` (or `visualHud: false` in the DSH plugin config) to disable the visual HUD in headless runs.
 
 ### Ask about one screen region
