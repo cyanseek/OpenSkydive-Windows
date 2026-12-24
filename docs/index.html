@@ -49,7 +49,7 @@
           <a class="action" href="./arm/?lang=en">Try the arm <span aria-hidden="true">↗</span></a>
         </div>
         <div class="meta">Portable ZIP · Local commands need no API key · <a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest">Release notes</a> · <a class="textlink" href="windows/#speech">Check voice support</a></div>
-        <div class="more"><a href="watch/cursor/">8s · Point and speak ↗</a><a href="apps/">App commands ↗</a><a href="#guide">See “Click it” ↘</a><a href="#sim">Watch the arm ↘</a></div>
+        <div class="more"><a href="watch/gemini/">14s · Gemini background ↗</a><a href="watch/cursor/">8s · Point and speak ↗</a><a href="apps/">App commands ↗</a><a href="#guide">See “Click it” ↘</a><a href="#sim">Watch the arm ↘</a></div>
       </div>
       <figure id="demo">
         <div class="pick" role="group" aria-label="Choose a Windows demo">
@@ -88,6 +88,22 @@
         <li><span class="step">03</span><h3>“Circle dark mode.”</h3><p>Check the ring on the screen. Follow up with “Click it” to see the chart switch themes.</p></li>
       </ol>
       <div class="keyline"><span><kbd>Ctrl + Alt + Space</kbd> Select a window</span><span><kbd>Ctrl + D</kbd> Toggle voice</span><a class="textlink" href="#region"><kbd>Ctrl + R</kbd> Vision region</a><span><kbd>Esc</kbd><kbd>Esc</kbd> Stop a task</span><a class="textlink" href="samples/commands.pdf">Command sheet (PDF)</a></div>
+    </section>
+    <section id="gemini" class="walkthrough">
+      <div>
+        <div class="eyebrow">Gemini · MCP · Background</div>
+        <h2>Gemini works right. You code left.</h2>
+        <p class="lead">Same fluent intent-to-action feel as Skydive — now native on Windows with zero physical mouse hijack, zero focus steals, 68% ghost window transparency, and a flicker-free progress HUD.</p>
+        <p class="meta">Real <code>OpenSkydive.Mcp.exe</code> driving real Windows windows (<code>uia_invoke</code>, <code>win32_post_char</code>, local OCR). Isolated <code>PrintWindow</code> stage — zero personal desktop pixels.</p>
+      </div>
+      <figure>
+        <video id="gemini-preview" data-preview muted loop width="1440" height="900" playsinline controls preload="none" poster="./clips/gemini.en-cover.jpg" aria-label="Gemini CLI driving OpenSkydive Practice and 68% ghost translucent Notes in the right AI lane while the user's white mouse stays untouched in the left code editor.">
+          <source src="./clips/gemini.en.mp4" type="video/mp4">
+          <track kind="descriptions" src="./clips/gemini.en.vtt" srclang="en" label="English">
+          <a href="./clips/gemini.en.mp4">14s · Gemini MCP background demo</a>
+        </video>
+        <figcaption><a class="textlink" href="watch/gemini/">14s · Watch step-by-step walkthrough ↗</a><button type="button" class="copy" hidden data-copy="https://cyanseek.github.io/OpenSkydive-Windows/watch/gemini/" data-ok="Copied" aria-live="polite">Copy link</button></figcaption>
+      </figure>
     </section>
     <section id="guide" class="walkthrough">
       <div>

@@ -49,7 +49,7 @@
           <a class="action" href="../arm/?lang=zh">试玩机械臂 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="meta">免安装 ZIP · 本地指令无需 API 密钥 · <a class="textlink" href="https://github.com/cyanseek/OpenSkydive-Windows/releases/latest">版本说明</a> · <a class="textlink" href="windows/#speech">语音自检</a></div>
-        <div class="more"><a href="watch/cursor/">8 秒 · 说“点击这里” ↗</a><a href="apps/">窗口指令 ↗</a><a href="#guide">看圈选点击 ↘</a><a href="#sim">看机械臂改向 ↘</a></div>
+        <div class="more"><a href="watch/gemini/">13 秒 · Gemini 后台实操 ↗</a><a href="watch/cursor/">8 秒 · 说“点击这里” ↗</a><a href="apps/">窗口指令 ↗</a><a href="#guide">看圈选点击 ↘</a><a href="#sim">看机械臂改向 ↘</a></div>
       </div>
       <figure id="demo">
         <div class="pick" role="group" aria-label="选择 Windows 演示">
@@ -88,6 +88,22 @@
         <li><span class="step">03</span><h3>“圈出深色模式。”</h3><p>看清屏幕上圈出的位置后，接着说「点击它」，图表就会切换主题。</p></li>
       </ol>
       <div class="keyline"><span><kbd>Ctrl + Alt + Space</kbd> 选择目标窗口</span><span><kbd>Ctrl + D</kbd> 开关语音</span><a class="textlink" href="#region"><kbd>Ctrl + R</kbd> 视觉选区</a><span><kbd>Esc</kbd><kbd>Esc</kbd> 停止任务</span><a class="textlink" href="../samples/commands.zh-CN.pdf">指令速查表（PDF）</a></div>
+    </section>
+    <section id="gemini" class="walkthrough">
+      <div>
+        <div class="eyebrow">Gemini · MCP · 后台零鼠标</div>
+        <h2>Gemini 在右栏干活，你在左栏写代码。</h2>
+        <p class="lead">延续并超越 Mac 版 Skydive 的操控体验：全程不碰你的物理鼠标、不抢前台焦点，68% 幽灵半透明记事本与防闪动毛玻璃进度 HUD 一目了然。</p>
+        <p class="meta">由真实 <code>OpenSkydive.Mcp.exe</code> 驱动真实 Windows 窗口（<code>uia_invoke</code> + <code>win32_post_char</code> + 本机 OCR），经 Win32 <code>PrintWindow</code> 隔离合成，零个人桌面泄露。</p>
+      </div>
+      <figure>
+        <video id="gemini-preview" data-preview muted loop width="1440" height="900" playsinline controls preload="none" poster="../clips/gemini.zh-cover.jpg" aria-label="Gemini CLI 在右侧 44% AI 专属通道后台操作图表练习与 68% 幽灵半透明记事本，用户的白色鼠标全程留在左侧代码区未被抢占。">
+          <source src="../clips/gemini.zh.mp4" type="video/mp4">
+          <track kind="descriptions" src="../clips/gemini.zh.vtt" srclang="zh" label="简体中文">
+          <a href="../clips/gemini.zh.mp4">13 秒 · Gemini 后台 MCP 实录</a>
+        </video>
+        <figcaption><a class="textlink" href="watch/gemini/">13 秒 · 查看完整分步时间轴 ↗</a><button type="button" class="copy" hidden data-copy="https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/gemini/" data-ok="已复制" aria-live="polite">复制链接</button></figcaption>
+      </figure>
     </section>
     <section id="guide" class="walkthrough">
       <div>

@@ -36,7 +36,8 @@ Copy-Item -LiteralPath "$src\docs\voice-cover.jpg" -Destination "$stage\docs"
 Copy-Item -LiteralPath "$src\docs\samples" -Destination "$stage\docs" -Recurse
 New-Item -ItemType Directory -Path "$stage\docs\clips" | Out-Null
 foreach ($clip in "guide.gif","guide.zh.gif","guide-cover.jpg","guide.zh-cover.jpg",
-        "cursor.en.gif","cursor.zh.gif","cursor.en-cover.jpg","cursor.zh-cover.jpg") {
+        "cursor.en.gif","cursor.zh.gif","cursor.en-cover.jpg","cursor.zh-cover.jpg",
+        "gemini.en.gif","gemini.zh.gif","gemini.en-cover.jpg","gemini.zh-cover.jpg") {
     Copy-Item -LiteralPath "$src\docs\clips\$clip" -Destination "$stage\docs\clips"
 }
 foreach ($name in "README.md","README.zh-CN.md") {

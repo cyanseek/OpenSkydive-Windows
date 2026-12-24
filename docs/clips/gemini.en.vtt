@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00.000 --> 00:03.250
+Gemini CLI connects to OpenSkydive.Mcp.exe v0.12.0, launches Practice in the right 44% AI lane, and inspects 30 UIA controls in 192 ms with zero screenshots while the user codes undisturbed on the left.
+
+00:03.250 --> 00:05.000
+The jet-black AI virtual cursor invokes Dark mode via background UIA InvokePattern with zero OS mouse movement and zero focus steals while the user's white cursor stays untouched.
+
+00:05.000 --> 00:07.000
+Gemini invokes Bar chart in background mode (step 3 of 5, 60%) while the user continues typing code live in the left workspace.
+
+00:07.000 --> 00:08.750
+Gemini moves the chart Legend to the right via uia_invoke (step 4 of 5, 80%) under a smooth, flicker-free frosted-glass progress HUD.
+
+00:08.750 --> 00:12.250
+Gemini sets Summary Notes to 68% ghost transparency so the Dark Bar Chart stays visible underneath, writes the summary via win32_post_char, and verifies 272 characters with on-device Windows OCR.
+
+00:12.250 --> 00:14.000
+The session ends with an emerald 5/5 100% completion toast confirming 0 px mouse hijack and 0 focus steals.

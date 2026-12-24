@@ -50,7 +50,7 @@ for (const url of urls) {
 }
 for (const lang of ['', 'zh/']) {
   const home = read(lang + 'index.html');
-  for (const name of ['voice', 'point', 'cursor', 'region', 'window', 'installed', 'robot']) {
+  for (const name of ['gemini', 'voice', 'point', 'cursor', 'region', 'window', 'installed', 'robot']) {
     assert(home.includes('href="watch/' + name + '/"'));
     assert(seen.has(root + lang + 'watch/' + name + '/'));
   }
@@ -209,9 +209,11 @@ for (const zh of [false, true]) {
     assert(office.includes(fileLink) && read(lang + 'index.html').includes(fileLink));
     for (const route of routes) assert(route.includes(root + fileLink), fileLink);
   }
+  assert(source.includes(root + lang + 'watch/gemini/'));
+  assert(routes[2].includes(root + lang + 'watch/gemini/'));
   assert(source.includes(root + lang + 'watch/point/'));
   assert(source.includes(root + lang + 'watch/voice/'));
-  for (const asset of [clip + '.gif', clip + '-cover.jpg', 'cursor.' + tag + '.gif', 'cursor.' + tag + '-cover.jpg']) {
+  for (const asset of [clip + '.gif', clip + '-cover.jpg', 'cursor.' + tag + '.gif', 'cursor.' + tag + '-cover.jpg', 'gemini.' + tag + '.gif', 'gemini.' + tag + '-cover.jpg']) {
     const local = 'docs/clips/' + asset;
     assert(source.includes('"' + local + '"'), file + ' needs its own preview');
     assert(fs.existsSync(path.join(docs, '..', local)), local);

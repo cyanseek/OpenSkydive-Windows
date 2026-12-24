@@ -37,7 +37,7 @@ namespace DeskPilot
 
         delegate bool EnumChildProc(IntPtr hwnd, IntPtr lParam);
 
-        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr hWnd, ref System.Drawing.Point pt);
         [DllImport("user32.dll")] static extern IntPtr ChildWindowFromPointEx(IntPtr hwndParent, System.Drawing.Point pt, uint flags);
         [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr hWndParent, EnumChildProc lpEnumFunc, IntPtr lParam);
@@ -132,6 +132,14 @@ namespace DeskPilot
             var sb = new StringBuilder(128);
             GetClassName(hwnd, sb, sb.Capacity);
             return sb.ToString();
+        }
+
+        static bool IsEditLikeHwnd(IntPtr hwnd)
+        {
+            string cls = ClassName(hwnd);
+            return cls.IndexOf("Edit", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cls.IndexOf("TextBox", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cls.IndexOf("Scintilla", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         /// Resolves the deepest visible, enabled child window inside rootHwnd at screenPoint
@@ -529,6 +537,9 @@ namespace DeskPilot
                 if (IsPasswordHwnd(child)) throw new InvalidOperationException(Ui.T("Password fields are blocked.", "禁止操作密码输入框。"));
                 AnimateVirtualGlide(box, fallbackPt, true, onVirtualCursor, token);
                 PostMessage(child, WM_KEYDOWN, new IntPtr(vk), new IntPtr(1));
+                if (vk == 0x0D && IsEditLikeHwnd(child)) {
+                    PostMessage(child, WM_CHAR, new IntPtr(0x0D), new IntPtr(1));
+                }
                 Thread.Sleep(20);
                 PostMessage(child, WM_KEYUP, new IntPtr(vk), new IntPtr(unchecked((int)0xC0000001)));
                 return new BackgroundResult { Handled = true, Dispatch = "win32_post_key", TargetPoint = fallbackPt };

@@ -6,11 +6,24 @@
 [![MCP: Gemini · DSH · Codex · Claude](https://img.shields.io/badge/MCP-Gemini%20%C2%B7%20DSH%20%C2%B7%20Codex%20%C2%B7%20Claude-6E56CF)](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[Download Portable ZIP (v0.12.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Zero-Mouse Background & Split-Screen](#stop-ai-from-fighting-you-for-your-mouse-and-screen) · [Connect Codex / Gemini / DSH / MCP](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents) · [Why OpenSkydive](#why-openskydive-for-windows) · [Quick start](#quick-start) · [Watch five demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [简体中文](README.zh-CN.md)
+**[Download Portable ZIP (v0.12.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Watch Gemini Demo (14s HD)](https://cyanseek.github.io/OpenSkydive-Windows/watch/gemini/) · [Zero-Mouse Background & Split-Screen](#stop-ai-from-fighting-you-for-your-mouse-and-screen) · [Connect Codex / Gemini / DSH / MCP](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents) · [Why OpenSkydive](#why-openskydive-for-windows) · [Quick start](#quick-start) · [Watch five demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [简体中文](README.zh-CN.md)
 
 **Let Gemini (Antigravity / Gemini CLI), DeepSeek (DeepSeek Harness `dsh` / `deepseek-flash`), Codex, Claude Code — or your own voice — operate Windows safely with zero Python or Node.js runtime required.**
 
-OpenSkydive for Windows is an independent, native `.NET Framework 4.8` open-source alternative to OpenAI Skydive for Windows 10 and 11. Unzip one ~3.1 MB portable package to get the voice/text desktop bar (`OpenSkydive.exe`), a zero-dependency Windows MCP stdio server (`OpenSkydive.Mcp.exe`), a zero-content QQ/WeChat preflight CLI (`OpenSkydive.Check.exe`), and ready-to-use Antigravity, Gemini CLI, and DeepSeek Harness (`dsh`) integrations.
+OpenSkydive for Windows is an independent, native `.NET Framework 4.8` open-source alternative to OpenAI Skydive for Windows 10 and 11. Unzip one ~3.2 MB portable package to get the voice/text desktop bar (`OpenSkydive.exe`), a zero-dependency Windows MCP stdio server (`OpenSkydive.Mcp.exe`), a zero-content QQ/WeChat preflight CLI (`OpenSkydive.Check.exe`), and ready-to-use Antigravity, Gemini CLI, and DeepSeek Harness (`dsh`) integrations.
+
+## Watch Gemini operate Windows — zero mouse hijack, 68% ghost lane
+
+> **Prompt to Gemini:** *"Run Practice in the right AI lane: switch to Dark Mode, Bar Chart, and Legend Right in background, then write a summary in 68% ghost Notes — never touch my mouse or focus."*
+
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/watch/gemini/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/clips/gemini.en-cover.jpg"><img src="docs/clips/gemini.en.gif" alt="Gemini CLI driving OpenSkydive Practice and 68% ghost translucent Notes in the right AI lane while the user's white mouse stays untouched in the left code editor." width="760"></picture></a>
+
+**[Watch the 14s HD video with interactive step timestamps ↗](https://cyanseek.github.io/OpenSkydive-Windows/watch/gemini/)** · [Chinese walkthrough (13s HD) ↗](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/gemini/)
+
+**Same intent-to-action fluency as Skydive — taken further on Windows:**
+- **Your white cursor vs. Gemini's jet-black AI cursor:** You keep typing undisturbed in the left lane (`0 px` mouse hijack · `0` focus steals) while Gemini drives real Windows apps in the right 44% AI lane.
+- **0-screenshot UIA + 68% ghost opacity + local OCR:** Real `OpenSkydive.Mcp.exe` finds 30 controls in `192 ms` via UIA (`uia_invoke`), writes into a 68% semi-transparent Notes window via `win32_post_char` so the chart stays visible behind it, and verifies `272 chars` with on-device Windows OCR.
+- **Calm progress visibility & strict privacy:** A flicker-free frosted-glass HUD tracks `1/5 -> 5/5 · 100%` and finishes with an emerald toast (`Esc×2` stops instantly). Recorded via isolated Win32 `PrintWindow` compositing — zero personal desktop pixels captured.
 
 ## Why OpenSkydive for Windows?
 

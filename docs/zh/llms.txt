@@ -24,6 +24,7 @@
 
 ## 看实际效果
 
+- [Gemini 后台零鼠标操作 Windows 实录](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/gemini/)。13 秒演示真实 `OpenSkydive.Mcp.exe` 在右侧 44% AI 专属通道通过零截图 UIA 点击图表、开启 68% 幽灵半透明记事本后台写入中文总结并用本机 OCR 复核，同时用户白色鼠标在左栏写代码全程不被抢占。
 - [中文语音改图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/voice/)。16 秒演示使用合成普通话和 Windows 本地识别器，目标是内置练习图表。
 - [圈出按钮再点击](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/point/)。脚本在练习窗口输入“圈出深色模式”和“点击它”。对其他应用执行点击前需要确认。
 - [用语音或文字修改 Excel 和 PowerPoint 图表](https://cyanseek.github.io/OpenSkydive-Windows/zh/office/)。下载 [Excel 工作簿](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.xlsx) 或 [PowerPoint 幻灯片](https://cyanseek.github.io/OpenSkydive-Windows/samples/practice.zh-CN.pptx)。桌面版 Office 中选中原生图表边框，按 Ctrl + Alt + Space，输入“把图表改成柱状图，图例放右边”，确认后再说“再改到底部”。两次操作都需要核对。页面展示 Office 原生导出。验证时分别输入文字和已识别的文本，语音识别单独测试。

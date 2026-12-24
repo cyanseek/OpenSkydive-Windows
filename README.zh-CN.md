@@ -6,11 +6,24 @@
 [![MCP: Gemini · DSH · Codex · Claude](https://img.shields.io/badge/MCP-Gemini%20%C2%B7%20DSH%20%C2%B7%20Codex%20%C2%B7%20Claude-6E56CF)](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[下载免安装 ZIP (v0.12.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [后台不抢鼠标 & 透明进度 HUD](#不再和-codex--ai-抢鼠标抢画面后台零鼠标运行--分屏隔离--双透明度进度条) · [接入 Codex / Gemini / DSH / MCP](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体) · [核心优势](#为什么选择-openskydive-for-windows) · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [English](README.md)
+**[下载免安装 ZIP (v0.12.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [看 Gemini 后台实操视频（13 秒高清）](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/gemini/) · [后台不抢鼠标 & 透明进度 HUD](#不再和-codex--ai-抢鼠标抢画面后台零鼠标运行--分屏隔离--双透明度进度条) · [接入 Codex / Gemini / DSH / MCP](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体) · [核心优势](#为什么选择-openskydive-for-windows) · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [English](README.md)
 
 **让 Gemini（Antigravity / Gemini CLI）、DeepSeek（DeepSeek Harness `dsh` / `deepseek-flash`）、Codex、Claude Code——或你的中文语音——直接安全操作 Windows 电脑，零 Python / Node.js 运行时依赖。**
 
-OpenSkydive for Windows 是基于 Windows 原生 `.NET Framework 4.8` 独立开发的开源 OpenAI Skydive 替代工具。解压一份约 3.1 MB 的便携压缩包，即可同时获得桌面语音/文字助手（`OpenSkydive.exe`）、零依赖 Windows MCP stdio 服务（`OpenSkydive.Mcp.exe`）、QQ/微信零内容多开预检工具（`OpenSkydive.Check.exe`），以及开箱即用的 Antigravity、Gemini CLI 与 DeepSeek Harness (`dsh`) 插件。
+OpenSkydive for Windows 是基于 Windows 原生 `.NET Framework 4.8` 独立开发的开源 OpenAI Skydive 替代工具。解压一份约 3.2 MB 的便携压缩包，即可同时获得桌面语音/文字助手（`OpenSkydive.exe`）、零依赖 Windows MCP stdio 服务（`OpenSkydive.Mcp.exe`）、QQ/微信零内容多开预检工具（`OpenSkydive.Check.exe`），以及开箱即用的 Antigravity、Gemini CLI 与 DeepSeek Harness (`dsh`) 插件。
+
+## 实录演示：Gemini 后台零鼠标操作 Windows（68% 幽灵分屏 + 进度 HUD）
+
+> **发给 Gemini 的指令：** *“把图表练习放到右侧 AI 专属区，后台切深色模式、柱状图和右侧图例，再用 68% 半透明记事本写入总结——全程不要抢我的鼠标和焦点。”*
+
+<a href="https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/gemini/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/clips/gemini.zh-cover.jpg"><img src="docs/clips/gemini.zh.gif" alt="Gemini CLI 在右侧 44% AI 专属通道后台操作图表练习与 68% 幽灵半透明记事本，用户的白色鼠标全程留在左侧代码区未被抢占。" width="760"></picture></a>
+
+**[观看 13 秒高清完整视频（含分步时间轴）↗](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/gemini/)** · [英文实录版（14 秒高清）↗](https://cyanseek.github.io/OpenSkydive-Windows/watch/gemini/)
+
+**延续并超越 Mac 版 Skydive 的操作体验逻辑：**
+- **白色鼠标归你，黑色 AI 光标归 Gemini**：你在左侧正常写代码（`抢鼠标 0 px` · `抢焦点 0 次`），Gemini 在右侧 44% 专属通道自主驱动真实 Windows 窗口，一眼分清谁在操作哪里。
+- **零截图 UIA 定位 + 68% 幽灵半透明 + 本机 OCR**：真实 `OpenSkydive.Mcp.exe` 仅用 `168 ms` 通过 UIA 命中 30 个控件（`uia_invoke` 零截图），再通过 `win32_post_char` 在 68% 半透明记事本后台写入中文总结（背后柱状图依然清晰可见），并用本机 Windows OCR 复核 `169 字`（零云端截屏）。
+- **防闪动毛玻璃进度 HUD & 严格隐私隔离**：进度条实时推进 `1/5 -> 5/5 · 100%`，结束自动弹出翠绿完成轻提示，双按 `Esc` 随时急停。演示全程基于 Win32 `PrintWindow` 内存隔离合成，零个人桌面与任务栏像素泄露。
 
 ## 为什么选择 OpenSkydive for Windows？
 
