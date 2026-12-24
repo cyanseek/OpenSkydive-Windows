@@ -1,8 +1,55 @@
 # OpenSkydive for Windows
 
-**[下载 Windows 免安装包](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [发行说明](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest) · [English](README.md)
+[![CI](https://github.com/cyanseek/OpenSkydive-Windows/actions/workflows/check.yml/badge.svg)](https://github.com/cyanseek/OpenSkydive-Windows/actions/workflows/check.yml)
+[![Release](https://img.shields.io/github/v/release/cyanseek/OpenSkydive-Windows)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest)
+[![Platform: Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011%20(.NET%204.8)-0078D4)](#快速开始)
+[![MCP: Gemini · DSH · Codex · Claude](https://img.shields.io/badge/MCP-Gemini%20%C2%B7%20DSH%20%C2%B7%20Codex%20%C2%B7%20Claude-6E56CF)](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-OpenSkydive 是一款开源的 Windows 屏幕助手。要用中文语音控制电脑，先把鼠标停在按钮上，说“点击这里”，核对标记后再确认。也可以打字、修改 Excel 和 PowerPoint 图表，或框选一张截图问 AI。它是 Windows 10 和 11 上独立开发的 OpenAI Skydive 替代方案。
+**[下载免安装 ZIP (v0.9.0 · 3.1 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [接入 Gemini / DSH / MCP](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体) · [核心优势](#为什么选择-openskydive-for-windows) · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [English](README.md)
+
+**让 Gemini（Antigravity / Gemini CLI）、DeepSeek（DeepSeek Harness `dsh` / `deepseek-flash`）、Codex、Claude Code——或你的中文语音——直接安全操作 Windows 电脑，零 Python / Node.js 运行时依赖。**
+
+OpenSkydive for Windows 是基于 Windows 原生 `.NET Framework 4.8` 独立开发的开源 OpenAI Skydive 替代工具。解压一份约 3.1 MB 的便携压缩包，即可同时获得桌面语音/文字助手（`OpenSkydive.exe`）、零依赖 Windows MCP stdio 服务（`OpenSkydive.Mcp.exe`）、QQ/微信零内容多开预检工具（`OpenSkydive.Check.exe`），以及开箱即用的 Antigravity、Gemini CLI 与 DeepSeek Harness (`dsh`) 插件。
+
+## 为什么选择 OpenSkydive for Windows？
+
+| 维度 | OpenSkydive for Windows (v0.9.0) | 常见 Python / Electron / macOS 优先的 Skydive 替代方案 |
+| --- | --- | --- |
+| **零运行时与体量** | **约 3.1 MB 便携 ZIP**，直接用 Windows 自带 `.NET 4.8` 编译器（`csc.exe`）构建。运行 `OpenSkydive.exe`、`OpenSkydive.Mcp.exe`、`OpenSkydive.Check.exe` **不依赖 Python、Node.js 或 Electron**。 | 通常需要配置 Python 虚拟环境、下载数百 MB 运行时，或以 macOS Swift 为主、Windows 为次级适配。 |
+| **双向打通 Gemini 与 DeepSeek (DSH)** | **智能体侧**：原生 MCP stdio 服务（`2024-11-05`–`2025-11-25`，兼容 NDJSON 与 `Content-Length`）、Antigravity 插件、Gemini CLI 扩展、**DeepSeek Harness (`dsh`) 原生 Cordis 插件**、Codex 与 Claude 一键配置。<br>**视觉模型侧**：内置 **Gemini**（2/3/4 Flash 低延迟思考配置）与 **DeepSeek**（`deepseek-flash`，快速动作关闭思考）、OpenAI、Anthropic 及本地服务。 | 往往绑定单一订阅，或缺少 Antigravity / Gemini CLI / DSH 原生 Cordis 插件。 |
+| **UIA 优先 + 本机 OCR（低延迟、省 Token）** | 先通过 **Windows UI Automation (`0..1000` 归一化坐标)** 读取控件树、通过 **本机 Windows OCR** 读字，再按需截屏（本机实测被动 UIA 控件读取 `~195 ms`，截屏+UIA+本机 OCR 合计 `~849 ms`）。本地模式零截图上传。 | 纯视觉截图循环即便点一个具名按钮或读一行字也要反复传图推理，耗时和 Token 消耗高。 |
+| **真实 Windows 高频工作流** | **QQ / 微信零内容多开与跨虚拟桌面预检**（不读标题与聊天）、按精确 PID 恢复最小化/托盘窗口、**Excel 与 PowerPoint 原生 COM 图表直编**（无需宏和截图）、鼠标悬停锁定 **“点击这里”**。 | 很少针对微信/QQ 托盘恢复、跨桌面遮蔽窗口或原生 Office COM 图表对象做工程适配。 |
+| **安全边界与物理接管即让出** | 支持不抢键鼠的**鼠标穿透 WPF 视觉指引**（`skydive_guide_overlay`）、`dry_run` 预演、默认 `ask` 模式逐次弹窗确认；硬拦截终端/Shell/密码管理器/密码框；检测到用户动鼠标或按键**立即中断并让出前台**。 | 后台自动化容易与用户抢焦点、抢鼠标，或缺少密码框/终端隔离。 |
+
+## 30 秒接入 Gemini、DeepSeek Harness (DSH) 与其他 MCP 智能体
+
+`OpenSkydive.Mcp.exe` 通过标准 MCP stdio 对外暴露 9 个原生 Windows 工具：`skydive_status`、`skydive_preflight_chat`、`skydive_list_windows`、`skydive_list_apps`、`skydive_inspect_window`、`skydive_read_text`、`skydive_observe_window`、`skydive_guide_overlay`、`skydive_act`。
+
+### 1. Antigravity 与 Gemini CLI
+```powershell
+# 在解压目录（或运行 .\build.ps1 后）执行：
+.\scripts\install-agent.ps1 -Target antigravity   # 安装插件到 ~/.gemini/config/plugins/openskydive-windows
+.\scripts\install-agent.ps1 -Target gemini        # 注册 MCP 服务到 ~/.gemini/settings.json
+# 可先加 -DryRun 预演而不改动本机文件；仓库根目录另附 gemini-extension.json。
+```
+
+### 2. DeepSeek Harness (`dsh`)
+```bash
+# 一条命令安装原生 Cordis 插件（注册 9 个 openskydive_* 工具并原生透传多模态截图）：
+dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
+```
+
+### 3. Codex CLI、Claude Code 与任意 MCP 客户端
+```powershell
+.\OpenSkydive.Mcp.exe --print-config codex
+.\OpenSkydive.Mcp.exe --print-config claude
+.\OpenSkydive.Mcp.exe --print-config all
+```
+
+[完整 MCP 工具清单、审批模式与安全边界](manual/windows.zh-CN.md#通过-mcp-接入-geminideepseek-harness-dshcodex-与-claude) · [Gemini CLI 上下文说明](integrations/gemini-cli/GEMINI.md) · [智能体技能说明（英文）](skills/openskydive-windows/SKILL.md)
+
+---
 
 **“圈出深色模式。” → “点击它。” → “柱状图在哪里？” → “点击它。”**
 
@@ -103,31 +150,11 @@ cd OpenSkydive-Windows
 
 本地语音有中间识别结果时，蓝色虚线会提前圈出匹配的控件。开始打字即可接管。在整窗视觉任务中追问同一窗口时，可选择附带上轮标注的简短标签和坐标。
 
-## 让 Gemini、DeepSeek Harness (DSH) 与其他 MCP 智能体操作 OpenSkydive
-
-`OpenSkydive.Mcp.exe` 是零外部依赖的 Windows 原生 MCP stdio 服务（.NET Framework 4.8 编译，无需 Python 或 Node.js 运行时）。它让 **Antigravity**、**Gemini CLI**、**DeepSeek Harness (`dsh`)**、**Codex CLI**、**Claude Code** 及任意 MCP 客户端都能直接调用 Windows UI Automation 控件定位、本机 Windows OCR 读字、QQ/微信零内容多开预检、鼠标穿透视觉指引、Excel/PowerPoint 原生图表编辑，以及经确认放行的桌面操作。
-
-```powershell
-# 输出 Gemini CLI、Antigravity、DSH、Codex 与 Claude 的即用配置
-.\OpenSkydive.Mcp.exe --print-config all
-
-# 一键安装到 Antigravity 或 Gemini CLI（可加 -DryRun 预演）
-.\scripts\install-agent.ps1 -Target antigravity
-.\scripts\install-agent.ps1 -Target gemini
-```
-
-```bash
-# 安装为 DeepSeek Harness (DSH) 原生 Cordis 插件
-dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
-```
-
-9 个 MCP 工具（`skydive_status`、`skydive_preflight_chat`、`skydive_list_windows`、`skydive_list_apps`、`skydive_inspect_window`、`skydive_read_text`、`skydive_observe_window`、`skydive_guide_overlay`、`skydive_act`）均遵循同一安全边界：排除终端与密码管理器、拒绝密码框输入、支持 `dry_run` 预演、默认每次动作经人工确认放行，并在检测到键鼠操作时立即让出前台。[MCP 与多智能体接入指南](manual/windows.zh-CN.md#通过-mcp-接入-geminideepseek-harness-dshcodex-与-claude)
-
 ## Windows 能用 ChatGPT Skydive 吗？
 
-[OpenAI 帮助中心目前只列出 Mac 版 Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)。OpenSkydive 是独立的 Windows 应用，使用自己的指令与视觉处理流程，不连接你的 ChatGPT 订阅。
+[OpenAI 帮助中心目前只列出 Mac 版 Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)。OpenSkydive 是独立的 Windows 应用，使用自己的指令、MCP 与视觉处理流程，不连接你的 ChatGPT 订阅。
 
-**本地** 模式通过 Windows 辅助功能标签识别控件并执行内置指令。有些自绘界面提供的标签很少。要处理更开放的需求，可切换到 **视觉**，配置 **OpenAI**、**Anthropic**、**Gemini**（自动为 Gemini 2/3/4 Flash 启用低延迟思考配置）、**DeepSeek**（默认 `deepseek-flash`，快速动作关闭思考）或本机兼容 OpenAI 接口的视觉模型服务。
+**本地** 模式通过 Windows 辅助功能标签识别控件并执行内置指令。有些自绘界面提供的标签很少。要处理更开放的需求，可切换到 **视觉**，配置 **OpenAI**、**Anthropic**、**Gemini**（自动为 Gemini 2/3/4 Flash 启用低延迟思考配置）、**DeepSeek**（默认 `deepseek-flash`，快速动作关闭思考）或本机兼容 OpenAI 接口的视觉模型服务；也可以直接通过 `OpenSkydive.Mcp.exe` 让已有的 **Gemini CLI**、**Antigravity**、**DeepSeek Harness (`dsh`)**、**Codex** 或 **Claude Code** 来操作桌面。
 
 ### 中文语音控制、屏幕标注和 Office 演示
 
