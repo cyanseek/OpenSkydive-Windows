@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "openskydive-windows": {
+      "command": "OpenSkydive.Mcp.exe",
+      "args": []
+    }
+  }
+}

@@ -1,0 +1,73 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+
+namespace DeskPilot
+{
+    internal static class McpProgram
+    {
+        [STAThread]
+        static int Main(string[] args)
+        {
+            Console.InputEncoding = new UTF8Encoding(false);
+            Console.OutputEncoding = new UTF8Encoding(false);
+
+            string approval = "ask";
+            string printClient = null;
+            bool showCapabilities = false;
+            bool zh = false;
+
+            for (int i = 0; i < args.Length; i++) {
+                string a = args[i];
+                if (a == "--capabilities" || a == "--help" || a == "-h") {
+                    showCapabilities = true;
+                } else if (a == "--zh") {
+                    zh = true;
+                } else if (a == "--en") {
+                    zh = false;
+                } else if (a == "--stdio") {
+                    // Default mode.
+                } else if (a == "--approval" && i + 1 < args.Length) {
+                    approval = args[++i].Trim().ToLowerInvariant();
+                    if (approval != "ask" && approval != "auto") {
+                        Console.Error.WriteLine("Invalid --approval mode. Use 'ask' or 'auto'.");
+                        return 2;
+                    }
+                } else if (a == "--print-config") {
+                    printClient = (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                        ? args[++i] : "all";
+                } else {
+                    Console.Error.WriteLine("Unknown argument: " + a);
+                    return 2;
+                }
+            }
+
+            Ui.Zh = zh;
+
+            if (showCapabilities) {
+                Console.Out.WriteLine(McpProtocol.CapabilitiesJson(approval));
+                return 0;
+            }
+
+            if (printClient != null) {
+                string exe = Assembly.GetExecutingAssembly().Location;
+                string cfg = McpProtocol.PrintConfig(printClient, exe, approval);
+                if (cfg == null) {
+                    Console.Error.WriteLine("Unknown client '" + printClient + "'. Use gemini, antigravity, dsh, codex, claude, or all.");
+                    return 2;
+                }
+                Console.Out.WriteLine(cfg);
+                return 0;
+            }
+
+            using (var backend = new WindowsMcpBackend(approval))
+            using (var stdin = Console.OpenStandardInput())
+            using (var stdout = Console.OpenStandardOutput()) {
+                McpProtocol.ServeLoop(backend, stdin, stdout);
+            }
+            return 0;
+        }
+    }
+}

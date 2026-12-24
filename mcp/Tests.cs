@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Web.Script.Serialization;
+
+namespace DeskPilot
+{
+    internal static class McpTests
+    {
+        static int passed;
+
+        static void Assert(bool ok, string label)
+        {
+            if (!ok) throw new Exception("FAILED: " + label);
+            Console.WriteLine("ok  " + label);
+            passed++;
+        }
+
+        sealed class FakeBackend : IMcpBackend
+        {
+            public string ApprovalMode { get { return "ask"; } }
+            public McpActRequest LastAct;
+            public McpGuideRequest LastGuide;
+
+            public McpToolOutput Status()
+            {
+                return new McpToolOutput {
+                    Data = new { status = "ready", version = McpProtocol.ServerVersion, approval_mode = ApprovalMode, ocr_languages = new[] { "zh-Hans-CN", "en-US" } }
+                };
+            }
+            public McpToolOutput PreflightChat(string app, int pid)
+            {
+                return new McpToolOutput {
+                    Data = new { schema = "openskydive.check.v1", status = "candidate", code = 0, result = new { app = app, pid = pid, login = "unknown" } }
+                };
+            }
+            public McpToolOutput ListWindows(string app, int pid, string query, bool includeMinimized)
+            {
+                return new McpToolOutput {
+                    Data = new { status = "ok", count = 1, windows = new[] { new { hwnd = "1024", pid = 42, app = app ?? "notepad", title = "Notes", include_minimized = includeMinimized, query = query } } }
+                };
+            }
+            public McpToolOutput ListApps(string query)
+            {
+                return new McpToolOutput {
+                    Data = new { status = "ok", count = 1, apps = new[] { new { kind = "catalog", name = "Calculator", query = query } } }
+                };
+            }
+            public McpToolOutput InspectWindow(long hwnd, string app, int pid, int maxControls)
+            {
+                return new McpToolOutput {
+                    Data = new { status = "ok", hwnd = hwnd, app = app, max_controls = maxControls, controls = new[] { new { name = "Dark mode", control_type = "Button", x = 211, y = 864 } } }
+                };
+            }
+            public McpToolOutput ReadText(long hwnd, string app, int pid, bool groupsOnly, string query)
+            {
+                return new McpToolOutput {
+                    Data = new { status = "ok", on_device = true, groups_only = groupsOnly, query = query, lines = new[] { "Sample line" } }
+                };
+            }
+            public McpToolOutput ObserveWindow(long hwnd, string app, int pid, bool includeControls, bool includeOcr)
+            {
+                return new McpToolOutput {
+                    Image = new McpImagePayload { Png = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, MimeType = "image/png" },
+                    Data = new { status = "ok", hwnd = hwnd, include_controls = includeControls, include_ocr = includeOcr }
+                };
+            }
+            public McpToolOutput GuideOverlay(McpGuideRequest req)
+            {
+                LastGuide = req;
+                return new McpToolOutput { Data = new { status = "shown", kind = req.Kind, x = req.X ?? 500, y = req.Y ?? 500, duration_ms = req.DurationMs } };
+            }
+            public McpToolOutput Act(McpActRequest req)
+            {
+                LastAct = req;
+                return new McpToolOutput { Data = new { status = req.DryRun ? "dry_run" : "executed", action = req.Action, control = req.Control, x = req.X, y = req.Y } };
+            }
+        }
+
+        static Dictionary<string, object> Parse(string json)
+        {
+            return (Dictionary<string, object>)McpProtocol.Json().DeserializeObject(json);
+        }
+
+        static Dictionary<string, object> CallTool(IMcpBackend backend, int id, string name, object arguments)
+        {
+            var req = McpProtocol.Json().Serialize(new {
+                jsonrpc = "2.0", id = id, method = "tools/call",
+                @params = new { name = name, arguments = arguments }
+            });
+            return Parse(McpProtocol.HandleJsonRpc(backend, req));
+        }
+
+        static void Main()
+        {
+            var j = McpProtocol.Json();
+            var backend = new FakeBackend();
+
+            // 1. Capabilities and --print-config for all 5 agent clients
+            var caps = Parse(McpProtocol.CapabilitiesJson("ask"));
+            Assert((string)caps["schema"] == "openskydive.mcp.v1" && (string)caps["version"] == "0.9.0", "Capabilities schema and version");
+            Assert(((object[])caps["tools"]).Length == 9, "Nine MCP tools advertised");
+            foreach (var client in new[] { "gemini", "antigravity", "dsh", "codex", "claude", "all" }) {
+                string cfg = McpProtocol.PrintConfig(client, @"D:\Apps\OpenSkydive.Mcp.exe", "ask");
+                Assert(!String.IsNullOrWhiteSpace(cfg) && cfg.Contains("OpenSkydive.Mcp.exe"), "PrintConfig supports " + client);
+            }
+            Assert(McpProtocol.PrintConfig("dsh", "OpenSkydive.Mcp.exe", "ask").Contains("dsh plugin --profile web add"), "DSH config includes plugin install command");
+            Assert(McpProtocol.PrintConfig("codex", "OpenSkydive.Mcp.exe", "auto").Contains("\"--approval\",\"auto\""), "Codex config forwards auto approval args");
+            Assert(McpProtocol.PrintConfig("unknown-client", "OpenSkydive.Mcp.exe", "ask") == null, "Reject unknown print-config client");
+
+            // 2. Protocol version negotiation across supported versions + fallback
+            foreach (var ver in McpProtocol.SupportedProtocols) {
+                var init = Parse(McpProtocol.HandleJsonRpc(backend, j.Serialize(new {
+                    jsonrpc = "2.0", id = 1, method = "initialize",
+                    @params = new { protocolVersion = ver, capabilities = new Dictionary<string, object>(), clientInfo = new { name = "test", version = "1.0" } }
+                })));
+                var r = (Dictionary<string, object>)init["result"];
+                Assert((string)r["protocolVersion"] == ver, "Negotiates MCP protocol " + ver);
+            }
+            var fallback = Parse(McpProtocol.HandleJsonRpc(backend, j.Serialize(new {
+                jsonrpc = "2.0", id = 2, method = "initialize", @params = new { protocolVersion = "2099-01-01" }
+            })));
+            Assert((string)((Dictionary<string, object>)fallback["result"])["protocolVersion"] == "2025-03-26", "Falls back cleanly on unknown protocol version");
+
+            // 3. Notifications return null (no response frame)
+            Assert(McpProtocol.HandleJsonRpc(backend, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}") == null, "notifications/initialized emits no response");
+            Assert(McpProtocol.HandleJsonRpc(backend, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\"}") == null, "notifications/cancelled emits no response");
+
+            // 4. ping, tools/list, resources/list, prompts/list, unknown method
+            var ping = Parse(McpProtocol.HandleJsonRpc(backend, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\"}"));
+            Assert(ping.ContainsKey("result"), "Ping returns result");
+            var list = Parse(McpProtocol.HandleJsonRpc(backend, "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/list\"}"));
+            var tools = (object[])((Dictionary<string, object>)list["result"])["tools"];
+            Assert(tools.Length == 9, "tools/list returns 9 tools");
+            var unknown = Parse(McpProtocol.HandleJsonRpc(backend, "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"nonexistent/method\"}"));
+            Assert((int)((Dictionary<string, object>)unknown["error"])["code"] == -32601, "Unknown method returns -32601");
+            var malformed = Parse(McpProtocol.HandleJsonRpc(backend, "{not valid json"));
+            Assert((int)((Dictionary<string, object>)malformed["error"])["code"] == -32700, "Malformed JSON returns -32700");
+
+            // 5. All 9 tools happy paths + validation errors
+            var st = CallTool(backend, 10, "skydive_status", new Dictionary<string, object>());
+            Assert(!(bool)((Dictionary<string, object>)st["result"])["isError"], "skydive_status succeeds");
+
+            var pre = CallTool(backend, 11, "skydive_preflight_chat", new { app = "qq", pid = 1234 });
+            Assert(!(bool)((Dictionary<string, object>)pre["result"])["isError"], "skydive_preflight_chat accepts qq + pid");
+            var badPre = CallTool(backend, 12, "skydive_preflight_chat", new { app = "chrome" });
+            Assert((bool)((Dictionary<string, object>)badPre["result"])["isError"], "skydive_preflight_chat rejects non-chat apps");
+
+            var wins = CallTool(backend, 13, "skydive_list_windows", new { app = "notepad", include_minimized = false });
+            Assert(!(bool)((Dictionary<string, object>)wins["result"])["isError"], "skydive_list_windows succeeds");
+
+            var apps = CallTool(backend, 14, "skydive_list_apps", new { query = "calc" });
+            Assert(!(bool)((Dictionary<string, object>)apps["result"])["isError"], "skydive_list_apps succeeds");
+
+            var insp = CallTool(backend, 15, "skydive_inspect_window", new { hwnd = "1024", max_controls = 50 });
+            Assert(!(bool)((Dictionary<string, object>)insp["result"])["isError"], "skydive_inspect_window succeeds");
+            var badInsp = CallTool(backend, 16, "skydive_inspect_window", new { max_controls = 50 });
+            Assert((bool)((Dictionary<string, object>)badInsp["result"])["isError"], "skydive_inspect_window requires hwnd or app");
+
+            var read = CallTool(backend, 17, "skydive_read_text", new { app = "qq", groups_only = true });
+            Assert(!(bool)((Dictionary<string, object>)read["result"])["isError"], "skydive_read_text succeeds");
+
+            var obs = CallTool(backend, 18, "skydive_observe_window", new { hwnd = "0x400", include_controls = true, include_ocr = true });
+            var obsContent = (object[])((Dictionary<string, object>)obs["result"])["content"];
+            Assert(obsContent.Length == 2 && (string)((Dictionary<string, object>)obsContent[0])["type"] == "image" &&
+                (string)((Dictionary<string, object>)obsContent[0])["mimeType"] == "image/png",
+                "skydive_observe_window returns MCP image block plus JSON metadata");
+
+            var guide = CallTool(backend, 19, "skydive_guide_overlay", new { hwnd = "1024", kind = "circle", control = "Dark mode", text = "Click here", duration_ms = 2000 });
+            Assert(!(bool)((Dictionary<string, object>)guide["result"])["isError"] && backend.LastGuide.DurationMs == 2000, "skydive_guide_overlay succeeds");
+            var badGuide = CallTool(backend, 20, "skydive_guide_overlay", new { hwnd = "1024", kind = "point" });
+            Assert((bool)((Dictionary<string, object>)badGuide["result"])["isError"], "skydive_guide_overlay requires control or x/y");
+
+            var actDry = CallTool(backend, 21, "skydive_act", new { hwnd = "1024", action = "click", control = "Bar chart", dry_run = true });
+            Assert(!(bool)((Dictionary<string, object>)actDry["result"])["isError"] && backend.LastAct.DryRun && backend.LastAct.Control == "Bar chart",
+                "skydive_act supports UIA control + dry_run");
+            var actOffice = CallTool(backend, 22, "skydive_act", new { app = "excel", action = "office_chart", text = "Make it a column chart", dry_run = true });
+            Assert(!(bool)((Dictionary<string, object>)actOffice["result"])["isError"], "skydive_act supports office_chart");
+
+            // Reject invalid act arguments
+            foreach (var bad in new object[] {
+                new { hwnd = "1024", action = "shell", text = "calc" },
+                new { hwnd = "1024", action = "click", x = 1001, y = 500 },
+                new { hwnd = "1024", action = "drag", x = 10, y = 10 },
+                new { hwnd = "1024", action = "key", text = "ctrl+alt+delete" },
+                new { hwnd = "1024", action = "scroll", text = "left" },
+                new { hwnd = "1024", action = "type", text = "" },
+                new { action = "restore" }
+            }) {
+                var r = CallTool(backend, 23, "skydive_act", bad);
+                Assert((bool)((Dictionary<string, object>)r["result"])["isError"], "skydive_act rejects invalid payload");
+            }
+
+            // 6. Both stdio transports: newline-delimited AND Content-Length framed
+            string pingReq = "{\"jsonrpc\":\"2.0\",\"id\":99,\"method\":\"ping\"}";
+            string ndStream = pingReq + "\n";
+            using (var inp = new MemoryStream(Encoding.UTF8.GetBytes(ndStream)))
+            using (var outp = new MemoryStream()) {
+                McpProtocol.ServeLoop(backend, inp, outp);
+                string txt = Encoding.UTF8.GetString(outp.ToArray());
+                Assert(!txt.StartsWith("Content-Length:") && txt.Contains("\"id\":99"), "ServeLoop replies in NDJSON for NDJSON input");
+            }
+
+            byte[] pingBytes = Encoding.UTF8.GetBytes(pingReq);
+            string framedStream = "Content-Length: " + pingBytes.Length + "\r\n\r\n" + pingReq;
+            using (var inp = new MemoryStream(Encoding.UTF8.GetBytes(framedStream)))
+            using (var outp = new MemoryStream()) {
+                McpProtocol.ServeLoop(backend, inp, outp);
+                string txt = Encoding.UTF8.GetString(outp.ToArray());
+                Assert(txt.StartsWith("Content-Length:") && txt.Contains("\"id\":99"), "ServeLoop replies with Content-Length framing for framed input");
+            }
+
+            Console.WriteLine("Passed " + passed + " MCP protocol checks.");
+        }
+    }
+}

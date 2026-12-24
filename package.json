@@ -1,0 +1,56 @@
+{
+  "name": "openskydive-windows",
+  "version": "0.9.0",
+  "description": "OpenSkydive for Windows: zero-dependency Windows MCP server and DeepSeek Harness (DSH), Gemini CLI, and Antigravity desktop automation plugin.",
+  "exports": {
+    ".": "./integrations/dsh-plugin/src/index.mjs",
+    "./plugin": "./integrations/dsh-plugin/src/plugin.mjs"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "gemini-extension.json",
+    "integrations",
+    "scripts",
+    "skills",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test integrations/dsh-plugin/test/plugin.test.mjs",
+    "test:site": "node tests/site.cjs",
+    "test:arm": "node docs/arm/test.cjs && node docs/arm/strategy.test.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "openskydive",
+    "skydive",
+    "windows",
+    "mcp",
+    "deepseek-harness",
+    "dsh-plugin",
+    "deepseek",
+    "gemini",
+    "gemini-cli",
+    "antigravity",
+    "computer-use",
+    "desktop-automation"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cyanseek/OpenSkydive-Windows.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cyanseek/OpenSkydive-Windows/issues"
+  },
+  "homepage": "https://cyanseek.github.io/OpenSkydive-Windows/",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT",
+  "author": "cyanseek"
+}

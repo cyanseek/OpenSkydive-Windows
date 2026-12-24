@@ -36,6 +36,7 @@
 - 本地模式通过系统控件定位。整窗视觉任务经授权后最多发送八张窗口截图，并附带指令、偏好和操作历史，首轮可附一张参考图。没有全屏持续推流。
 - 选区视觉任务经确认只发送一张裁剪图和本次提问，不含其他图片、语音音频、自定义指令和历史。每次提问都要重新框选。明确要求的单次点击还需另行确认。
 - [测试步骤（英文）](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/testing.md) · [MIT 许可](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/LICENSE)。
+- **MCP 服务与多智能体插件（Antigravity、Gemini CLI、DeepSeek Harness、Codex、Claude）。** `OpenSkydive.Mcp.exe` 是零依赖 Windows 原生 MCP stdio 服务，提供 9 个工具（状态、QQ/微信零内容预检、窗口/应用列表、UIA 控件定位、本机 OCR、窗口截屏观测、点击穿透视觉指引、审批受控桌面与 Office 操作）。运行 `OpenSkydive.Mcp.exe --print-config all` 或 `.\scripts\install-agent.ps1 -Target antigravity|gemini`。DeepSeek Harness (`dsh`) 可直接运行 `dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main` 安装原生 Cordis 插件。内置视觉模式同时支持 DeepSeek (`deepseek-flash`，快速动作关闭思考) 与 Gemini 低延迟思考配置。
 
 ## 机械臂控制器实验
 

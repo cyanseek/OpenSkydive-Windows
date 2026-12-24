@@ -41,6 +41,8 @@ cd OpenSkydive-Windows
 
 不想打字时，点 **应用**，勾选 **打开后读字**，再打开目标。看清窗口后点 **仅允许本次**。多开时，输入 `PID 1234` 可按完整进程号筛选。
 
+**QQ 或微信多开，只看到一个登录框？** [不读标题，先查有没有隐藏窗口](manual/windows.zh-CN.md#不打开窗口预检-qq-或微信)，可使用 `OpenSkydive.Check.exe` 或 MCP 工具 `skydive_preflight_chat`。
+
 **软件没开，也能直接问。** 试试 **读取字符映射表窗口文字**。选中「已安装」的字符映射表，核对路径并允许启动。看到窗口后，再允许本机读取。[看 11 秒实录，从没启动到读出标题](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/installed/)
 
 **从微软商店安装的应用也能找。** 说“把时钟打开”，选「Windows 应用」，确认启动时核对发布者。桌面上只有快捷方式？点「其他应用」，选中本机的 `.lnk`，核对它指向的程序路径。[支持范围和命令行用法](https://cyanseek.github.io/OpenSkydive-Windows/zh/windows/#store)
@@ -101,11 +103,31 @@ cd OpenSkydive-Windows
 
 本地语音有中间识别结果时，蓝色虚线会提前圈出匹配的控件。开始打字即可接管。在整窗视觉任务中追问同一窗口时，可选择附带上轮标注的简短标签和坐标。
 
+## 让 Gemini、DeepSeek Harness (DSH) 与其他 MCP 智能体操作 OpenSkydive
+
+`OpenSkydive.Mcp.exe` 是零外部依赖的 Windows 原生 MCP stdio 服务（.NET Framework 4.8 编译，无需 Python 或 Node.js 运行时）。它让 **Antigravity**、**Gemini CLI**、**DeepSeek Harness (`dsh`)**、**Codex CLI**、**Claude Code** 及任意 MCP 客户端都能直接调用 Windows UI Automation 控件定位、本机 Windows OCR 读字、QQ/微信零内容多开预检、鼠标穿透视觉指引、Excel/PowerPoint 原生图表编辑，以及经确认放行的桌面操作。
+
+```powershell
+# 输出 Gemini CLI、Antigravity、DSH、Codex 与 Claude 的即用配置
+.\OpenSkydive.Mcp.exe --print-config all
+
+# 一键安装到 Antigravity 或 Gemini CLI（可加 -DryRun 预演）
+.\scripts\install-agent.ps1 -Target antigravity
+.\scripts\install-agent.ps1 -Target gemini
+```
+
+```bash
+# 安装为 DeepSeek Harness (DSH) 原生 Cordis 插件
+dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
+```
+
+9 个 MCP 工具（`skydive_status`、`skydive_preflight_chat`、`skydive_list_windows`、`skydive_list_apps`、`skydive_inspect_window`、`skydive_read_text`、`skydive_observe_window`、`skydive_guide_overlay`、`skydive_act`）均遵循同一安全边界：排除终端与密码管理器、拒绝密码框输入、支持 `dry_run` 预演、默认每次动作经人工确认放行，并在检测到键鼠操作时立即让出前台。[MCP 与多智能体接入指南](manual/windows.zh-CN.md#通过-mcp-接入-geminideepseek-harness-dshcodex-与-claude)
+
 ## Windows 能用 ChatGPT Skydive 吗？
 
 [OpenAI 帮助中心目前只列出 Mac 版 Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)。OpenSkydive 是独立的 Windows 应用，使用自己的指令与视觉处理流程，不连接你的 ChatGPT 订阅。
 
-**本地** 模式通过 Windows 辅助功能标签识别控件并执行内置指令。有些自绘界面提供的标签很少。要处理更开放的需求，可切换到 **视觉**，配置 OpenAI、Anthropic、Gemini 或本机兼容 OpenAI 接口的视觉模型服务。
+**本地** 模式通过 Windows 辅助功能标签识别控件并执行内置指令。有些自绘界面提供的标签很少。要处理更开放的需求，可切换到 **视觉**，配置 **OpenAI**、**Anthropic**、**Gemini**（自动为 Gemini 2/3/4 Flash 启用低延迟思考配置）、**DeepSeek**（默认 `deepseek-flash`，快速动作关闭思考）或本机兼容 OpenAI 接口的视觉模型服务。
 
 ### 中文语音控制、屏幕标注和 Office 演示
 

@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { apply, OpenSkydiveMcpBridge, resolveMcpExecutable } from '../src/index.mjs'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const REPO_ROOT = resolve(__dirname, '..', '..', '..')
+const MOCK_SERVER = resolve(__dirname, 'mock-mcp-server.mjs')
+
+test('DSH Cordis plugin registers all 9 tools, forwards image blocks, handles abort, and disposes cleanly', async () => {
+  const registered = new Map()
+  const disposeHooks = []
+  const ctx = {
+    tools: {
+      register(tool) {
+        registered.set(tool.name, tool)
+      },
+    },
+    on(event, fn) {
+      if (event === 'dispose') disposeHooks.push(fn)
+    },
+  }
+
+  const bridge = apply(ctx, {
+    command: process.execPath,
+    args: [MOCK_SERVER],
+    timeoutMs: 5000,
+  })
+
+  try {
+    assert.equal(registered.size, 9)
+    assert.ok(registered.has('openskydive_status'))
+    assert.ok(registered.has('openskydive_preflight_chat'))
+    assert.ok(registered.has('openskydive_observe_window'))
+    assert.ok(registered.has('openskydive_act'))
+
+    const statusRes = await registered.get('openskydive_status').execute({})
+    assert.equal(statusRes.ok, true)
+    assert.equal(statusRes.data.status, 'ready')
+
+    const preflightRes = await registered.get('openskydive_preflight_chat').execute({ app: 'qq', pid: 1234 })
+    assert.equal(preflightRes.ok, true)
+    assert.equal(preflightRes.data.app, 'qq')
+    assert.equal(preflightRes.data.pid, 1234)
+
+    const obsTool = registered.get('openskydive_observe_window')
+    const obsRes = await obsTool.execute({ hwnd: '1024', include_controls: true })
+    assert.equal(obsRes.ok, true)
+    assert.equal(obsRes.image.mimeType, 'image/png')
+    const rendered = obsTool.output.render({ hwnd: '1024' }, obsRes)
+    assert.equal(rendered.length, 2)
+    assert.equal(rendered[0].type, 'image')
+    assert.equal(rendered[1].type, 'text')
+
+    const actRes = await registered.get('openskydive_act').execute({
+      hwnd: '1024',
+      action: 'click',
+      control: 'Dark mode',
+      dry_run: true,
+    })
+    assert.equal(actRes.ok, true)
+    assert.equal(actRes.data.status, 'dry_run')
+    assert.equal(actRes.data.control, 'Dark mode')
+
+    // AbortSignal cancels before sending
+    const ac = new AbortController()
+    ac.abort(new Error('cancelled-by-test'))
+    await assert.rejects(
+      () => registered.get('openskydive_status').execute({}, { signal: ac.signal }),
+      /cancelled-by-test/
+    )
+
+    assert.equal(disposeHooks.length, 1)
+    await disposeHooks[0]()
+  } finally {
+    await bridge.close()
+  }
+})
+
+test('resolveMcpExecutable respects explicit override and env', () => {
+  const chosen = resolveMcpExecutable({ executablePath: 'custom-mcp.exe' })
+  assert.equal(chosen, 'custom-mcp.exe')
+})
+
+const REAL_EXE = resolve(REPO_ROOT, 'dist', 'OpenSkydive.Mcp.exe')
+
+test(
+  'Live Windows E2E: DSH bridge connects to compiled OpenSkydive.Mcp.exe over stdio',
+  { skip: process.platform !== 'win32' || !existsSync(REAL_EXE) },
+  async () => {
+    const bridge = new OpenSkydiveMcpBridge({
+      executablePath: REAL_EXE,
+      approval: 'ask',
+      language: 'zh',
+      timeoutMs: 15000,
+    })
+    try {
+      const tools = await bridge.listTools()
+      assert.equal(tools.tools.length, 9)
+
+      const st = await bridge.callTool('skydive_status', {})
+      assert.equal(st.isError, false)
+      assert.equal(st.data.status, 'ready')
+      assert.equal(st.data.approval_mode, 'ask')
+      assert.equal(st.data.safety.excludes_terminals_and_password_managers, true)
+
+      const apps = await bridge.callTool('skydive_list_apps', { query: 'calc' })
+      assert.equal(apps.isError, false)
+      assert.ok(apps.data.count >= 1)
+
+      const wins = await bridge.callTool('skydive_list_windows', {})
+      assert.equal(wins.isError, false)
+      assert.ok(Array.isArray(wins.data.windows))
+
+      const pre = await bridge.callTool('skydive_preflight_chat', { app: 'qq' })
+      assert.equal(pre.isError, false)
+      assert.equal(pre.data.schema, 'openskydive.check.v1')
+      assert.equal(pre.data.result.login, 'unknown')
+
+      // Invalid action is cleanly rejected without touching OS state
+      const badAct = await bridge.callTool('skydive_act', { hwnd: '999999999', action: 'click', x: 500, y: 500, dry_run: true })
+      assert.equal(badAct.isError, true)
+      assert.equal(badAct.data.status, 'not_found')
+    } finally {
+      await bridge.close()
+    }
+  }
+)

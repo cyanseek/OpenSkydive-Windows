@@ -33,6 +33,33 @@
 .\OpenSkydive.exe --app qq --pid 1234
 ```
 
+### 不打开窗口预检 QQ 或微信
+
+看到登录框时，其他实例可能还在托盘或别的桌面。无需先切到前台。在解压目录或构建输出目录打开 PowerShell，按需选一行。第一行只查工具能力，后面每次只查一种应用。1234 是示例，请换成刚确认的完整进程号。
+
+```powershell
+.\OpenSkydive.Check.exe --capabilities
+.\OpenSkydive.Check.exe --preflight qq
+.\OpenSkydive.Check.exe --preflight wechat
+.\OpenSkydive.Check.exe --preflight qq --pid 1234
+```
+
+工具只在本机读取当前会话的进程和窗口状态。它不会打开或恢复应用、读取标题或聊天、截图、联网或判断登录状态。每次输出一行 JSON，`schema` 为 `openskydive.check.v1`，`code` 等于进程退出码。非零时也请读取 `status` 和 `result`。
+
+| 退出码 | status | 怎么处理 |
+| --- | --- | --- |
+| 0 | `capabilities` | 查看支持范围和命令。此操作不查询窗口。 |
+| 0 | `candidate` | 只有一个可尝试的候选。核对后可另行运行 `result.next` 所列的主程序命令。 |
+| 10 | `selection_required` | 保留所有候选。按已知 PID 选一行，用该行的 `recheck` 复查。多窗共用 PID 时该值为空，可另开 `OpenSkydive.exe --apps` 手选。 |
+| 11 | `no_candidate` | 没找到符合条件的窗口。无法据此判断应用是否运行或登录。指定 PID 后请勿自动去掉它重试。 |
+| 12 | `blocked` | 窗口当前被禁用。等待对话框处理完再查。 |
+| 13 | `unknown` | 查询不完整或状态不确定。稍后重查，保留不确定性。 |
+| 2 | `invalid_arguments` | 参数不受支持。先查 `--capabilities`。 |
+
+`result.candidates` 里的 `id` 仅在本次查询有效。`hidden`、`minimized`、`cloaked` 分别表示隐藏、最小化、Windows 暂不显示。最后一种可能与其他虚拟桌面有关。`needs_restore` 表示是否需要尝试恢复，`null` 表示未知。预检跳过标题核验，可能多列辅助窗，也可能漏掉不支持的窗口。即使只有一个候选，`login` 仍为 `unknown`，`restoration` 仍为 `unverified`。
+
+命令是参数数组，仅供建议。请从同一可信目录选择对应的程序，逐项传参。请勿自动执行、选择第一项或保存 PID 供日后使用。运行主程序会切换到交互模式，可能显示标题。它会重新匹配窗口。读字仍需单独确认，停止和取消方式不变。
+
 ### 按名称找其他桌面应用
 
 [看 11 秒实录，从没启动到读出标题](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/installed/)
@@ -128,7 +155,43 @@ OpenSkydive 不会保存文档。Office 自带的自动保存、加载项或事�
 
 ## 视觉模型
 
-点击 **本地** 切换模式，或进入 **设置 → 视觉模型设置**。选择服务，填写支持图像的模型名称。使用托管 API 时还需要密钥。选择 **本地** 模型服务时，只需填写模型名和端口。服务应支持 `http://127.0.0.1:<port>/v1/chat/completions` 的 OpenAI 兼容图像请求。请核实服务来源和数据转发方式。
+点击 **本地** 切换模式，或进入 **设置 → 视觉模型设置**。选择服务（**OpenAI**、**Anthropic**、**Gemini**、**DeepSeek** 或 **Local**），填写支持图像的模型名称。使用托管 API 时还需要密钥。**DeepSeek** 使用 `https://api.deepseek.com/v1/chat/completions`（默认 `deepseek-flash`），默认关闭快速动作思考并直接采用 `0..1000` 归一化坐标。**Gemini** 自动为 Gemini 2/3/4 Flash 启用低延迟思考配置，遇到不支持思考参数的模型时自动回退重试。选择 **本地** 模型服务时，只需填写模型名和端口。服务应支持 `http://127.0.0.1:<port>/v1/chat/completions` 的 OpenAI 兼容图像请求。请核实服务来源和数据转发方式。
+
+## 通过 MCP 接入 Gemini、DeepSeek Harness (DSH)、Codex 与 Claude
+
+`OpenSkydive.Mcp.exe` 通过标准 JSON-RPC 2.0 MCP stdio 协议（同时兼容换行分隔 JSON 与 `Content-Length` 帧协议，支持 `2024-11-05` 至 `2025-11-25` 协议版本）对外提供 OpenSkydive 原生 Windows 能力，运行时不依赖 Python 或 Node.js。
+
+```powershell
+.\OpenSkydive.Mcp.exe --capabilities
+.\OpenSkydive.Mcp.exe --print-config gemini
+.\OpenSkydive.Mcp.exe --print-config antigravity
+.\OpenSkydive.Mcp.exe --print-config dsh
+.\OpenSkydive.Mcp.exe --print-config codex
+.\OpenSkydive.Mcp.exe --print-config claude
+```
+
+### 各智能体接入方式
+
+- **Antigravity：** 运行 `.\scripts\install-agent.ps1 -Target antigravity`（可先加 `-DryRun` 预演），将插件包（`plugin.json`、`mcp_config.json`、`SKILL.md`）安装到 `~/.gemini/config/plugins/openskydive-windows`。
+- **Gemini CLI：** 运行 `.\scripts\install-agent.ps1 -Target gemini` 将 `openskydive-windows` 写入 `~/.gemini/settings.json`，或直接通过仓库根目录的 `gemini-extension.json` 作为 Gemini CLI 扩展安装。
+- **DeepSeek Harness (DSH)：** 执行 `dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main` 安装原生 Cordis 插件（注册 9 个 `openskydive_*` 工具并通过持久 stdio 桥接 `OpenSkydive.Mcp.exe`，需 Windows 与 Node.js 22+）。若可执行文件不在 `dist\` 下，可设置环境变量 `OPENSKYDIVE_MCP_EXE` 或插件配置 `executablePath`。
+- **Codex CLI 与 Claude Code：** 运行 `--print-config codex` 或 `--print-config claude` 复制对应配置即可接入。
+
+### MCP 工具清单
+
+| 工具名 | 用途 | 安全边界 |
+| --- | --- | --- |
+| `skydive_status` | 系统、DPI、本机 OCR 语言、语音识别器与审批策略 | 只读 |
+| `skydive_preflight_chat` | QQ/微信多开与隐藏/跨桌面窗口预检 | 只读，不读标题与聊天 |
+| `skydive_list_windows` | 列出可操作的顶层窗口与位置 | 排除终端与密码工具 |
+| `skydive_list_apps` | 列出已核验内置/已安装/商店应用 | 只读 |
+| `skydive_inspect_window` | Windows UI Automation (UIA) 控件树（`0..1000` 坐标） | 只读，过滤密码框 |
+| `skydive_read_text` | 本机 Windows OCR 读字，支持 QQ/微信群名筛选 | 纯本机，零上传 |
+| `skydive_observe_window` | 被动截取窗口 PNG（`<=1440px`）并可选附带 UIA 与 OCR | 非侵入式 `PrintWindow` |
+| `skydive_guide_overlay` | 在目标窗口上绘制鼠标穿透的指引圆环、箭头或备注 | 仅视觉指引，不接管键鼠 |
+| `skydive_act` | `click`、`doubleclick`、`rightclick`、`drag`、`type`、`key`、`scroll`、`restore`、`office_chart` | 支持 `dry_run`；默认 `ask` 逐次人工确认；用户动键鼠即让出 |
+
+仅在完全信任的本地自动化场景下使用 `--approval auto` 跳过确认弹窗；即便在 `auto` 模式下，排除列表、密码框拦截和用户物理键鼠接管保护仍保持生效。
 
 ### 框选区域后用中文语音提问
 

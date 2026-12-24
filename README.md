@@ -41,6 +41,8 @@ Press **Ctrl + O** in the bar. Pick a window by name or process ID. Or type **Op
 
 Prefer using the mouse? In **Apps**, check **Read text after opening**. Open the app, check the window and click **Allow once**. Enter `PID 1234` with the full process ID to find one instance.
 
+**Multiple QQ or WeChat windows?** [Check for hidden candidates without reading titles](manual/windows.md#check-qq-or-wechat-without-opening-a-window) with `OpenSkydive.Check.exe` or the `skydive_preflight_chat` MCP tool.
+
 Try **Read Character Map window text** with the app closed. Pick Character Map from **Installed**, check the path and allow launch. Approve one local read after the window appears. [Watch Character Map start and return its title in 11 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/installed/)
 
 **Microsoft Store apps and shortcuts.** Say **Open Clock** or press **Ctrl + O**. Choose the matching **Windows app** and check the publisher if it needs to start. For a local shortcut, select **Other app** and check the underlying program path. [Supported entries and command line](https://cyanseek.github.io/OpenSkydive-Windows/windows/#store)
@@ -101,11 +103,31 @@ Choose **Stop** or press **Esc twice within one second** to cancel the desktop t
 
 If Windows provides partial speech results, a blue dashed outline previews a match. Start typing to take over. In a full-window Vision task you can choose to include the last pointer location and label in a follow-up about the same window.
 
+## Operate OpenSkydive from Gemini, DeepSeek Harness (DSH) and other MCP agents
+
+`OpenSkydive.Mcp.exe` is a zero-dependency native Windows MCP stdio server built with .NET Framework 4.8. It lets **Antigravity**, **Gemini CLI**, **DeepSeek Harness (`dsh`)**, **Codex CLI**, **Claude Code** and any MCP client inspect Windows UI Automation controls, run on-device Windows OCR, preflight QQ/WeChat windows without reading titles, draw click-through visual guides, edit native Excel/PowerPoint charts and execute approval-gated desktop actions.
+
+```powershell
+# Print ready-to-paste config for Gemini CLI, Antigravity, DSH, Codex or Claude
+.\OpenSkydive.Mcp.exe --print-config all
+
+# Install into Antigravity or Gemini CLI on Windows (add -DryRun to preview)
+.\scripts\install-agent.ps1 -Target antigravity
+.\scripts\install-agent.ps1 -Target gemini
+```
+
+```bash
+# Install as a native DeepSeek Harness (DSH) Cordis plugin bundle
+dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
+```
+
+All 9 MCP tools (`skydive_status`, `skydive_preflight_chat`, `skydive_list_windows`, `skydive_list_apps`, `skydive_inspect_window`, `skydive_read_text`, `skydive_observe_window`, `skydive_guide_overlay`, `skydive_act`) exclude terminals and password managers, block password fields, support `dry_run` previews, require explicit confirmation in default `ask` mode and yield immediately on physical user input. [MCP and agent setup guide](manual/windows.md#operate-from-gemini-deepseek-harness-dsh-codex-and-claude-mcp)
+
 ## Can I use ChatGPT Skydive on Windows?
 
 [OpenAI currently lists Skydive for Mac](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac). OpenSkydive is an independent Windows app. It runs its own command and vision loop, with no connection to your ChatGPT subscription.
 
-**Local** understands built-in commands and uses Windows accessibility labels. Apps with custom controls may expose few labels. For open-ended requests, choose **Vision** and configure OpenAI, Anthropic, Gemini or a local OpenAI-compatible vision server.
+**Local** understands built-in commands and uses Windows accessibility labels. Apps with custom controls may expose few labels. For open-ended requests, choose **Vision** and configure **OpenAI**, **Anthropic**, **Gemini** (with low-latency thinking presets for Gemini 2/3/4 Flash), **DeepSeek** (`deepseek-flash` with thinking disabled for fast actions) or a local OpenAI-compatible vision server.
 
 ### Voice control, screen annotation and Office demos
 

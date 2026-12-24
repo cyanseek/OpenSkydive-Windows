@@ -22,7 +22,12 @@ node "$src\docs\arm\test.cjs"
 if ($LASTEXITCODE) { throw "Robot tests failed." }
 node "$src\docs\arm\strategy.test.cjs"
 if ($LASTEXITCODE) { throw "Robot strategy tests failed." }
-Copy-Item -LiteralPath "$src\dist\OpenSkydive.exe","$src\LICENSE" -Destination $stage
+node --test "$src\integrations\dsh-plugin\test\plugin.test.mjs"
+if ($LASTEXITCODE) { throw "DSH plugin and live MCP tests failed." }
+Copy-Item -LiteralPath "$src\dist\OpenSkydive.exe","$src\dist\OpenSkydive.Check.exe","$src\dist\OpenSkydive.Mcp.exe","$src\LICENSE","$src\package.json","$src\cordis.patch.yml","$src\gemini-extension.json" -Destination $stage
+Copy-Item -LiteralPath "$src\integrations" -Destination "$stage\integrations" -Recurse
+Copy-Item -LiteralPath "$src\scripts" -Destination "$stage\scripts" -Recurse
+Copy-Item -LiteralPath "$src\skills" -Destination "$stage\skills" -Recurse
 Copy-Item -LiteralPath "$src\docs\arm" -Destination "$stage\arm" -Recurse
 Copy-Item -LiteralPath "$src\manual" -Destination $stage -Recurse
 New-Item -ItemType Directory -Path "$stage\docs" | Out-Null

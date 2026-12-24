@@ -16,6 +16,9 @@ jobs:
       - name: Check the offline build
         shell: powershell
         run: .\build.ps1 -OfflineOnly -Test -OutputDirectory .\dist\offline
+      - name: Verify agent installer dry-run
+        shell: powershell
+        run: .\scripts\install-agent.ps1 -Target all -DryRun -McpPath .\dist\offline\OpenSkydive.Mcp.exe
   replay:
     runs-on: ubuntu-latest
     timeout-minutes: 4
@@ -24,6 +27,7 @@ jobs:
         with:
           persist-credentials: false
       - run: node tests/site.cjs
+      - run: node --test integrations/dsh-plugin/test/plugin.test.mjs
       - run: node docs/arm/test.cjs
       - run: node docs/arm/strategy.test.cjs
       - run: node experiments/blue-rescue/test.cjs

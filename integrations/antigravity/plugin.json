@@ -1,0 +1,13 @@
+{
+  "name": "openskydive-windows",
+  "displayName": "OpenSkydive for Windows",
+  "version": "0.9.0",
+  "description": "Zero-dependency Windows desktop assistant MCP server and skill: UIA semantic grounding, on-device Windows OCR, QQ/WeChat zero-content preflight, click-through screen overlays, Office chart editing, and approval-gated actions.",
+  "repository": "https://github.com/cyanseek/OpenSkydive-Windows",
+  "suggestedPrompts": [
+    "Check OpenSkydive Windows status and list my open desktop windows",
+    "Inspect the active Calculator window controls using Windows UI Automation",
+    "Run a zero-content preflight check for QQ or WeChat windows without reading titles",
+    "Circle the Dark mode button on the Practice window without clicking it"
+  ]
+}

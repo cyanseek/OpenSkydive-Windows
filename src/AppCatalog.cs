@@ -12,7 +12,7 @@ namespace DeskPilot
 {
     internal static class AppCatalog
     {
-        internal const string WeChat="wechat.exe", QQ="qq.exe";
+        internal const string WeChat=FrameRules.WeChat, QQ=FrameRules.QQ;
         static readonly string[] system={"notepad.exe","calc.exe","mspaint.exe"};
         internal static readonly string[] Names={WeChat, QQ, "notepad.exe", "calc.exe","mspaint.exe",
             "excel.exe","powerpnt.exe","winword.exe","msedge.exe","chrome.exe"};
@@ -69,9 +69,8 @@ namespace DeskPilot
         }
         internal static bool Matches(string key,string app)
         {
+            if (key==WeChat || key==QQ) return FrameRules.Matches(key,app);
             string a=app.ToLowerInvariant();
-            if (key==WeChat) return a=="wechat" || a=="weixin";
-            if (key==QQ) return a=="qq" || a=="qqnt";
             if (key=="calc.exe") return a=="calc" || a=="calculatorapp" || a=="calculator";
             return Names.Contains(key) && key==a+".exe";
         }
@@ -82,14 +81,10 @@ namespace DeskPilot
         }
         internal static bool ChatMain(string app,string title,string windowClass,int style)
         {
-            if ((style & 0x20000)==0) return false;
             if (Matches(QQ,app))
-                return (title=="QQ" || title=="腾讯QQ") &&
-                       (windowClass=="Chrome_WidgetWin_1" || windowClass=="TXGuiFoundation");
-            if (!Matches(WeChat,app)) return false;
-            return (title=="微信" || title=="Weixin" || title=="WeChat") &&
-                   (Regex.IsMatch(windowClass,@"^Qt\d+QWindowIcon$") ||
-                    windowClass=="WeChatMainWndForPC" || windowClass=="WeChatLoginWndForPC");
+                return (title=="QQ" || title=="腾讯QQ") && FrameRules.ChatClass(QQ,windowClass,style);
+            return Matches(WeChat,app) && (title=="微信" || title=="Weixin" || title=="WeChat") &&
+                FrameRules.ChatClass(WeChat,windowClass,style);
         }
         internal static List<WindowIdentity> Windows()
         {

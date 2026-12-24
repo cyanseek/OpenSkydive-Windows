@@ -33,6 +33,33 @@ From the extracted directory in PowerShell, use one command. The last example us
 .\OpenSkydive.exe --app qq --pid 1234
 ```
 
+### Check QQ or WeChat without opening a window
+
+A sign-in panel can coexist with another instance in the tray or on a different desktop. Leave the windows where they are. In PowerShell in the extracted or build output folder, choose one command. The first describes the tool. The others check one app at a time. Replace 1234 with a freshly confirmed, complete process ID.
+
+```powershell
+.\OpenSkydive.Check.exe --capabilities
+.\OpenSkydive.Check.exe --preflight qq
+.\OpenSkydive.Check.exe --preflight wechat
+.\OpenSkydive.Check.exe --preflight qq --pid 1234
+```
+
+The helper reads local process and window metadata in this session. It never opens or restores an app, reads captions or conversations, takes screenshots, contacts a server or infers sign-in state. Each call prints one JSON line with `schema` set to `openskydive.check.v1`. The process exit code matches `code`. Read `status` and `result` even on a nonzero exit.
+
+| Exit | status | What to do |
+| --- | --- | --- |
+| 0 | `capabilities` | Review supported clients and commands. No window query runs. |
+| 0 | `candidate` | One possible target. After checking it, you can separately run the desktop command in `result.next`. |
+| 10 | `selection_required` | Keep all candidates. Choose a known PID and use its `recheck`. A shared PID has a null recheck. Open `OpenSkydive.exe --apps` separately to pick a window. |
+| 11 | `no_candidate` | No supported match. The app may still be running or signed in. Keep any PID restriction on retries. |
+| 12 | `blocked` | The window is disabled. Check again after any dialog is resolved. |
+| 13 | `unknown` | Insufficient information. Retry later and preserve uncertainty. |
+| 2 | `invalid_arguments` | Check the syntax with `--capabilities`. |
+
+In `result.candidates`, `id` lasts for one query. The flags `hidden`, `minimized` and `cloaked` are independent. Windows can cloak a window on another virtual desktop. A null `needs_restore` means the need for restoration is unknown. Skipping caption checks can include auxiliary windows. Unsupported frames can be missed. Even a single candidate leaves `login` at `unknown` and `restoration` at `unverified`.
+
+Commands are suggested argument arrays. Use the executable from the same trusted directory and pass each argument separately. Never automatically run them, pick the first row or reuse a PID later. The desktop app starts an interactive session, may display titles and checks the target again. Reads still need separate approval. Stop and cancel work as before.
+
 ### Find another installed desktop app
 
 [Watch Character Map start and return its title in 11 seconds](https://cyanseek.github.io/OpenSkydive-Windows/watch/installed/)
@@ -128,7 +155,43 @@ If the desktop recognizer is missing, continue typing or use Windows voice typin
 
 ## Vision
 
-Click **Local** to configure a provider, or open **Settings → Vision settings**. Pick a provider, enter an image-capable model ID and supply a key for hosted APIs. For a local service, select **Local**, enter the model ID and choose its port. The endpoint must accept OpenAI-compatible image requests at `http://127.0.0.1:<port>/v1/chat/completions`. Check that the service is trusted and where it routes data.
+Click **Local** to configure a provider, or open **Settings → Vision settings**. Pick a provider (**OpenAI**, **Anthropic**, **Gemini**, **DeepSeek**, or **Local**), enter an image-capable model ID and supply a key for hosted APIs. **DeepSeek** uses `https://api.deepseek.com/v1/chat/completions` (default `deepseek-flash`) with fast-action thinking disabled and native `0..1000` normalized coordinates. **Gemini** applies low-latency thinking settings for Gemini 2/3/4 Flash models and retries automatically if a model rejects `thinkingConfig`. For a local service, select **Local**, enter the model ID and choose its port. The endpoint must accept OpenAI-compatible image requests at `http://127.0.0.1:<port>/v1/chat/completions`. Check that the service is trusted and where it routes data.
+
+## Operate from Gemini, DeepSeek Harness (DSH), Codex and Claude (MCP)
+
+`OpenSkydive.Mcp.exe` exposes OpenSkydive’s native Windows desktop capabilities over standard JSON-RPC 2.0 MCP stdio (supporting both newline-delimited JSON and `Content-Length` framing across MCP protocol versions `2024-11-05` through `2025-11-25`). No Python or Node.js runtime is required to run the server.
+
+```powershell
+.\OpenSkydive.Mcp.exe --capabilities
+.\OpenSkydive.Mcp.exe --print-config gemini
+.\OpenSkydive.Mcp.exe --print-config antigravity
+.\OpenSkydive.Mcp.exe --print-config dsh
+.\OpenSkydive.Mcp.exe --print-config codex
+.\OpenSkydive.Mcp.exe --print-config claude
+```
+
+### Quick setup by agent
+
+- **Antigravity:** Run `.\scripts\install-agent.ps1 -Target antigravity` (or `-DryRun` first) to install the plugin bundle (`plugin.json`, `mcp_config.json`, `SKILL.md`) into `~/.gemini/config/plugins/openskydive-windows`.
+- **Gemini CLI:** Run `.\scripts\install-agent.ps1 -Target gemini` to register `openskydive-windows` in `~/.gemini/settings.json`, or install the repository as a Gemini CLI extension via `gemini-extension.json`.
+- **DeepSeek Harness (DSH):** Install the native Cordis plugin bundle with `dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main` (registers 9 native `openskydive_*` tools backed by a persistent `OpenSkydive.Mcp.exe` stdio bridge; requires Node.js 22+ and Windows). Set `OPENSKYDIVE_MCP_EXE` or plugin `executablePath` if `OpenSkydive.Mcp.exe` is outside `dist\`.
+- **Codex CLI & Claude Code:** Use `--print-config codex` or `--print-config claude` and add the entry to your MCP settings.
+
+### MCP tools
+
+| Tool | Purpose | Safety boundary |
+| --- | --- | --- |
+| `skydive_status` | OS, DPI, OCR languages, speech recognizers, approval policy | Read-only |
+| `skydive_preflight_chat` | Zero-content QQ/WeChat multi-instance & hidden/cloaked check | Read-only, never reads titles or chats |
+| `skydive_list_windows` | Enumerate non-excluded top-level Windows frames and bounds | Excludes terminals and password tools |
+| `skydive_list_apps` | List verified catalog, installed desktop and Store apps | Read-only |
+| `skydive_inspect_window` | Windows UI Automation (UIA) controls on `0..1000` grid | Read-only, skips password controls |
+| `skydive_read_text` | On-device Windows OCR with optional QQ/WeChat group filter | Local only, zero cloud upload |
+| `skydive_observe_window` | Scaled PNG window image (`<=1440px`) + optional UIA and OCR | Passive `PrintWindow`, non-excluded windows only |
+| `skydive_guide_overlay` | Click-through WPF ring, pointer or note over target window | Visual guide only, no mouse/keyboard input |
+| `skydive_act` | `click`, `doubleclick`, `rightclick`, `drag`, `type`, `key`, `scroll`, `restore`, `office_chart` | Supports `dry_run`; requires confirmation in default `ask` mode; yields on physical input |
+
+Pass `--approval auto` only for trusted local automation where you accept skipping the confirmation prompt; exclusion rules, password-field checks and physical-input yield remain active in both modes.
 
 ### Ask about one screen region
 

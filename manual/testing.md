@@ -13,6 +13,14 @@ The first command builds `OpenSkydive.exe` and a separate console test host, the
 
 The Practice checks distinguish pointing, discussion, refusals and explicit edits. The desktop test also sends a final transcript about a meeting and a typed refusal to the sample chart. Both must leave the line chart unchanged. These are deterministic regression checks. The separate Office parser and desktop approval path have their own tests.
 
+## Test the MCP server and DeepSeek Harness plugin
+
+Run `.\build.ps1 -TestMcp` to build `OpenSkydive.Mcp.exe` and run 44 offline JSON-RPC protocol, framing, schema, validation and `--print-config` checks via `McpTests.exe`. Run `node --test integrations/dsh-plugin/test/plugin.test.mjs` to test the DeepSeek Harness Cordis plugin (mocked MCP server on all platforms, plus live Windows stdio E2E checks against `dist\OpenSkydive.Mcp.exe` when present). Run `.\scripts\install-agent.ps1 -Target all -DryRun` to verify Antigravity, Gemini CLI, DSH, Codex and Claude configuration generation without modifying user settings.
+
+## Test the console helper in isolation
+
+In this source build, `.\build.ps1 -TestPreflight` compiles the console helper and runs its synthetic metadata tests only. The test binary omits the Windows adapter. No windows, accounts or client installations are required. The regular `-Test` build runs these checks too. The helper has no fixture or approval switch. See the [JSON and exit codes](windows.md#check-qq-or-wechat-without-opening-a-window).
+
 ## Interactive checks
 
 These optional tests create visible windows. Use an unlocked Windows session. Keep other apps out of the way and avoid typing or moving the mouse. Focus changes and new input can cancel the test, just as they can cancel an approved action in the app.
@@ -67,6 +75,9 @@ The speech test passes three synthesized commands through Windows recognition in
 - [ChartRequest.cs](../src/ChartRequest.cs) recognizes English and Chinese chart commands.
 - [OfficeFlow.cs](../src/OfficeFlow.cs) previews the change, waits for approval and checks focus.
 - [OfficeChart.cs](../src/OfficeChart.cs) uses [the Windows native object model](https://learn.microsoft.com/en-us/windows/win32/api/oleacc/nf-oleacc-accessibleobjectfromwindow) to access the selected window. It checks the [active Excel chart](https://learn.microsoft.com/en-us/office/vba/api/excel.application.activechart) or [PowerPoint chart shape](https://learn.microsoft.com/en-us/office/vba/api/powerpoint.shape.haschart) again before applying a change.
+- [McpProtocol.cs](../mcp/McpProtocol.cs), [WindowsBackend.cs](../mcp/WindowsBackend.cs), and [McpProgram.cs](../mcp/McpProgram.cs) build `OpenSkydive.Mcp.exe`, the zero-dependency Windows MCP stdio server for Gemini CLI, Antigravity, DeepSeek Harness, Codex and Claude.
+- [integrations/dsh-plugin](../integrations/dsh-plugin/src/plugin.mjs) bridges DeepSeek Harness (`dsh`) Cordis plugins to `OpenSkydive.Mcp.exe` with multimodal image rendering and abort propagation.
+- [scripts/install-agent.ps1](../scripts/install-agent.ps1) installs or prints MCP/plugin configuration for Antigravity, Gemini CLI, DSH, Codex and Claude.
 
 Review desktop changes with a disposable test document. Include the Windows build, scale, active application and expected versus observed behavior in a bug report. Exclude private content and API keys.
 

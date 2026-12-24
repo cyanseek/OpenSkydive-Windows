@@ -196,10 +196,8 @@ namespace DeskPilot
                     if (Native.GetWindowThreadProcessId(w,out id)==0 || id==own || !processes.ContainsKey(id) ||
                         GetWindow(w,4)!=IntPtr.Zero || (!includeDisabled && !IsWindowEnabled(w))) return true;
                     int ex=Native.GetWindowLong(w,-20),style=Native.GetWindowLong(w,-16);
-                    // Skip tool windows, no-activate windows and child windows.
-                    if ((ex & 0x08000080)!=0 || (style & 0x40000000)!=0) return true;
                     bool visible=Native.IsWindowVisible(w);
-                    if (!visible && ((style & 0x20000)==0 || (ex & 0x40100)==0)) return true;
+                    if (!FrameRules.TopLevel(style,ex,visible)) return true;
                     string app;
                     if (!processes.TryGetValue(id,out app)) return true;
                     if (Excluded(app)) return true;
