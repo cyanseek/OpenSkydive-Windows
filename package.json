@@ -1,6 +1,6 @@
 {
   "name": "openskydive-windows",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "OpenSkydive for Windows: zero-dependency Windows MCP server and DeepSeek Harness (DSH), Gemini CLI, and Antigravity desktop automation plugin.",
   "exports": {
     ".": "./integrations/dsh-plugin/src/index.mjs",

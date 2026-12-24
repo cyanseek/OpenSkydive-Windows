@@ -31,6 +31,8 @@ namespace DeskPilot
         internal int? X, Y, X2, Y2;
         internal string Text;
         internal int WaitMs;
+        internal string Mode; // "", "background", "foreground", "auto"
+        internal bool AllowForegroundFallback;
         internal bool VerifyAfter;
         internal bool DryRun;
     }
@@ -39,6 +41,9 @@ namespace DeskPilot
     {
         internal string App;
         internal bool ReuseExisting;
+        internal string Dock;
+        internal double DockRatio;
+        internal bool Background;
         internal int WaitMs;
         internal bool DryRun;
     }
@@ -50,7 +55,20 @@ namespace DeskPilot
         internal string App;
         internal int Pid;
         internal string Goal;
+        internal string Mode; // "", "background", "foreground"
+        internal string Dock;
+        internal double DockRatio;
         internal int IdleTimeoutMs;
+    }
+
+    internal sealed class McpDockRequest
+    {
+        internal string Action; // "dock", "restore", "restore_all", "status"
+        internal long Hwnd;
+        internal string App;
+        internal int Pid;
+        internal string Zone;
+        internal double Ratio;
     }
 
     internal sealed class McpGuideRequest
@@ -70,6 +88,7 @@ namespace DeskPilot
         string ApprovalMode { get; }
         McpToolOutput Status();
         McpToolOutput Session(McpSessionRequest req);
+        McpToolOutput DockWindow(McpDockRequest req);
         McpToolOutput LaunchApp(McpLaunchRequest req);
         McpToolOutput PreflightChat(string app, int pid);
         McpToolOutput ListWindows(string app, int pid, string query, bool includeMinimized);
@@ -84,7 +103,7 @@ namespace DeskPilot
     internal static class McpProtocol
     {
         internal const string ServerName = "openskydive-windows";
-        internal const string ServerVersion = "0.10.0";
+        internal const string ServerVersion = "0.11.0";
         internal const string CapabilitiesSchema = "openskydive.mcp.v1";
         internal static readonly string[] SupportedProtocols = new[] {
             "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"
@@ -92,6 +111,7 @@ namespace DeskPilot
         internal static readonly string[] ToolNames = new[] {
             "skydive_status",
             "skydive_session",
+            "skydive_dock",
             "skydive_launch_app",
             "skydive_preflight_chat",
             "skydive_list_windows",
@@ -108,7 +128,7 @@ namespace DeskPilot
             return new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024, RecursionLimit = 64 };
         }
 
-        internal static string CapabilitiesJson(string approvalMode, bool visualHud = true)
+        internal static string CapabilitiesJson(string approvalMode, bool visualHud = true, bool backgroundDefault = false)
         {
             return Json().Serialize(new {
                 schema = CapabilitiesSchema,
@@ -118,18 +138,22 @@ namespace DeskPilot
                 protocols = SupportedProtocols,
                 approval_mode = approvalMode,
                 approval_modes = new[] { "ask", "auto" },
+                default_interaction_mode = backgroundDefault ? "background" : "foreground",
                 visual_hud = new {
                     enabled = visualHud,
                     black_ai_cursor = true,
                     window_status_frame = true,
                     click_through = true,
-                    modes = new[] { "observing", "thinking", "pending", "operating" }
+                    modes = new[] { "observing", "thinking", "background", "pending", "operating" }
                 },
                 autonomous_runtime = new {
                     session_hud = true,
                     global_double_esc_stop = true,
                     verify_after = true,
-                    launch_verified_apps = true
+                    launch_verified_apps = true,
+                    zero_mouse_background = true,
+                    split_screen_docking = true,
+                    dock_zones = WindowDock.ValidZones
                 },
                 clients = new[] { "gemini", "antigravity", "dsh", "codex", "claude" },
                 tools = ToolNames,
@@ -143,11 +167,14 @@ namespace DeskPilot
             });
         }
 
-        internal static string PrintConfig(string client, string executablePath, string approvalMode)
+        internal static string PrintConfig(string client, string executablePath, string approvalMode, bool backgroundDefault = false)
         {
             string key = (client ?? "all").Trim().ToLowerInvariant();
             string exe = String.IsNullOrWhiteSpace(executablePath) ? "OpenSkydive.Mcp.exe" : executablePath;
-            string[] args = approvalMode == "auto" ? new[] { "--approval", "auto" } : new string[0];
+            var argList = new List<string>();
+            if (approvalMode == "auto") { argList.Add("--approval"); argList.Add("auto"); }
+            if (backgroundDefault) argList.Add("--background");
+            string[] args = argList.ToArray();
             var j = Json();
 
             if (key == "gemini") {
@@ -171,6 +198,7 @@ namespace DeskPilot
                     config = new {
                         executablePath = exe,
                         approval = approvalMode,
+                        background = backgroundDefault,
                         language = "zh"
                     },
                     mcpServer = new { command = exe, args = args }
@@ -191,6 +219,7 @@ namespace DeskPilot
                 return j.Serialize(new {
                     executable = exe,
                     approval = approvalMode,
+                    background = backgroundDefault,
                     gemini_cli = new {
                         file = "~/.gemini/settings.json",
                         config = new { mcpServers = new Dictionary<string, object> { { ServerName, new { command = exe, args = args } } } }
@@ -202,7 +231,7 @@ namespace DeskPilot
                     deepseek_harness = new {
                         install = "dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main",
                         plugin = "openskydive-windows/plugin",
-                        config = new { executablePath = exe, approval = approvalMode, language = "zh" }
+                        config = new { executablePath = exe, approval = approvalMode, background = backgroundDefault, language = "zh" }
                     },
                     codex = new {
                         file = "~/.codex/config.toml",
@@ -231,7 +260,7 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_session",
-                    description = "Manage an autonomous LLM desktop session (start, thinking, status, end, resume). Keeps the click-through flashing black AI cursor and target-window status frame continuously visible across LLM thinking turns, arms the global Esc×2 emergency kill-switch, and auto-releases on idle timeout.",
+                    description = "Manage an autonomous LLM desktop session (start, thinking, status, end, resume). Supports mode='background' (zero-mouse, zero-focus-steal control via UIA patterns & Win32 messaging) and optional split-screen docking (e.g. dock='right', ratio=0.4) so the AI stays confined to one slice of the screen while your mouse and focus remain completely free.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
@@ -240,6 +269,9 @@ namespace DeskPilot
                             { "app", new { type = "string", description = "Alternative to hwnd: app name or alias." } },
                             { "pid", new { type = "integer", minimum = 1, description = "Optional exact process ID." } },
                             { "goal", new { type = "string", description = "Short human-readable task label shown in the live window status pill (e.g. 'Calculate 7x8')." } },
+                            { "mode", new { type = "string", @enum = new[] { "background", "foreground" }, description = "Session interaction mode: 'background' never moves your mouse or steals foreground focus; 'foreground' uses physical input." } },
+                            { "dock", new { type = "string", @enum = WindowDock.ValidZones, description = "Optional split-screen AI lane to dock the target window into without activating it (e.g. 'right', 'top_right')." } },
+                            { "ratio", new { type = "number", minimum = 0.25, maximum = 0.75, description = "Screen slice fraction for dock (default 0.40, i.e. AI uses 40% and user keeps 60%)." } },
                             { "idle_timeout_ms", new { type = "integer", minimum = 5000, maximum = 120000, description = "Auto-release HUD timeout in ms if no tool call arrives (default 30000)." } }
                         },
                         required = new[] { "action" },
@@ -248,13 +280,34 @@ namespace DeskPilot
                     annotations = guideHint
                 },
                 new {
+                    name = "skydive_dock",
+                    description = "Confine an AI target window to one slice of the screen (right, left, top_right, bottom_right, top_left, bottom_left, top, bottom) without stealing foreground focus, or restore docked windows back to their original positions.",
+                    inputSchema = new {
+                        type = "object",
+                        properties = new Dictionary<string, object> {
+                            { "action", new { type = "string", @enum = new[] { "dock", "restore", "restore_all", "status" }, description = "Dock a window, restore one window, restore all docked windows, or check dock status." } },
+                            { "hwnd", new { type = "string", description = "Target window handle as decimal string." } },
+                            { "app", new { type = "string", description = "Alternative to hwnd: app name or alias." } },
+                            { "pid", new { type = "integer", minimum = 1, description = "Optional exact process ID." } },
+                            { "zone", new { type = "string", @enum = WindowDock.ValidZones, description = "Screen zone for action='dock' (default 'right')." } },
+                            { "ratio", new { type = "number", minimum = 0.25, maximum = 0.75, description = "Fraction of screen work area allocated to the AI lane (default 0.40)." } }
+                        },
+                        required = new[] { "action" },
+                        additionalProperties = false
+                    },
+                    annotations = guideHint
+                },
+                new {
                     name = "skydive_launch_app",
-                    description = "Launch or reuse a verified built-in Windows app (notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice for OpenSkydive Practice window) and return its live HWND and bounds. Only verified catalog apps are allowed; arbitrary paths and terminals are rejected.",
+                    description = "Launch or reuse a verified built-in Windows app (notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice for OpenSkydive Practice window) and return its live HWND and bounds. Supports optional split-screen dock (e.g. dock='right') and background=true to preserve your foreground window.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
                             { "app", new { type = "string", description = "Verified app alias: notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice." } },
                             { "reuse_existing", new { type = "boolean", description = "Reuse an already-open unique window of this app if present (default true)." } },
+                            { "dock", new { type = "string", @enum = WindowDock.ValidZones, description = "Optional screen lane to snap the launched window into (e.g. 'right')." } },
+                            { "ratio", new { type = "number", minimum = 0.25, maximum = 0.75, description = "Fraction of screen width/height for dock (default 0.40)." } },
+                            { "background", new { type = "boolean", description = "Restore the user's previous foreground window after launching/docking so AI does not steal focus (default follows server --background)." } },
                             { "wait_ms", new { type = "integer", minimum = 500, maximum = 15000, description = "Max milliseconds to wait for the launched window to appear (default 5000)." } },
                             { "dry_run", new { type = "boolean", description = "Validate verified executable path and existing windows without launching (default false)." } }
                         },
@@ -374,7 +427,7 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_act",
-                    description = "Perform one verified desktop action on a non-excluded window: click, doubleclick, rightclick, drag, type (optionally clicking a control or x/y first), key, scroll, wait, restore (wake minimized/hidden window), or office_chart (native Excel/PowerPoint chart edit). Shows a live click-through flashing black AI cursor and target-window takeover frame while active, supports verify_after for immediate post-action screenshot+UIA verification, and yields immediately on physical input or global Esc×2.",
+                    description = "Perform one verified desktop action on a non-excluded window: click, doubleclick, rightclick, drag, type (optionally clicking a control or x/y first), key, scroll, wait, restore, or office_chart. Supports mode='background' for zero-mouse, zero-focus-steal execution (UIA Invoke/Toggle/Select/Value/Scroll + Win32 PostMessage while animating the black AI virtual cursor without touching your real white mouse!) or mode='foreground' for physical OS input. Supports verify_after and yields immediately on physical input or global Esc×2.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
@@ -389,6 +442,8 @@ namespace DeskPilot
                             { "y2", new { type = "integer", minimum = 0, maximum = 1000, description = "Drag destination vertical coordinate 0..1000." } },
                             { "text", new { type = "string", description = "Single-line literal text (type), allowed key/shortcut name (key), up/down (scroll), or English/Chinese chart command (office_chart)." } },
                             { "wait_ms", new { type = "integer", minimum = 100, maximum = 5000, description = "Duration in milliseconds for action='wait' (default 500)." } },
+                            { "mode", new { type = "string", @enum = new[] { "background", "foreground", "auto" }, description = "Execution mode: 'background' never moves your mouse or steals focus; 'foreground' uses physical OS input; 'auto' follows active session/server mode." } },
+                            { "allow_foreground_fallback", new { type = "boolean", description = "When mode='background' cannot dispatch an action (e.g. drag or ctrl+ shortcut), allow falling back to foreground input (default false — never unexpectedly steals mouse)." } },
                             { "verify_after", new { type = "boolean", description = "Wait ~220ms after acting and return a fresh scaled PNG image plus updated UIA controls directly in the response (default false)." } },
                             { "dry_run", new { type = "boolean", description = "Validate target, safety guards, and resolved coordinates/chart diff without executing OS input (default false)." } }
                         },
@@ -427,6 +482,18 @@ namespace DeskPilot
                 return (int)lv;
             }
             throw new ArgumentException("Parameter '" + key + "' must be an integer.");
+        }
+
+        static double? DoubleVal(Dictionary<string, object> args, string key)
+        {
+            object v;
+            if (args == null || !args.TryGetValue(key, out v) || v == null) return null;
+            if (v is double) return (double)v;
+            if (v is float) return (float)v;
+            if (v is decimal) return (double)(decimal)v;
+            if (v is int) return (int)v;
+            if (v is long) return (long)v;
+            throw new ArgumentException("Parameter '" + key + "' must be a number.");
         }
 
         static long HwndVal(Dictionary<string, object> args)
@@ -480,11 +547,41 @@ namespace DeskPilot
                         if (action == "start") RequireTarget(hwnd, app);
                         string goal = Str(args, "goal") ?? "";
                         if (goal.Length > 120) goal = goal.Substring(0, 120);
+                        string mode = (Str(args, "mode") ?? "").Trim().ToLowerInvariant();
+                        if (mode.Length > 0 && mode != "background" && mode != "foreground")
+                            throw new ArgumentException("Parameter 'mode' must be 'background' or 'foreground'.");
+                        string dock = (Str(args, "dock") ?? "").Trim().ToLowerInvariant();
+                        if (dock.Length > 0 && !WindowDock.IsValidZone(dock))
+                            throw new ArgumentException("Parameter 'dock' must be one of: " + String.Join(", ", WindowDock.ValidZones) + ".");
+                        double ratio = DoubleVal(args, "ratio") ?? 0.40;
+                        if (ratio < 0.25 || ratio > 0.75)
+                            throw new ArgumentException("Parameter 'ratio' must be between 0.25 and 0.75.");
                         int idleMs = IntVal(args, "idle_timeout_ms") ?? 30000;
                         if (idleMs < 5000 || idleMs > 120000)
                             throw new ArgumentException("Parameter 'idle_timeout_ms' must be between 5000 and 120000.");
                         return backend.Session(new McpSessionRequest {
-                            Action = action, Hwnd = hwnd, App = app, Pid = pid, Goal = goal, IdleTimeoutMs = idleMs
+                            Action = action, Hwnd = hwnd, App = app, Pid = pid, Goal = goal,
+                            Mode = mode, Dock = dock, DockRatio = ratio, IdleTimeoutMs = idleMs
+                        });
+                    }
+                    case "skydive_dock": {
+                        string action = (Str(args, "action") ?? "").Trim().ToLowerInvariant();
+                        var allowed = new[] { "dock", "restore", "restore_all", "status" };
+                        if (!allowed.Contains(action))
+                            throw new ArgumentException("Parameter 'action' must be dock, restore, restore_all, or status.");
+                        long hwnd = HwndVal(args);
+                        string app = Str(args, "app");
+                        int pid = IntVal(args, "pid") ?? 0;
+                        if (pid < 0) throw new ArgumentException("Parameter 'pid' must be positive.");
+                        if (action == "dock" || action == "restore") RequireTarget(hwnd, app);
+                        string zone = (Str(args, "zone") ?? "right").Trim().ToLowerInvariant();
+                        if (action == "dock" && !WindowDock.IsValidZone(zone))
+                            throw new ArgumentException("Parameter 'zone' must be one of: " + String.Join(", ", WindowDock.ValidZones) + ".");
+                        double ratio = DoubleVal(args, "ratio") ?? 0.40;
+                        if (ratio < 0.25 || ratio > 0.75)
+                            throw new ArgumentException("Parameter 'ratio' must be between 0.25 and 0.75.");
+                        return backend.DockWindow(new McpDockRequest {
+                            Action = action, Hwnd = hwnd, App = app, Pid = pid, Zone = zone, Ratio = ratio
                         });
                     }
                     case "skydive_launch_app": {
@@ -492,12 +589,20 @@ namespace DeskPilot
                         if (String.IsNullOrWhiteSpace(app))
                             throw new ArgumentException("Parameter 'app' is required.");
                         bool reuse = Bool(args, "reuse_existing") ?? true;
+                        string dock = (Str(args, "dock") ?? "").Trim().ToLowerInvariant();
+                        if (dock.Length > 0 && !WindowDock.IsValidZone(dock))
+                            throw new ArgumentException("Parameter 'dock' must be one of: " + String.Join(", ", WindowDock.ValidZones) + ".");
+                        double ratio = DoubleVal(args, "ratio") ?? 0.40;
+                        if (ratio < 0.25 || ratio > 0.75)
+                            throw new ArgumentException("Parameter 'ratio' must be between 0.25 and 0.75.");
+                        bool bg = Bool(args, "background") ?? false;
                         int waitMs = IntVal(args, "wait_ms") ?? 5000;
                         if (waitMs < 500 || waitMs > 15000)
                             throw new ArgumentException("Parameter 'wait_ms' must be between 500 and 15000.");
                         bool dryRun = Bool(args, "dry_run") ?? false;
                         return backend.LaunchApp(new McpLaunchRequest {
-                            App = app, ReuseExisting = reuse, WaitMs = waitMs, DryRun = dryRun
+                            App = app, ReuseExisting = reuse, Dock = dock, DockRatio = ratio,
+                            Background = bg, WaitMs = waitMs, DryRun = dryRun
                         });
                     }
                     case "skydive_preflight_chat": {
@@ -599,6 +704,10 @@ namespace DeskPilot
                         int waitMs = IntVal(args, "wait_ms") ?? 500;
                         if (waitMs < 100 || waitMs > 5000)
                             throw new ArgumentException("Parameter 'wait_ms' must be between 100 and 5000.");
+                        string mode = (Str(args, "mode") ?? "").Trim().ToLowerInvariant();
+                        if (mode.Length > 0 && mode != "background" && mode != "foreground" && mode != "auto")
+                            throw new ArgumentException("Parameter 'mode' must be 'background', 'foreground', or 'auto'.");
+                        bool allowFgFallback = Bool(args, "allow_foreground_fallback") ?? false;
                         bool verifyAfter = Bool(args, "verify_after") ?? false;
                         bool dryRun = Bool(args, "dry_run") ?? false;
 
@@ -618,7 +727,9 @@ namespace DeskPilot
 
                         return backend.Act(new McpActRequest {
                             Hwnd = hwnd, App = app, Pid = pid, Action = action, Control = control,
-                            X = x, Y = y, X2 = x2, Y2 = y2, Text = text, WaitMs = waitMs, VerifyAfter = verifyAfter, DryRun = dryRun
+                            X = x, Y = y, X2 = x2, Y2 = y2, Text = text, WaitMs = waitMs,
+                            Mode = mode, AllowForegroundFallback = allowFgFallback,
+                            VerifyAfter = verifyAfter, DryRun = dryRun
                         });
                     }
                     default:
@@ -675,7 +786,7 @@ namespace DeskPilot
                             tools = new { listChanged = false }
                         },
                         serverInfo = new { name = ServerName, version = ServerVersion },
-                        instructions = "OpenSkydive for Windows MCP server. For autonomous multi-step control, start with skydive_launch_app (if needed) and skydive_session(action='start', goal=...) so the live flashing black AI cursor and global Esc×2 kill-switch stay active across turns. Prefer skydive_preflight_chat for QQ/WeChat checks, skydive_inspect_window for fast UIA grounding, skydive_read_text for local OCR, skydive_guide_overlay for non-destructive guidance, and skydive_act (with verify_after=true for single-turn verification or dry_run=true when uncertain). End with skydive_session(action='end')."
+                        instructions = "OpenSkydive for Windows MCP server. To avoid fighting the user for their mouse or screen, use skydive_dock (or dock='right' on launch/session) to keep AI windows in one slice of the screen, and use mode='background' on skydive_session / skydive_act (zero-mouse, zero-focus-steal UIA + Win32 execution with a flashing black AI virtual cursor). Start with skydive_session(action='start', mode='background', dock='right', goal=...), prefer UIA/OCR before screenshots, use verify_after=true on actions, and finish with skydive_session(action='end'). Respect stopped_by_user if the user presses Esc twice."
                     });
                 }
                 if (method == "ping") {

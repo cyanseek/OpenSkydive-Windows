@@ -8,6 +8,7 @@ param(
     [string] $Target = 'all',
     [ValidateSet('ask', 'auto')]
     [string] $Approval = 'ask',
+    [switch] $Background,
     [string] $McpPath = '',
     [switch] $DryRun
 )
@@ -78,11 +79,14 @@ function Write-Utf8File([string] $Path, [string] $Content) {
     [IO.File]::WriteAllText($Path, $Content, $utf8NoBom)
 }
 
+$extraFlags = @('--approval', $Approval)
+if ($Background) { $extraFlags += '--background' }
+
 function Install-Antigravity {
     $dest = Join-Path $HOME '.gemini\config\plugins\openskydive-windows'
     $pluginSrc = Join-Path $root 'integrations\antigravity\plugin.json'
     $skillSrc = Join-Path $root 'skills\openskydive-windows\SKILL.md'
-    $mcpJson = (& $McpPath --print-config antigravity --approval $Approval) + [Environment]::NewLine
+    $mcpJson = (& $McpPath --print-config antigravity @extraFlags) + [Environment]::NewLine
     if ($LASTEXITCODE -ne 0) { throw 'Failed to generate Antigravity MCP config.' }
     if ($DryRun) {
         Write-Output "[dry-run] install Antigravity plugin -> $dest"
@@ -100,7 +104,7 @@ function Install-Antigravity {
 
 function Install-GeminiCli {
     $settingsPath = Join-Path $HOME '.gemini\settings.json'
-    $snippetRaw = & $McpPath --print-config gemini --approval $Approval
+    $snippetRaw = & $McpPath --print-config gemini @extraFlags
     if ($LASTEXITCODE -ne 0) { throw 'Failed to generate Gemini CLI MCP config.' }
     $existing = if (Test-Path -LiteralPath $settingsPath -PathType Leaf) { [IO.File]::ReadAllText($settingsPath) } else { '' }
     $merged = [OpenSkydiveJsonMerge]::MergeMcpServer($existing, $snippetRaw, 'openskydive-windows') + [Environment]::NewLine
@@ -118,17 +122,17 @@ function Show-Dsh {
     Write-Output '1. Install native Cordis plugin bundle into your DSH profile:'
     Write-Output '   dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main'
     Write-Output '2. Or configure executablePath / OPENSKYDIVE_MCP_EXE:'
-    & $McpPath --print-config dsh --approval $Approval
+    & $McpPath --print-config dsh @extraFlags
 }
 
 function Show-Codex {
     Write-Output '=== Codex CLI ==='
-    & $McpPath --print-config codex --approval $Approval
+    & $McpPath --print-config codex @extraFlags
 }
 
 function Show-Claude {
     Write-Output '=== Claude Code ==='
-    & $McpPath --print-config claude --approval $Approval
+    & $McpPath --print-config claude @extraFlags
 }
 
 switch ($Target) {

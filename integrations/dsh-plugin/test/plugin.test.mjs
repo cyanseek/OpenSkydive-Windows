@@ -9,7 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..', '..', '..')
 const MOCK_SERVER = resolve(__dirname, 'mock-mcp-server.mjs')
 
-test('DSH Cordis plugin registers all 11 tools, forwards image blocks, handles abort, and disposes cleanly', async () => {
+test('DSH Cordis plugin registers all 12 tools, forwards image blocks, handles abort, and disposes cleanly', async () => {
   const registered = new Map()
   const disposeHooks = []
   const ctx = {
@@ -30,17 +30,23 @@ test('DSH Cordis plugin registers all 11 tools, forwards image blocks, handles a
   })
 
   try {
-    assert.equal(registered.size, 11)
+    assert.equal(registered.size, 12)
     assert.ok(registered.has('openskydive_status'))
     assert.ok(registered.has('openskydive_session'))
+    assert.ok(registered.has('openskydive_dock'))
     assert.ok(registered.has('openskydive_launch_app'))
     assert.ok(registered.has('openskydive_preflight_chat'))
     assert.ok(registered.has('openskydive_observe_window'))
     assert.ok(registered.has('openskydive_act'))
 
-    const sesRes = await registered.get('openskydive_session').execute({ action: 'start', hwnd: '1024', goal: 'Test loop' })
+    const sesRes = await registered.get('openskydive_session').execute({ action: 'start', hwnd: '1024', mode: 'background', dock: 'right', goal: 'Test loop' })
     assert.equal(sesRes.ok, true)
     assert.equal(sesRes.data.status, 'session_started')
+
+    const dockRes = await registered.get('openskydive_dock').execute({ action: 'dock', hwnd: '1024', zone: 'right', ratio: 0.4 })
+    assert.equal(dockRes.ok, true)
+    assert.equal(dockRes.data.status, 'docked')
+    assert.equal(dockRes.data.stole_focus, false)
 
     const launchRes = await registered.get('openskydive_launch_app').execute({ app: 'calc', dry_run: true })
     assert.equal(launchRes.ok, true)
@@ -93,16 +99,17 @@ test('resolveMcpExecutable respects explicit override and env', () => {
   const chosen = resolveMcpExecutable({ executablePath: 'custom-mcp.exe' })
   assert.equal(chosen, 'custom-mcp.exe')
   if (process.platform === 'win32') {
-    const b = new OpenSkydiveMcpBridge({ executablePath: 'custom-mcp.exe', approval: 'auto', visualHud: false, language: 'zh' })
+    const b = new OpenSkydiveMcpBridge({ executablePath: 'custom-mcp.exe', approval: 'auto', background: true, visualHud: false, language: 'zh' })
     const spec = b._spawnCommand()
     assert.ok(spec.args.includes('--approval'))
     assert.ok(spec.args.includes('auto'))
+    assert.ok(spec.args.includes('--background'))
     assert.ok(spec.args.includes('--no-visual-hud'))
     assert.ok(spec.args.includes('--zh'))
   }
 })
 
-const REAL_EXE = resolve(REPO_ROOT, 'dist', 'OpenSkydive.Mcp.exe')
+const REAL_EXE = process.env.OPENSKYDIVE_MCP_EXE || resolve(REPO_ROOT, 'dist', 'OpenSkydive.Mcp.exe')
 
 test(
   'Live Windows E2E: DSH bridge connects to compiled OpenSkydive.Mcp.exe over stdio',
@@ -116,19 +123,25 @@ test(
     })
     try {
       const tools = await bridge.listTools()
-      assert.equal(tools.tools.length, 11)
+      assert.equal(tools.tools.length, 12)
 
       const st = await bridge.callTool('skydive_status', {})
       assert.equal(st.isError, false)
       assert.equal(st.data.status, 'ready')
-      assert.equal(st.data.version, '0.10.0')
+      assert.equal(st.data.version, '0.11.0')
       assert.equal(st.data.approval_mode, 'ask')
       assert.equal(st.data.visual_hud.enabled, true)
       assert.equal(st.data.visual_hud.black_ai_cursor, true)
       assert.equal(st.data.visual_hud.click_through, true)
-      assert.equal(st.data.visual_hud.modes.length, 4)
+      assert.equal(st.data.visual_hud.modes.length, 5)
       assert.equal(st.data.safety.excludes_terminals_and_password_managers, true)
       assert.equal(st.data.safety.global_double_esc_stop, true)
+      assert.equal(st.data.safety.zero_mouse_background_supported, true)
+
+      const dockStatus = await bridge.callTool('skydive_dock', { action: 'status' })
+      assert.equal(dockStatus.isError, false)
+      assert.equal(dockStatus.data.status, 'ok')
+      assert.ok(Array.isArray(dockStatus.data.valid_zones))
 
       const ses = await bridge.callTool('skydive_session', { action: 'status' })
       assert.equal(ses.isError, false)

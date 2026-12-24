@@ -162,48 +162,58 @@ Click **Local** to configure a provider, or open **Settings → Vision settings*
 `OpenSkydive.Mcp.exe` exposes OpenSkydive’s native Windows desktop capabilities over standard JSON-RPC 2.0 MCP stdio (supporting both newline-delimited JSON and `Content-Length` framing across MCP protocol versions `2024-11-05` through `2025-11-25`). No Python or Node.js runtime is required to run the server.
 
 ```powershell
-.\OpenSkydive.Mcp.exe --capabilities
-.\OpenSkydive.Mcp.exe --print-config gemini
-.\OpenSkydive.Mcp.exe --print-config antigravity
-.\OpenSkydive.Mcp.exe --print-config dsh
-.\OpenSkydive.Mcp.exe --print-config codex
-.\OpenSkydive.Mcp.exe --print-config claude
+.\OpenSkydive.Mcp.exe --capabilities --background
+.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config antigravity --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config gemini --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config dsh --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background
 ```
 
 ### Quick setup by agent
 
-- **Antigravity:** Run `.\scripts\install-agent.ps1 -Target antigravity` (or `-DryRun` first) to install the plugin bundle (`plugin.json`, `mcp_config.json`, `SKILL.md`) into `~/.gemini/config/plugins/openskydive-windows`.
-- **Gemini CLI:** Run `.\scripts\install-agent.ps1 -Target gemini` to register `openskydive-windows` in `~/.gemini/settings.json`, or install the repository as a Gemini CLI extension via `gemini-extension.json`.
-- **DeepSeek Harness (DSH):** Install the native Cordis plugin bundle with `dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main` (registers 9 native `openskydive_*` tools backed by a persistent `OpenSkydive.Mcp.exe` stdio bridge; requires Node.js 22+ and Windows). Set `OPENSKYDIVE_MCP_EXE` or plugin `executablePath` if `OpenSkydive.Mcp.exe` is outside `dist\`.
-- **Codex CLI & Claude Code:** Use `--print-config codex` or `--print-config claude` and add the entry to your MCP settings.
+- **Codex CLI:** Run `.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background` (or `.\scripts\install-agent.ps1 -Target codex -Approval auto -Background -DryRun`) to get ready-to-paste TOML with zero-mouse background mode so Codex does not fight you for your mouse or foreground editor.
+- **Antigravity:** Run `.\scripts\install-agent.ps1 -Target antigravity -Approval auto -Background` (or `-DryRun` first) to install the plugin bundle (`plugin.json`, `mcp_config.json`, `SKILL.md`) into `~/.gemini/config/plugins/openskydive-windows`.
+- **Gemini CLI:** Run `.\scripts\install-agent.ps1 -Target gemini -Approval auto -Background` to register `openskydive-windows` in `~/.gemini/settings.json`, or install the repository as a Gemini CLI extension via `gemini-extension.json`.
+- **DeepSeek Harness (DSH):** Install the native Cordis plugin bundle with `dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main` (registers 12 native `openskydive_*` tools backed by a persistent `OpenSkydive.Mcp.exe` stdio bridge; set `background: true` in plugin config for default zero-mouse background execution; requires Node.js 22+ and Windows). Set `OPENSKYDIVE_MCP_EXE` or plugin `executablePath` if `OpenSkydive.Mcp.exe` is outside `dist\`.
+- **Claude Code:** Run `.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background` and execute the printed `claude mcp add` command.
 
 ### MCP tools
 
 | Tool | Purpose | Safety boundary |
 | --- | --- | --- |
-| `skydive_status` | OS, DPI, OCR languages, speech recognizers, session/Esc×2 state, visual HUD & approval policy | Read-only |
-| `skydive_session` | Autonomous multi-turn session (`start`, `thinking`, `status`, `end`, `resume`) keeping the Thinking HUD + black AI cursor visible across turns | Arms global `Esc×2` kill-switch + idle auto-release |
-| `skydive_launch_app` | Launch or reuse a verified catalog app (`notepad`, `calc`, `mspaint`, `excel`, `powerpnt`, `winword`, `msedge`, `chrome`, `wechat`, `qq`, or `practice`) | Verified system/signed catalog binaries only; respects `dry_run`, approval & `Esc×2` |
+| `skydive_status` | OS, work area, DPI, OCR languages, speech recognizers, default interaction mode, docked count, session/Esc×2 state, visual HUD & approval policy | Read-only |
+| `skydive_session` | Autonomous multi-turn session (`start`, `thinking`, `status`, `end`, `resume`) supporting `mode` (`background` / `foreground`) and optional `dock` + `ratio` | Arms global `Esc×2` kill-switch + idle auto-release |
+| `skydive_dock` | Non-activating split-screen AI lane docking (`dock`, `restore`, `restore_all`, `status`) across 8 zones (`right`, `left`, `top_right`, `bottom_right`, `top_left`, `bottom_left`, `top`, `bottom`, ratio `0.25..0.75`) | Uses `SWP_NOACTIVATE` without stealing focus; saves original bounds for one-call restore |
+| `skydive_launch_app` | Launch or reuse a verified catalog app (`notepad`, `calc`, `mspaint`, `excel`, `powerpnt`, `winword`, `msedge`, `chrome`, `wechat`, `qq`, or `practice`) with optional `dock`, `ratio`, and `background: true` | Verified system/signed catalog binaries only; restores prior user focus when `background: true` |
 | `skydive_preflight_chat` | Zero-content QQ/WeChat multi-instance & hidden/cloaked check | Read-only, never reads titles/chats or shows HUD |
 | `skydive_list_windows` | Enumerate non-excluded top-level Windows frames and bounds | Excludes terminals and password tools |
 | `skydive_list_apps` | List verified catalog, installed desktop and Store apps | Read-only |
 | `skydive_inspect_window` | Windows UI Automation (UIA) controls on `0..1000` grid | Read-only, skips password controls |
 | `skydive_read_text` | On-device Windows OCR with optional QQ/WeChat group filter | Local only, zero cloud upload |
-| `skydive_observe_window` | Scaled PNG window image (`<=1440px`) + optional UIA and OCR | Passive `PrintWindow`, non-excluded windows only |
+| `skydive_observe_window` | Scaled PNG window image (`<=1440px`) + optional UIA and OCR | Passive `PrintWindow`, works even when target is behind your active window |
 | `skydive_guide_overlay` | Click-through WPF ring, black AI pointer or note over target window | Visual guide only, no mouse/keyboard input |
-| `skydive_act` | `click`, `doubleclick`, `rightclick`, `drag`, `type` (with optional click-before-type), `key`, `scroll`, `wait`, `restore`, `office_chart` | Supports `verify_after` & `dry_run`; blocks clipboard paste (`ctrl+v`) & password fields; yields on physical input or global `Esc×2` |
+| `skydive_act` | `click`, `doubleclick`, `rightclick`, `drag`, `type` (with optional click-before-type), `key`, `scroll`, `wait`, `restore`, `office_chart` | Supports `mode` (`background`/`foreground`), `allow_foreground_fallback`, `verify_after`, `dry_run`; blocks clipboard paste (`ctrl+v`) & password fields; yields on physical input or global `Esc×2` |
 
-Pass `--approval auto` for autonomous LLM loops (such as Skydive-style multi-step desktop control without human modal popups); exclusion rules, clipboard-paste blocking, password-field checks, physical-input yield, the 4-state black AI cursor HUD, and the global `Esc×2` emergency kill-switch remain active in both modes.
+### Zero-mouse background mode and honest Win32 boundaries
 
-### Live black AI cursor and takeover status HUD
+Start `OpenSkydive.Mcp.exe` with `--background` (or pass `mode: "background"` to `skydive_session` / `skydive_act`) to let AI work in a docked screen slice (`skydive_dock`) or even behind your full-screen editor without touching your mouse or focus:
 
-Both `OpenSkydive.exe` and `OpenSkydive.Mcp.exe` display a click-through, non-activating WPF visual HUD (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`) over the active target window so you always know when AI is watching, thinking, or controlling an app (for example QQ, WeChat, Calculator, Notepad, Excel, or a browser):
+- **How background dispatch works:** Clicks, typing, single keys (`enter`, `tab`, arrows, `escape`, `backspace`, etc.), scrolling, and Office charts run through UIA semantic patterns (`InvokePattern`, `TogglePattern`, `SelectionItemPattern`, `ExpandCollapsePattern`, `ValuePattern`, `ScrollPattern` — automatically promoting inner WPF/UWP text nodes to their enclosing actionable button), Win32 `PostMessage` (`WM_LBUTTONDOWN/UP`, `WM_RBUTTONDOWN/UP`, `WM_LBUTTONDBLCLK`, `WM_CHAR`, `WM_KEYDOWN/UP`, `WM_MOUSEWHEEL`), and native Office COM. OpenSkydive never calls `SetCursorPos`, `SendInput`, or `SetForegroundWindow` on this path, while animating only the click-through black AI virtual cursor over the target window.
+- **Honest limits:** Pointer `drag` and modifier shortcuts (`ctrl+...`, `shift+...`) require foreground input state, so background mode honestly returns `background_unsupported` with `stole_focus: false` unless you explicitly pass `mode: "foreground"` or `allow_foreground_fallback: true`. Some UWP controls (such as Windows 11 Calculator) briefly self-activate on `InvokePattern`, so OpenSkydive detects self-activation and restores your prior foreground window automatically. Games, DirectInput surfaces, and certain custom-rendered apps may ignore background messages.
+
+Pass `--approval auto` for autonomous LLM loops (combinable with `--background`); exclusion rules, clipboard-paste blocking, password-field checks, physical-input yield, the 5-state black AI cursor HUD, and the global `Esc×2` emergency kill-switch remain active in all modes.
+
+### Live black AI cursor and 5-state status HUD
+
+Both `OpenSkydive.exe` and `OpenSkydive.Mcp.exe` display a click-through, non-activating WPF visual HUD (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`) over the active target window so you always know when AI is watching, working in background, thinking, or taking over an app:
 
 - **Flashing black AI virtual cursor** (`#0B0F17` jet-black arrow with crisp white stroke, pulsing halo, motion trail, click ripple, and `AI` tag) — clearly distinguished from your white Windows OS cursor.
 - **Observing (emerald frame):** shown during UIA control inspection (`skydive_inspect_window`), local Windows OCR (`skydive_read_text`, GUI Read text), and window capture (`skydive_observe_window`, GUI Vision) while your mouse and keyboard remain free.
-- **AI Autonomous / Thinking (electric-blue frame):** kept continuously visible across LLM thinking turns during `skydive_session` so the flashing black AI cursor never disappears unexpectedly between actions.
+- **AI Background (cyan-teal frame):** shown during zero-mouse background sessions and actions (`Mouse & focus free · Esc×2 to stop`), animating only the virtual black cursor over the AI window.
+- **AI Autonomous / Thinking (electric-blue frame):** kept continuously visible across foreground LLM thinking turns during `skydive_session` so the flashing black AI cursor never disappears unexpectedly between actions.
 - **Review required (dashed amber frame):** shown while an approval dialog is waiting for confirmation, pinning the black AI cursor on the proposed destination.
-- **AI Active (pulsing coral frame):** shown during clicks, drags, scrolls, typing, keystrokes, and Office chart edits, reminding you to move your mouse or press Esc twice to take over immediately. Pressing `Esc` twice latches an immediate emergency stop (`stopped_by_user`), hides the black AI cursor, and shows a brief confirmation pill.
+- **AI Active (pulsing coral frame):** shown during foreground clicks, drags, scrolls, typing, and keystrokes, reminding you to move your mouse or press Esc twice to take over immediately. Pressing `Esc` twice latches an immediate emergency stop (`stopped_by_user`), hides the black AI cursor, and shows a brief confirmation pill.
 - **Zero-content preflight stays invisible:** `OpenSkydive.Check.exe` and `skydive_preflight_chat` never wake windows or show overlays. Pass `--no-visual-hud` (or `visualHud: false` in the DSH plugin config) to disable the visual HUD in headless runs.
 
 ### Ask about one screen region

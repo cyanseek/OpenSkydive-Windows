@@ -13,7 +13,7 @@ const TOOL_SPECS = [
   {
     dshName: 'openskydive_session',
     mcpName: 'skydive_session',
-    description: 'Manage an autonomous LLM desktop session (start, thinking, status, end, resume). Keeps the click-through flashing black AI cursor and target-window status frame visible across thinking turns and arms the global Esc×2 kill-switch.',
+    description: 'Manage an autonomous LLM desktop session (start, thinking, status, end, resume). Supports mode=background (zero-mouse, zero-focus-steal control) and split-screen dock (e.g. dock=right, ratio=0.4) plus global Esc×2 kill-switch.',
     parameters: {
       type: 'object',
       properties: {
@@ -22,7 +22,28 @@ const TOOL_SPECS = [
         app: { type: 'string', description: 'Alternative to hwnd: app name or alias.' },
         pid: { type: 'integer', minimum: 1, description: 'Optional exact process ID.' },
         goal: { type: 'string', description: 'Short human-readable task label shown on the live HUD pill.' },
+        mode: { type: 'string', enum: ['background', 'foreground'], description: 'Session interaction mode (background never moves your mouse or steals focus).' },
+        dock: { type: 'string', enum: ['right', 'left', 'top_right', 'bottom_right', 'top_left', 'bottom_left', 'top', 'bottom'], description: 'Optional split-screen lane to dock the AI window into.' },
+        ratio: { type: 'number', minimum: 0.25, maximum: 0.75, description: 'Screen slice fraction for dock (default 0.40).' },
         idle_timeout_ms: { type: 'integer', minimum: 5000, maximum: 120000, description: 'Auto-release HUD timeout in ms (default 30000).' },
+      },
+      required: ['action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    dshName: 'openskydive_dock',
+    mcpName: 'skydive_dock',
+    description: 'Confine an AI target window to one slice of the screen (right, left, top_right, bottom_right, top_left, bottom_left, top, bottom) without stealing focus, or restore docked windows to their original positions.',
+    parameters: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['dock', 'restore', 'restore_all', 'status'], description: 'Dock action.' },
+        hwnd: { type: 'string', description: 'Target window handle string.' },
+        app: { type: 'string', description: 'Alternative to hwnd: app name or alias.' },
+        pid: { type: 'integer', minimum: 1, description: 'Optional exact process ID.' },
+        zone: { type: 'string', enum: ['right', 'left', 'top_right', 'bottom_right', 'top_left', 'bottom_left', 'top', 'bottom'], description: 'Target screen zone (default right).' },
+        ratio: { type: 'number', minimum: 0.25, maximum: 0.75, description: 'Fraction of screen work area (default 0.40).' },
       },
       required: ['action'],
       additionalProperties: false,
@@ -31,12 +52,15 @@ const TOOL_SPECS = [
   {
     dshName: 'openskydive_launch_app',
     mcpName: 'skydive_launch_app',
-    description: 'Launch or reuse a verified built-in Windows app (notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice) and return its live HWND and bounds.',
+    description: 'Launch or reuse a verified built-in Windows app (notepad, calc, mspaint, excel, powerpnt, winword, msedge, chrome, wechat, qq, or practice) and return its live HWND and bounds. Supports dock and background=true to preserve user focus.',
     parameters: {
       type: 'object',
       properties: {
         app: { type: 'string', description: 'Verified app alias (e.g. calc, notepad, practice, wechat, qq).' },
         reuse_existing: { type: 'boolean', description: 'Reuse an existing unique window if open (default true).' },
+        dock: { type: 'string', enum: ['right', 'left', 'top_right', 'bottom_right', 'top_left', 'bottom_left', 'top', 'bottom'], description: 'Optional split-screen lane to snap the launched window into.' },
+        ratio: { type: 'number', minimum: 0.25, maximum: 0.75, description: 'Screen slice fraction for dock (default 0.40).' },
+        background: { type: 'boolean', description: 'Restore user previous foreground window after launch/dock.' },
         wait_ms: { type: 'integer', minimum: 500, maximum: 15000, description: 'Wait timeout in ms (default 5000).' },
         dry_run: { type: 'boolean', description: 'Validate verified path without launching.' },
       },
@@ -175,6 +199,8 @@ const TOOL_SPECS = [
         y2: { type: 'integer', minimum: 0, maximum: 1000 },
         text: { type: 'string', description: 'Text to type, allowed key/shortcut name, scroll direction, or Office chart request.' },
         wait_ms: { type: 'integer', minimum: 100, maximum: 5000, description: 'Wait duration in ms for action=wait.' },
+        mode: { type: 'string', enum: ['background', 'foreground', 'auto'], description: 'Execution mode: background never moves your mouse or steals focus.' },
+        allow_foreground_fallback: { type: 'boolean', description: 'Allow fallback to foreground if background dispatch is unsupported (default false).' },
         verify_after: { type: 'boolean', description: 'Return fresh post-action screenshot and UIA controls in the same call.' },
         dry_run: { type: 'boolean', description: 'Preview target and safety checks without executing OS input.' },
       },
@@ -226,6 +252,7 @@ export function apply(ctx, config = {}) {
   const bridge = config.bridge || new OpenSkydiveMcpBridge({
     executablePath: config.executablePath,
     approval: config.approval || 'ask',
+    background: Boolean(config.background),
     visualHud: config.visualHud !== false,
     language: config.language || 'zh',
     timeoutMs: config.timeoutMs,

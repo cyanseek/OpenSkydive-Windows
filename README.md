@@ -6,7 +6,7 @@
 [![MCP: Gemini · DSH · Codex · Claude](https://img.shields.io/badge/MCP-Gemini%20%C2%B7%20DSH%20%C2%B7%20Codex%20%C2%B7%20Claude-6E56CF)](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[Download Portable ZIP (v0.10.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Connect Gemini / DSH / MCP](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents) · [Why OpenSkydive](#why-openskydive-for-windows) · [Quick start](#quick-start) · [Watch five demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [简体中文](README.zh-CN.md)
+**[Download Portable ZIP (v0.11.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Zero-Mouse Background & Split-Screen](#stop-ai-from-fighting-you-for-your-mouse-and-screen) · [Connect Codex / Gemini / DSH / MCP](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents) · [Why OpenSkydive](#why-openskydive-for-windows) · [Quick start](#quick-start) · [Watch five demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [简体中文](README.zh-CN.md)
 
 **Let Gemini (Antigravity / Gemini CLI), DeepSeek (DeepSeek Harness `dsh` / `deepseek-flash`), Codex, Claude Code — or your own voice — operate Windows safely with zero Python or Node.js runtime required.**
 
@@ -14,47 +14,62 @@ OpenSkydive for Windows is an independent, native `.NET Framework 4.8` open-sour
 
 ## Why OpenSkydive for Windows?
 
-| Dimension | OpenSkydive for Windows (v0.10.0) | Typical Python / Electron / macOS-first Skydive clones |
+| Dimension | OpenSkydive for Windows (v0.11.0) | Typical Python / Electron / macOS-first Skydive clones |
 | --- | --- | --- |
 | **Runtime & footprint** | **~3.2 MB portable ZIP**, built with Windows’ built-in `.NET 4.8` compiler (`csc.exe`). Zero Python, Node.js, or Electron runtime needed for `OpenSkydive.exe`, `OpenSkydive.Mcp.exe`, and `OpenSkydive.Check.exe`. | Often requires Python venvs, Electron/Chromium bundles, or macOS-only Swift builds. |
-| **Multi-agent & autonomous LLM runtime** | **Any agent can drive Windows autonomously**: 11-tool native MCP stdio server (`2024-11-05`–`2025-11-25`, NDJSON + `Content-Length`), Antigravity plugin, Gemini CLI extension, native DeepSeek Harness (`dsh`) Cordis plugin, plus Codex & Claude configs. Supports `skydive_launch_app`, `skydive_session` continuous multi-turn loops, `click-before-type`, `wait`, single-turn `verify_after` screenshots, and `--approval auto` autonomous mode alongside built-in **Gemini** & **DeepSeek** (`deepseek-flash`) Vision. | Often locked to one subscription, missing native Gemini CLI / Antigravity / DSH Cordis plugins, or lacking persistent session tracking and single-turn verification. |
+| **Zero-mouse background & split-screen lane** | **No more fighting Codex/AI for your mouse or screen**: pass `--background` (or `mode="background"`) to drive target windows via UIA semantic patterns (`Invoke`/`Toggle`/`SelectionItem`/`ExpandCollapse`/`Value`/`Scroll`), Win32 `PostMessage`, and native Office COM — **never moving your physical mouse or stealing focus**, even behind your active window. Use `skydive_dock` (`right`, `bottom_right`, etc., default 40% slice) to confine AI apps to one side of the screen and `restore_all` when done. | Most GUI agents hijack the physical OS mouse and foreground window on every click, forcing you to stop working while the agent runs. |
+| **Multi-agent & autonomous LLM runtime** | **Any agent can drive Windows autonomously**: 12-tool native MCP stdio server (`2024-11-05`–`2025-11-25`, NDJSON + `Content-Length`), Antigravity plugin, Gemini CLI extension, native DeepSeek Harness (`dsh`) Cordis plugin, plus Codex & Claude configs. Supports `skydive_dock`, `skydive_launch_app`, `skydive_session`, `click-before-type`, `wait`, single-turn `verify_after` screenshots, and `--approval auto --background` alongside built-in **Gemini** & **DeepSeek** (`deepseek-flash`) Vision. | Often locked to one subscription, missing native Gemini CLI / Antigravity / DSH Cordis plugins, or lacking persistent session tracking and single-turn verification. |
 | **Semantic & local-first grounding** | **Windows UI Automation (`0..1000` grid) + on-device Windows OCR** before sending pixels (`~126–195 ms` UIA snapshot measured locally). No screenshot upload in Local mode. | Vision-only screenshot loops cost more latency and tokens even for simple labeled buttons or text reads. |
 | **Windows-native workflows** | **QQ / WeChat zero-content multi-instance & cross-desktop preflight** (no title/chat leak), minimized/tray window restore by exact PID, **native Excel & PowerPoint COM chart editing** (no macros or screenshots), and hover-pinned **“Click here”**. | Rarely handles WeChat/QQ tray recovery, cloaked virtual desktops, or native Office COM chart objects. |
-| **Live takeover visibility & safety** | **Flashing jet-black AI virtual cursor** (white outline + pulsing halo + trail + click ripple, unmistakable vs. your white Windows cursor) + **4-state click-through window status frame** (`Observing` emerald / `Thinking` electric blue across LLM turns / `Review` dashed amber / `AI Active` pulsing coral) across GUI & MCP. Global **Esc×2 emergency kill-switch** (latches until resumed), hard exclusion of terminals/password tools/clipboard paste (`ctrl+v`), and **instant yield on physical mouse or keyboard input**. | Background automation can inspect or click windows silently without a persistent AI cursor across thinking turns or a latched global Esc×2 kill-switch. |
+| **Live takeover visibility & safety** | **Flashing jet-black AI virtual cursor** (white outline + pulsing halo + trail + click ripple, unmistakable vs. your white Windows cursor) + **5-state click-through window status frame** (`Observing` emerald / `Thinking` electric blue / `AI Background` cyan-teal / `Review` dashed amber / `AI Active` pulsing coral) across GUI & MCP. Global **Esc×2 emergency kill-switch** (latches until resumed), hard exclusion of terminals/password tools/clipboard paste (`ctrl+v`), and **instant yield on physical mouse or keyboard input**. | Background automation can inspect or click windows silently without a persistent AI cursor or a latched global Esc×2 kill-switch. |
 
 ## Connect Gemini, DeepSeek Harness (DSH) and other MCP agents
 
-`OpenSkydive.Mcp.exe` exposes 11 native Windows tools (`skydive_status`, `skydive_session`, `skydive_launch_app`, `skydive_preflight_chat`, `skydive_list_windows`, `skydive_list_apps`, `skydive_inspect_window`, `skydive_read_text`, `skydive_observe_window`, `skydive_guide_overlay`, `skydive_act`) over standard MCP stdio. Pass `--approval auto` for autonomous multi-step LLM execution (protected by the persistent flashing black AI cursor, global `Esc×2` kill-switch, and physical input yield), or keep the default `--approval ask` for per-action confirmation.
+`OpenSkydive.Mcp.exe` exposes 12 native Windows tools (`skydive_status`, `skydive_session`, `skydive_dock`, `skydive_launch_app`, `skydive_preflight_chat`, `skydive_list_windows`, `skydive_list_apps`, `skydive_inspect_window`, `skydive_read_text`, `skydive_observe_window`, `skydive_guide_overlay`, `skydive_act`) over standard MCP stdio. Pass `--approval auto --background` for autonomous multi-step LLM execution that never steals your mouse or foreground focus (protected by the persistent flashing black AI cursor, global `Esc×2` kill-switch, and split-screen docking), or keep `--approval ask` for per-action confirmation.
 
-### 1. Antigravity & Gemini CLI
+### 1. Codex CLI (recommended zero-mouse background setup)
+```powershell
+# Print ready-to-paste Codex TOML with autonomous zero-mouse background mode:
+.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background
+# Or preview / install across agents with one script:
+.\scripts\install-agent.ps1 -Target codex -Approval auto -Background -DryRun
+```
+
+### 2. Antigravity & Gemini CLI
 ```powershell
 # From the extracted ZIP folder (or after .\build.ps1):
-.\scripts\install-agent.ps1 -Target antigravity   # Installs plugin into ~/.gemini/config/plugins/openskydive-windows
-.\scripts\install-agent.ps1 -Target gemini        # Registers MCP server in ~/.gemini/settings.json
+.\scripts\install-agent.ps1 -Target antigravity -Approval auto -Background   # Installs plugin into ~/.gemini/config/plugins/openskydive-windows
+.\scripts\install-agent.ps1 -Target gemini -Approval auto -Background        # Registers MCP server in ~/.gemini/settings.json
 # Add -DryRun to preview without modifying files. Repo root also ships gemini-extension.json.
 ```
 
-### 2. DeepSeek Harness (`dsh`)
+### 3. DeepSeek Harness (`dsh`) & Claude Code
 ```bash
-# Install the native Cordis plugin bundle directly (registers 9 openskydive_* tools with multimodal image output):
+# DeepSeek Harness (registers 12 openskydive_* tools with multimodal image output and optional background: true):
 dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
 ```
-
-### 3. Codex CLI, Claude Code & any MCP client
 ```powershell
-.\OpenSkydive.Mcp.exe --print-config codex
-.\OpenSkydive.Mcp.exe --print-config claude
-.\OpenSkydive.Mcp.exe --print-config all
+# Print config for Claude Code or every supported client at once:
+.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config all --approval auto --background
 ```
 
-[Full MCP tool table, approval modes and safety boundaries](manual/windows.md#operate-from-gemini-deepseek-harness-dsh-codex-and-claude-mcp) · [Gemini CLI context guide](integrations/gemini-cli/GEMINI.md) · [Agent skill](skills/openskydive-windows/SKILL.md)
+[Full MCP tool table, background limits and safety boundaries](manual/windows.md#operate-from-gemini-deepseek-harness-dsh-codex-and-claude-mcp) · [Gemini CLI context guide](integrations/gemini-cli/GEMINI.md) · [Agent skill](skills/openskydive-windows/SKILL.md)
 
-### Know at a glance when AI is watching or taking over
+### Stop AI from fighting you for your mouse and screen
+
+Tired of Codex or desktop agents hijacking your pointer and foreground editor? Start `OpenSkydive.Mcp.exe` with `--background` (or pass `mode: "background"` to `skydive_session` / `skydive_act`):
+
+- **Split-screen AI lane (`skydive_dock`):** Call `skydive_dock(action="dock", zone="right", ratio=0.40)` — or pass `dock: "right", ratio: 0.40` directly on `skydive_launch_app` or `skydive_session` — to confine AI target windows to the right 40% (or `left`, `top_right`, `bottom_right`, `top_left`, `bottom_left`, `top`, `bottom`) via `SWP_NOACTIVATE` without stealing focus. Call `skydive_dock(action="restore_all")` when done to return every window to its original bounds.
+- **Zero-mouse, zero-focus-steal dispatch:** Background `click`, `doubleclick`, `rightclick`, `type`, single-key `key`, `scroll`, and `office_chart` run via UI Automation semantic patterns (`Invoke`/`Toggle`/`SelectionItem`/`ExpandCollapse`/`Value`/`Scroll` with automatic actionable-ancestor promotion for inner WPF/UWP text nodes), Win32 `PostMessage`, and native Office COM — **never calling `SetCursorPos`, `SendInput`, or `SetForegroundWindow`**. Verified on Windows 11 against Calculator (`7×8=56`), Practice (dark mode + bar chart + legend), and Notepad typing even while covered behind your active window.
+- **Honest Win32 boundaries:** Pointer `drag` and modifier shortcuts (`ctrl+...`, `shift+...`) honestly return `background_unsupported` with `stole_focus: false` unless you explicitly opt into foreground (`mode: "foreground"` or `allow_foreground_fallback: true`). Some UWP controls may briefly self-activate (OpenSkydive detects and restores your prior foreground window), and games/DirectInput apps may ignore posted messages.
+
+### Know at a glance when AI is watching, working in background, or taking over
 
 Whenever OpenSkydive — whether driven by voice/text in `OpenSkydive.exe` or by Gemini, DeepSeek Harness (`dsh`), Codex, or Claude via `OpenSkydive.Mcp.exe` — observes or operates a window (such as QQ, WeChat, Excel, or a browser), a **100% click-through visual HUD** appears over that window without stealing focus or blocking your input:
 
-- **Flashing black AI virtual cursor** (`#0B0F17` jet-black arrow with crisp white border, pulsing ring, motion trail, click ripple, and `AI` tag) so you can instantly distinguish AI activity from your own white Windows mouse cursor.
-- **4-state target window status frame & pill**: **emerald** (`Observing · Read-only`) during UIA inspection, local OCR, or window capture; **electric blue** (`AI Autonomous · Thinking… · Press Esc twice to stop`) continuously across autonomous LLM thinking gaps between tool calls via `skydive_session`; **dashed amber** (`Review required`) while awaiting approval; **pulsing coral** (`AI Active · Move mouse or Esc×2 to take over`) during live clicks, drags, typing, keys, or Office chart edits.
+- **Flashing black AI virtual cursor** (`#0B0F17` jet-black arrow with crisp white border, pulsing ring, motion trail, click ripple, and `AI` tag) so you can instantly distinguish AI activity from your own white Windows mouse cursor — animating solely as a virtual overlay in background mode while your physical mouse stays untouched.
+- **5-state target window status frame & pill**: **emerald** (`Observing · Read-only`) during UIA inspection, local OCR, or window capture; **cyan-teal** (`AI Background · Mouse & focus free · Esc×2 to stop`) during zero-mouse background sessions and actions; **electric blue** (`AI Autonomous · Thinking… · Press Esc twice to stop`) across foreground LLM thinking gaps; **dashed amber** (`Review required`) while awaiting approval; **pulsing coral** (`AI Active · Move mouse or Esc×2 to take over`) during foreground pointer/keyboard actions.
 - **Global Esc×2 kill-switch & zero-content preflight**: Pressing `Esc` twice within 1 second immediately cancels in-flight actions, hides the black AI cursor, displays a brief confirmation pill, and latches `stopped_by_user` so an autonomous LLM cannot fight you for control. `OpenSkydive.Check.exe` and `skydive_preflight_chat` never wake windows or show overlays. Pass `--no-visual-hud` for headless automation.
 
 ---

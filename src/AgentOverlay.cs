@@ -14,7 +14,8 @@ namespace DeskPilot
         Observing = 1,
         Pending = 2,
         Operating = 3,
-        Thinking = 4
+        Thinking = 4,
+        Background = 5
     }
 
     internal struct DipRect
@@ -107,6 +108,19 @@ namespace DeskPilot
                             : "AI Autonomous · " + appLabel + (suffix.Length > 0 ? suffix : " · Thinking…"),
                         HintText = zh ? "双按 Esc 立即停止接管" : "Press Esc twice to stop",
                         DefaultCursorTag = zh ? "AI · 思考" : "AI · Think"
+                    };
+                case AgentHudMode.Background:
+                    return new AgentHudSpec {
+                        Mode = mode,
+                        AccentHex = "#18D4C4",
+                        BadgeBackgroundHex = "#EB0B1B1D",
+                        BorderThickness = 3.2,
+                        DashedBorder = false,
+                        StatusText = zh
+                            ? "AI 后台运行 · " + appLabel + suffix
+                            : "AI Background · " + appLabel + suffix,
+                        HintText = zh ? "不抢鼠标与焦点 · 双按 Esc 停止" : "Mouse & focus free · Esc×2 to stop",
+                        DefaultCursorTag = zh ? "AI · 后台" : "AI · BG"
                     };
                 default:
                     return new AgentHudSpec {
@@ -776,7 +790,7 @@ namespace DeskPilot
 
             if (rippleFrames > 0) UpdateRippleOnUi();
 
-            if (scanMotion && (currentMode == AgentHudMode.Observing || currentMode == AgentHudMode.Thinking) &&
+            if (scanMotion && (currentMode == AgentHudMode.Observing || currentMode == AgentHudMode.Thinking || currentMode == AgentHudMode.Background) &&
                 currentBox.Width >= 32 && currentBox.Height >= 32) {
                 var nextPt = AgentHudStyle.ScanPoint(currentBox, currentMode == AgentHudMode.Thinking ? pulseTick / 2 : pulseTick);
                 PositionCursorWindowOnUi(nextPt, null, false);

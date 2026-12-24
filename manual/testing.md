@@ -15,7 +15,7 @@ The Practice checks distinguish pointing, discussion, refusals and explicit edit
 
 ## Test the MCP server and DeepSeek Harness plugin
 
-Run `.\build.ps1 -TestMcp` to build `OpenSkydive.Mcp.exe` and run 57 offline JSON-RPC protocol, framing, schema, autonomous session/launch/verify_after, visual HUD capability, clipboard-isolation, validation and `--print-config` checks via `McpTests.exe`. Run `node --test integrations/dsh-plugin/test/plugin.test.mjs` to test the DeepSeek Harness Cordis plugin (11 tools over mocked MCP server on all platforms, plus live Windows stdio E2E checks against `dist\OpenSkydive.Mcp.exe` when present). Run `.\scripts\install-agent.ps1 -Target all -DryRun` to verify Antigravity, Gemini CLI, DSH, Codex and Claude configuration generation without modifying user settings.
+Run `.\build.ps1 -TestMcp` to build `OpenSkydive.Mcp.exe` and run 61 offline JSON-RPC protocol, framing, schema, zero-mouse background / split-screen docking (`skydive_dock`), autonomous session/launch/verify_after, 5-state visual HUD capability, clipboard-isolation, validation and `--print-config` checks via `McpTests.exe`. Run `node --test integrations/dsh-plugin/test/plugin.test.mjs` to test the DeepSeek Harness Cordis plugin (12 tools over mocked MCP server on all platforms, plus live Windows stdio E2E checks against `dist\OpenSkydive.Mcp.exe` when present). Run `.\scripts\install-agent.ps1 -Target all -Approval auto -Background -DryRun` to verify Antigravity, Gemini CLI, DSH, Codex and Claude configuration generation without modifying user settings.
 
 ## Test the console helper in isolation
 
@@ -71,7 +71,8 @@ The speech test passes three synthesized commands through Windows recognition in
 - [SpeechFlow.cs](../src/SpeechFlow.cs) separates temporary, read-only preview labels from final commands.
 - [WindowPicker.cs](../src/WindowPicker.cs) lets the user select a window with a deliberate click.
 - [Ink.cs](../src/Ink.cs) places a click-through guide over the target.
-- [AgentOverlay.cs](../src/AgentOverlay.cs) renders the click-through target-window status frame (Observing / Review / AI Active) and flashing jet-black AI virtual cursor with click ripples across both GUI and MCP.
+- [AgentOverlay.cs](../src/AgentOverlay.cs) renders the click-through 5-state target-window status frame (`Observing` / `Background` / `Thinking` / `Review` / `AI Active`) and flashing jet-black AI virtual cursor with click ripples across both GUI and MCP.
+- [BackgroundInput.cs](../src/BackgroundInput.cs) and [WindowDock.cs](../src/WindowDock.cs) implement zero-mouse, zero-focus-steal UIA-pattern + Win32 `PostMessage` dispatch and non-activating split-screen AI lane docking (`skydive_dock`) with saved-bounds restore.
 - [Practice.cs](../src/Practice.cs) drives the sample chart.
 - [ChartRequest.cs](../src/ChartRequest.cs) recognizes English and Chinese chart commands.
 - [OfficeFlow.cs](../src/OfficeFlow.cs) previews the change, waits for approval and checks focus.

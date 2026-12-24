@@ -162,48 +162,58 @@ OpenSkydive 不会保存文档。Office 自带的自动保存、加载项或事�
 `OpenSkydive.Mcp.exe` 通过标准 JSON-RPC 2.0 MCP stdio 协议（同时兼容换行分隔 JSON 与 `Content-Length` 帧协议，支持 `2024-11-05` 至 `2025-11-25` 协议版本）对外提供 OpenSkydive 原生 Windows 能力，运行时不依赖 Python 或 Node.js。
 
 ```powershell
-.\OpenSkydive.Mcp.exe --capabilities
-.\OpenSkydive.Mcp.exe --print-config gemini
-.\OpenSkydive.Mcp.exe --print-config antigravity
-.\OpenSkydive.Mcp.exe --print-config dsh
-.\OpenSkydive.Mcp.exe --print-config codex
-.\OpenSkydive.Mcp.exe --print-config claude
+.\OpenSkydive.Mcp.exe --capabilities --background
+.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config antigravity --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config gemini --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config dsh --approval auto --background
+.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background
 ```
 
 ### 各智能体接入方式
 
-- **Antigravity：** 运行 `.\scripts\install-agent.ps1 -Target antigravity`（可先加 `-DryRun` 预演），将插件包（`plugin.json`、`mcp_config.json`、`SKILL.md`）安装到 `~/.gemini/config/plugins/openskydive-windows`。
-- **Gemini CLI：** 运行 `.\scripts\install-agent.ps1 -Target gemini` 将 `openskydive-windows` 写入 `~/.gemini/settings.json`，或直接通过仓库根目录的 `gemini-extension.json` 作为 Gemini CLI 扩展安装。
-- **DeepSeek Harness (DSH)：** 执行 `dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main` 安装原生 Cordis 插件（注册 9 个 `openskydive_*` 工具并通过持久 stdio 桥接 `OpenSkydive.Mcp.exe`，需 Windows 与 Node.js 22+）。若可执行文件不在 `dist\` 下，可设置环境变量 `OPENSKYDIVE_MCP_EXE` 或插件配置 `executablePath`。
-- **Codex CLI 与 Claude Code：** 运行 `--print-config codex` 或 `--print-config claude` 复制对应配置即可接入。
+- **Codex CLI（推荐后台零鼠标模式）：** 运行 `.\OpenSkydive.Mcp.exe --print-config codex --approval auto --background`（或 `.\scripts\install-agent.ps1 -Target codex -Approval auto -Background -DryRun`），直接获得带后台零鼠标参数的 TOML 配置，避免 Codex 操作应用时和你抢鼠标、抢编辑器焦点。
+- **Antigravity：** 运行 `.\scripts\install-agent.ps1 -Target antigravity -Approval auto -Background`（可先加 `-DryRun` 预演），将插件包（`plugin.json`、`mcp_config.json`、`SKILL.md`）安装到 `~/.gemini/config/plugins/openskydive-windows`。
+- **Gemini CLI：** 运行 `.\scripts\install-agent.ps1 -Target gemini -Approval auto -Background` 将 `openskydive-windows` 写入 `~/.gemini/settings.json`，或直接通过仓库根目录的 `gemini-extension.json` 作为 Gemini CLI 扩展安装。
+- **DeepSeek Harness (DSH)：** 执行 `dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main` 安装原生 Cordis 插件（注册 12 个 `openskydive_*` 工具并通过持久 stdio 桥接 `OpenSkydive.Mcp.exe`；在插件配置中开启 `background: true` 即可默认走后台零鼠标模式，需 Windows 与 Node.js 22+）。若可执行文件不在 `dist\` 下，可设置环境变量 `OPENSKYDIVE_MCP_EXE` 或插件配置 `executablePath`。
+- **Claude Code：** 运行 `.\OpenSkydive.Mcp.exe --print-config claude --approval auto --background` 并执行输出的 `claude mcp add` 命令。
 
 ### MCP 工具清单
 
 | 工具名 | 用途 | 安全边界 |
 | --- | --- | --- |
-| `skydive_status` | 系统、DPI、本机 OCR 语言、语音识别器、自主会话与双按 Esc 状态、视觉 HUD 与审批策略 | 只读 |
-| `skydive_session` | 管理 LLM 自主推进会话（`start` / `thinking` / `status` / `end` / `resume`），思考间隙保持黑色 AI 光标与蓝框常显 | 启用全局双按 `Esc` 急停锁与空闲自动释放 |
-| `skydive_launch_app` | 启动或复用核验内置应用（`notepad`、`calc`、`mspaint`、`excel`、`powerpnt`、`winword`、`msedge`、`chrome`、`wechat`、`qq`、`practice`） | 仅允许核验目录程序，拦截任意路径与终端 |
+| `skydive_status` | 系统、工作区、DPI、本机 OCR 语言、语音识别器、默认交互模式、已停靠窗口数、自主会话与双按 Esc 状态、视觉 HUD 与审批策略 | 只读 |
+| `skydive_session` | 管理 LLM 自主推进会话（`start` / `thinking` / `status` / `end` / `resume`），支持 `mode`（`background`/`foreground`）与可选 `dock` + `ratio` | 启用全局双按 `Esc` 急停锁与空闲自动释放 |
+| `skydive_dock` | 不抢焦点的分屏 AI 专属区停靠（`dock` / `restore` / `restore_all` / `status`），支持 8 个区域（`right`、`left`、`top_right`、`bottom_right`、`top_left`、`bottom_left`、`top`、`bottom`，占比 `0.25..0.75`） | 使用 `SWP_NOACTIVATE` 不抢前台焦点，自动记录原位置供一键还原 |
+| `skydive_launch_app` | 启动或复用核验内置应用（`notepad`、`calc`、`mspaint`、`excel`、`powerpnt`、`winword`、`msedge`、`chrome`、`wechat`、`qq`、`practice`），支持启动即停靠并保持后台（`dock`、`ratio`、`background: true`） | 仅允许核验目录程序；`background: true` 时自动归还用户原前台焦点 |
 | `skydive_preflight_chat` | QQ/微信多开与隐藏/跨桌面窗口预检 | 只读，不读标题与聊天，不弹 HUD |
 | `skydive_list_windows` | 列出可操作的顶层窗口与位置 | 排除终端与密码工具 |
 | `skydive_list_apps` | 列出已核验内置/已安装/商店应用 | 只读 |
 | `skydive_inspect_window` | Windows UI Automation (UIA) 控件树（`0..1000` 坐标） | 只读，过滤密码框 |
 | `skydive_read_text` | 本机 Windows OCR 读字，支持 QQ/微信群名筛选 | 纯本机，零上传 |
-| `skydive_observe_window` | 被动截取窗口 PNG（`<=1440px`）并可选附带 UIA 与 OCR | 非侵入式 `PrintWindow` |
+| `skydive_observe_window` | 被动截取窗口 PNG（`<=1440px`）并可选附带 UIA 与 OCR | 非侵入式 `PrintWindow`，即使目标被遮挡也能读取 |
 | `skydive_guide_overlay` | 在目标窗口上绘制鼠标穿透的指引圆环、黑色 AI 箭头或备注 | 仅视觉指引，不接管键鼠 |
-| `skydive_act` | `click`、`doubleclick`、`rightclick`、`drag`、`type`（支持先点控件/坐标再输入）、`key`、`scroll`、`wait`、`restore`、`office_chart` | 支持 `verify_after` 与 `dry_run`；禁止剪贴板粘贴（`ctrl+v`）与密码框；用户动键鼠或双按 `Esc` 即让出 |
+| `skydive_act` | `click`、`doubleclick`、`rightclick`、`drag`、`type`（支持先点控件/坐标再输入）、`key`、`scroll`、`wait`、`restore`、`office_chart` | 支持 `mode`（`background`/`foreground`）、`allow_foreground_fallback`、`verify_after`、`dry_run`；禁止剪贴板粘贴（`ctrl+v`）与密码框；用户动键鼠或双按 `Esc` 即让出 |
 
-需要由 LLM 连续自主推进（类似 Skydive 无需人工逐次点弹窗）时可传 `--approval auto`；无论 `ask` 还是 `auto` 模式，排除列表、禁止剪贴板粘贴、密码框拦截、用户物理键鼠让出、四态黑色 AI 光标提示层和全局双按 `Esc` 急停锁均保持生效。
+### 后台零鼠标模式与诚实的 Win32 边界
 
-### 实时闪烁黑色 AI 光标与接管状态框
+启动 `OpenSkydive.Mcp.exe` 时加 `--background`（或在 `skydive_session` / `skydive_act` 中传 `mode: "background"`），即可让 AI 在右侧分屏区（`skydive_dock`）甚至在你全屏工作窗口的背后完成操作，不打断你的键盘和鼠标：
 
-`OpenSkydive.exe` 与 `OpenSkydive.Mcp.exe` 在查看、思考或操作任意非排除目标窗口（如 QQ、微信、计算器、记事本、Excel、浏览器）时，都会显示完全鼠标穿透、不抢焦点的 WPF 状态层（`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）：
+- **后台执行链路**：点击、打字、单键按键（`enter`、`tab`、方向键、`escape`、`backspace` 等）、滚动与 Office 图表直编走 UIA 语义模式（`InvokePattern`、`TogglePattern`、`SelectionItemPattern`、`ExpandCollapsePattern`、`ValuePattern`、`ScrollPattern`，并自动把 WPF/UWP 按钮内部的文本节点提升至父级可交互按钮）、Win32 `PostMessage` 客户区消息以及原生 Office COM。此路径绝不调用 `SetCursorPos`、`SendInput` 或 `SetForegroundWindow`，只在目标窗口上方驱动鼠标穿透的黑色 AI 虚拟光标。
+- **诚实边界**：指针拖动（`drag`）和组合快捷键（`ctrl+...`、`shift+...`）依赖前台输入状态，因此后台模式会诚实返回 `background_unsupported`（`stole_focus: false`），除非你显式传 `mode: "foreground"` 或 `allow_foreground_fallback: true`。部分 UWP 控件（如 Windows 11 计算器）调用 `InvokePattern` 后可能短暂自激活，OpenSkydive 会自动检测并归还你原来的前台焦点。少数游戏、DirectInput 或纯自绘界面可能会忽略后台消息。
+
+需要由 LLM 连续自主推进时可传 `--approval auto`（可与 `--background` 组合）；无论何种模式，排除列表、禁止剪贴板粘贴、密码框拦截、用户物理键鼠让出、五态黑色 AI 光标提示层和全局双按 `Esc` 急停锁均保持生效。
+
+### 实时闪烁黑色 AI 光标与五态状态框
+
+`OpenSkydive.exe` 与 `OpenSkydive.Mcp.exe` 在查看、后台运行、思考或前台操作任意非排除目标窗口时，都会显示完全鼠标穿透、不抢焦点的 WPF 状态层（`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`）：
 
 - **闪烁黑色 AI 虚拟光标**：纯黑箭头（`#0B0F17`）+ 亮白描边 + 脉冲闪烁光环 + 轨迹尾迹 + 点击波纹与 `AI` 标签，一眼区分你自己的白色 Windows 系统鼠标。
 - **正在查看（翠绿边框）**：执行 UIA 控件读取（`skydive_inspect_window`）、本机 Windows OCR（`skydive_read_text`、界面读字）或窗口截屏观测（`skydive_observe_window`、视觉模式）时提示只读状态，你的键鼠保持完全自由。
-- **AI 自主推进中 · 思考（湛蓝边框）**：通过 `skydive_session` 在 LLM 多轮推理间隙持续显示，让黑色 AI 光标稳定可见，避免思考空档期突然消失造成困惑。
+- **AI 后台运行（青绿边框）**：后台零鼠标会话与动作期间常驻显示（`不抢鼠标与焦点 · 双按 Esc 停止`），仅移动虚拟黑色光标，不触碰物理鼠标。
+- **AI 自主推进中 · 思考（湛蓝边框）**：前台 `skydive_session` 在 LLM 多轮推理间隙持续显示，让黑色 AI 光标稳定可见。
 - **等待确认（琥珀虚线边框）**：等待审批弹窗确认期间，将黑色 AI 光标锁定在拟点击位置供核对。
-- **AI 接管中（橙红脉冲边框）**：执行点击、拖动、滚动、输入文字、按键或 Office 图表修改时实时显示并提示“动鼠标或双按 Esc 立即接管”；1 秒内双按 `Esc` 立即中断动作、隐藏黑色光标、短暂提示已停止并锁存 `stopped_by_user`。
+- **AI 接管中（橙红脉冲边框）**：前台执行点击、拖动、滚动、输入文字或按键时实时显示并提示“动鼠标或双按 Esc 立即接管”；1 秒内双按 `Esc` 立即中断动作、隐藏黑色光标、短暂提示已停止并锁存 `stopped_by_user`。
 - **零内容预检保持静默**：`OpenSkydive.Check.exe` 与 `skydive_preflight_chat` 不唤醒窗口、不显示提示层。无人值守场景可传 `--no-visual-hud`（或在 DSH 插件配置 `visualHud: false`）关闭视觉提示层。
 
 ### 框选区域后用中文语音提问

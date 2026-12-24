@@ -25,6 +25,7 @@ namespace DeskPilot
             public McpGuideRequest LastGuide;
             public McpLaunchRequest LastLaunch;
             public McpSessionRequest LastSession;
+            public McpDockRequest LastDock;
 
             public McpToolOutput Status()
             {
@@ -35,7 +36,12 @@ namespace DeskPilot
             public McpToolOutput Session(McpSessionRequest req)
             {
                 LastSession = req;
-                return new McpToolOutput { Data = new { status = req.Action == "start" ? "session_started" : req.Action, active = req.Action == "start" || req.Action == "thinking", goal = req.Goal } };
+                return new McpToolOutput { Data = new { status = req.Action == "start" ? "session_started" : req.Action, active = req.Action == "start" || req.Action == "thinking", mode = req.Mode, dock = req.Dock, goal = req.Goal } };
+            }
+            public McpToolOutput DockWindow(McpDockRequest req)
+            {
+                LastDock = req;
+                return new McpToolOutput { Data = new { status = req.Action == "dock" ? "docked" : req.Action, zone = req.Zone, ratio = req.Ratio, stole_focus = false } };
             }
             public McpToolOutput LaunchApp(McpLaunchRequest req)
             {
@@ -111,26 +117,28 @@ namespace DeskPilot
             var backend = new FakeBackend();
 
             // 1. Capabilities and --print-config for all 5 agent clients
-            var caps = Parse(McpProtocol.CapabilitiesJson("ask"));
-            Assert((string)caps["schema"] == "openskydive.mcp.v1" && (string)caps["version"] == "0.10.0", "Capabilities schema and version");
+            var caps = Parse(McpProtocol.CapabilitiesJson("ask", true, true));
+            Assert((string)caps["schema"] == "openskydive.mcp.v1" && (string)caps["version"] == "0.11.0", "Capabilities schema and version");
+            Assert((string)caps["default_interaction_mode"] == "background", "Capabilities reflect --background default interaction mode");
             var hudCaps = (Dictionary<string, object>)caps["visual_hud"];
             Assert((bool)hudCaps["enabled"] && (bool)hudCaps["black_ai_cursor"] && (bool)hudCaps["window_status_frame"] &&
-                (bool)hudCaps["click_through"] && ((object[])hudCaps["modes"]).Length == 4,
-                "Capabilities advertise click-through black AI cursor and 4-state window status HUD");
+                (bool)hudCaps["click_through"] && ((object[])hudCaps["modes"]).Length == 5,
+                "Capabilities advertise click-through black AI cursor and 5-state window status HUD");
             var autoCaps = (Dictionary<string, object>)caps["autonomous_runtime"];
             Assert((bool)autoCaps["session_hud"] && (bool)autoCaps["global_double_esc_stop"] &&
-                (bool)autoCaps["verify_after"] && (bool)autoCaps["launch_verified_apps"],
-                "Capabilities advertise autonomous LLM runtime features");
+                (bool)autoCaps["verify_after"] && (bool)autoCaps["launch_verified_apps"] &&
+                (bool)autoCaps["zero_mouse_background"] && (bool)autoCaps["split_screen_docking"],
+                "Capabilities advertise autonomous LLM runtime + zero-mouse background + split-screen docking");
             var capsNoHud = Parse(McpProtocol.CapabilitiesJson("ask", false));
             Assert(!(bool)((Dictionary<string, object>)capsNoHud["visual_hud"])["enabled"],
                 "Capabilities reflect --no-visual-hud override");
-            Assert(((object[])caps["tools"]).Length == 11, "Eleven MCP tools advertised");
+            Assert(((object[])caps["tools"]).Length == 12, "Twelve MCP tools advertised");
             foreach (var client in new[] { "gemini", "antigravity", "dsh", "codex", "claude", "all" }) {
                 string cfg = McpProtocol.PrintConfig(client, @"D:\Apps\OpenSkydive.Mcp.exe", "ask");
                 Assert(!String.IsNullOrWhiteSpace(cfg) && cfg.Contains("OpenSkydive.Mcp.exe"), "PrintConfig supports " + client);
             }
             Assert(McpProtocol.PrintConfig("dsh", "OpenSkydive.Mcp.exe", "ask").Contains("dsh plugin --profile web add"), "DSH config includes plugin install command");
-            Assert(McpProtocol.PrintConfig("codex", "OpenSkydive.Mcp.exe", "auto").Contains("\"--approval\",\"auto\""), "Codex config forwards auto approval args");
+            Assert(McpProtocol.PrintConfig("codex", "OpenSkydive.Mcp.exe", "auto", true).Contains("\"--approval\",\"auto\",\"--background\""), "Codex config forwards auto + background args");
             Assert(McpProtocol.PrintConfig("unknown-client", "OpenSkydive.Mcp.exe", "ask") == null, "Reject unknown print-config client");
 
             // 2. Protocol version negotiation across supported versions + fallback
@@ -156,7 +164,7 @@ namespace DeskPilot
             Assert(ping.ContainsKey("result"), "Ping returns result");
             var list = Parse(McpProtocol.HandleJsonRpc(backend, "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/list\"}"));
             var tools = (object[])((Dictionary<string, object>)list["result"])["tools"];
-            Assert(tools.Length == 11, "tools/list returns 11 tools");
+            Assert(tools.Length == 12, "tools/list returns 12 tools");
             var unknown = Parse(McpProtocol.HandleJsonRpc(backend, "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"nonexistent/method\"}"));
             Assert((int)((Dictionary<string, object>)unknown["error"])["code"] == -32601, "Unknown method returns -32601");
             var malformed = Parse(McpProtocol.HandleJsonRpc(backend, "{not valid json"));
@@ -166,15 +174,22 @@ namespace DeskPilot
             var st = CallTool(backend, 10, "skydive_status", new Dictionary<string, object>());
             Assert(!(bool)((Dictionary<string, object>)st["result"])["isError"], "skydive_status succeeds");
 
-            var sesStart = CallTool(backend, 101, "skydive_session", new { action = "start", hwnd = "1024", goal = "Compute 7x8", idle_timeout_ms = 20000 });
-            Assert(!(bool)((Dictionary<string, object>)sesStart["result"])["isError"] && backend.LastSession.Goal == "Compute 7x8", "skydive_session start succeeds");
+            var sesStart = CallTool(backend, 101, "skydive_session", new { action = "start", hwnd = "1024", goal = "Compute 7x8", mode = "background", dock = "right", ratio = 0.4, idle_timeout_ms = 20000 });
+            Assert(!(bool)((Dictionary<string, object>)sesStart["result"])["isError"] && backend.LastSession.Goal == "Compute 7x8" && backend.LastSession.Mode == "background" && backend.LastSession.Dock == "right", "skydive_session start with background + dock succeeds");
             var sesEnd = CallTool(backend, 102, "skydive_session", new { action = "end" });
             Assert(!(bool)((Dictionary<string, object>)sesEnd["result"])["isError"], "skydive_session end succeeds");
             var badSes = CallTool(backend, 103, "skydive_session", new { action = "start" });
             Assert((bool)((Dictionary<string, object>)badSes["result"])["isError"], "skydive_session start requires hwnd or app");
 
-            var launch = CallTool(backend, 104, "skydive_launch_app", new { app = "calc", reuse_existing = true, dry_run = true });
-            Assert(!(bool)((Dictionary<string, object>)launch["result"])["isError"] && backend.LastLaunch.App == "calc" && backend.LastLaunch.DryRun, "skydive_launch_app dry_run succeeds");
+            var dockOk = CallTool(backend, 106, "skydive_dock", new { action = "dock", hwnd = "1024", zone = "right", ratio = 0.35 });
+            Assert(!(bool)((Dictionary<string, object>)dockOk["result"])["isError"] && backend.LastDock.Zone == "right" && Math.Abs(backend.LastDock.Ratio - 0.35) < 0.01, "skydive_dock right zone succeeds");
+            var dockRestore = CallTool(backend, 107, "skydive_dock", new { action = "restore_all" });
+            Assert(!(bool)((Dictionary<string, object>)dockRestore["result"])["isError"], "skydive_dock restore_all succeeds");
+            var badDock = CallTool(backend, 108, "skydive_dock", new { action = "dock", hwnd = "1024", zone = "center" });
+            Assert((bool)((Dictionary<string, object>)badDock["result"])["isError"], "skydive_dock rejects invalid zone");
+
+            var launch = CallTool(backend, 104, "skydive_launch_app", new { app = "calc", dock = "right", background = true, reuse_existing = true, dry_run = true });
+            Assert(!(bool)((Dictionary<string, object>)launch["result"])["isError"] && backend.LastLaunch.App == "calc" && backend.LastLaunch.Dock == "right" && backend.LastLaunch.Background && backend.LastLaunch.DryRun, "skydive_launch_app dry_run with dock+background succeeds");
             var badLaunch = CallTool(backend, 105, "skydive_launch_app", new { app = "" });
             Assert((bool)((Dictionary<string, object>)badLaunch["result"])["isError"], "skydive_launch_app requires non-empty app");
 
@@ -208,9 +223,9 @@ namespace DeskPilot
             var badGuide = CallTool(backend, 20, "skydive_guide_overlay", new { hwnd = "1024", kind = "point" });
             Assert((bool)((Dictionary<string, object>)badGuide["result"])["isError"], "skydive_guide_overlay requires control or x/y");
 
-            var actDry = CallTool(backend, 21, "skydive_act", new { hwnd = "1024", action = "click", control = "Bar chart", verify_after = true, dry_run = true });
-            Assert(!(bool)((Dictionary<string, object>)actDry["result"])["isError"] && backend.LastAct.DryRun && backend.LastAct.VerifyAfter && backend.LastAct.Control == "Bar chart",
-                "skydive_act supports UIA control + verify_after + dry_run");
+            var actDry = CallTool(backend, 21, "skydive_act", new { hwnd = "1024", action = "click", control = "Bar chart", mode = "background", verify_after = true, dry_run = true });
+            Assert(!(bool)((Dictionary<string, object>)actDry["result"])["isError"] && backend.LastAct.DryRun && backend.LastAct.Mode == "background" && backend.LastAct.VerifyAfter && backend.LastAct.Control == "Bar chart",
+                "skydive_act supports background mode + UIA control + verify_after + dry_run");
             var actTypeClick = CallTool(backend, 211, "skydive_act", new { hwnd = "1024", action = "type", control = "Search", text = "hello", dry_run = true });
             Assert(!(bool)((Dictionary<string, object>)actTypeClick["result"])["isError"] && backend.LastAct.Control == "Search" && backend.LastAct.Text == "hello",
                 "skydive_act supports click-before-type");

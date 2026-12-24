@@ -19,6 +19,7 @@ namespace DeskPilot
             bool showCapabilities = false;
             bool zh = false;
             bool visualHud = true;
+            bool backgroundDefault = false;
 
             for (int i = 0; i < args.Length; i++) {
                 string a = args[i];
@@ -32,6 +33,10 @@ namespace DeskPilot
                     visualHud = false;
                 } else if (a == "--visual-hud") {
                     visualHud = true;
+                } else if (a == "--background") {
+                    backgroundDefault = true;
+                } else if (a == "--foreground") {
+                    backgroundDefault = false;
                 } else if (a == "--stdio") {
                     // Default mode.
                 } else if (a == "--approval" && i + 1 < args.Length) {
@@ -52,13 +57,13 @@ namespace DeskPilot
             Ui.Zh = zh;
 
             if (showCapabilities) {
-                Console.Out.WriteLine(McpProtocol.CapabilitiesJson(approval, visualHud));
+                Console.Out.WriteLine(McpProtocol.CapabilitiesJson(approval, visualHud, backgroundDefault));
                 return 0;
             }
 
             if (printClient != null) {
                 string exe = Assembly.GetExecutingAssembly().Location;
-                string cfg = McpProtocol.PrintConfig(printClient, exe, approval);
+                string cfg = McpProtocol.PrintConfig(printClient, exe, approval, backgroundDefault);
                 if (cfg == null) {
                     Console.Error.WriteLine("Unknown client '" + printClient + "'. Use gemini, antigravity, dsh, codex, claude, or all.");
                     return 2;
@@ -67,7 +72,7 @@ namespace DeskPilot
                 return 0;
             }
 
-            using (var backend = new WindowsMcpBackend(approval, visualHud))
+            using (var backend = new WindowsMcpBackend(approval, visualHud, backgroundDefault))
             using (var stdin = Console.OpenStandardInput())
             using (var stdout = Console.OpenStandardOutput()) {
                 McpProtocol.ServeLoop(backend, stdin, stdout);

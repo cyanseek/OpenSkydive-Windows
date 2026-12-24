@@ -63,6 +63,40 @@ namespace DeskPilot
             Assert(thEn.StatusText.Contains("AI Autonomous") && thEn.HintText.Contains("Esc"),
                 "Thinking HUD spec (EN)");
 
+            var bgZh = AgentHudStyle.Describe(AgentHudMode.Background, "CalculatorApp", "点击", true);
+            Assert(bgZh.AccentHex == "#18D4C4" && !bgZh.DashedBorder && bgZh.StatusText.Contains("AI 后台运行") && bgZh.HintText.Contains("不抢鼠标"),
+                "Background zero-mouse HUD spec (ZH)");
+            var bgEn = AgentHudStyle.Describe(AgentHudMode.Background, "CalculatorApp", "Click", false);
+            Assert(bgEn.StatusText.Contains("AI Background") && bgEn.HintText.Contains("Mouse & focus free"),
+                "Background zero-mouse HUD spec (EN)");
+
+            // Split-screen AI lane geometry tests (including negative monitor coords & ratio clamping)
+            var work = new Native.Box { left = 0, top = 0, right = 1920, bottom = 1040 };
+            var right40 = WindowDock.ComputeRect(work, "right", 0.40);
+            Assert(right40.left == 1152 && right40.right == 1920 && right40.top == 0 && right40.bottom == 1040 && right40.Width == 768,
+                "WindowDock right 40% reserves left 60% for user");
+            var left35 = WindowDock.ComputeRect(work, "left", 0.35);
+            Assert(left35.left == 0 && left35.Width == 672 && left35.Height == 1040,
+                "WindowDock left 35% computes exact slice");
+            var topRight = WindowDock.ComputeRect(work, "top_right", 0.40);
+            Assert(topRight.left == 1152 && topRight.top == 0 && topRight.bottom == 520,
+                "WindowDock top_right occupies upper right quadrant");
+            var clampedSmall = WindowDock.ComputeRect(work, "right", 0.05);
+            Assert(clampedSmall.Width == 480, "WindowDock clamps minimum ratio to 25%");
+            var negWork = new Native.Box { left = -1920, top = 0, right = 0, bottom = 1040 };
+            var negRight = WindowDock.ComputeRect(negWork, "right", 0.40);
+            Assert(negRight.right == 0 && negRight.left == -768, "WindowDock handles negative-coordinate secondary monitor");
+            Assert(WindowDock.IsValidZone("right") && WindowDock.IsValidZone("bottom_right") && !WindowDock.IsValidZone("center"),
+                "WindowDock validates supported zones");
+
+            // Background keyboard honesty checks (single keys allowed, modifiers & clipboard blocked in background)
+            Assert(BackgroundInput.SupportsKeyInBackground("enter") && BackgroundInput.SupportsKeyInBackground("tab") &&
+                BackgroundInput.SupportsKeyInBackground("f5"),
+                "BackgroundInput allows single keys");
+            Assert(!BackgroundInput.SupportsKeyInBackground("ctrl+s") && !BackgroundInput.SupportsKeyInBackground("shift+tab") &&
+                !BackgroundInput.SupportsKeyInBackground("ctrl+v"),
+                "BackgroundInput honestly requires foreground for modifiers and blocks clipboard paste");
+
             // 3. Multi-DPI and negative multi-monitor coordinate transforms
             var negBox = new Native.Box { left = -1440, top = -288, right = -480, bottom = 576 };
             var dip150 = AgentHudStyle.ToDip(negBox, 144.0, 144.0);
