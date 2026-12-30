@@ -10,6 +10,9 @@ const read = file => fs.readFileSync(path.join(docs, file), 'utf8');
 const sitemap = read('sitemap.xml');
 const seen = new Set();
 const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), m => m[1]);
+// The release archive is built from the tagged source before updating the web
+// verifier. Pass that exact ZIP to independently check both pins before pushing.
+const releaseZip = process.argv[2] ? fs.readFileSync(process.argv[2]) : null;
 
 for (const url of urls) {
   assert(url.startsWith(root) && !seen.has(url), url);
@@ -129,7 +132,7 @@ for (const zh of [false, true]) {
   for (const page of [commandsPage, guide, read(lang + 'index.html'), ...routes]) {
     assert(page.includes(zh ? '打开后读字' : 'Read text after opening'));
   }
-  assert(guide.includes('PID 1234') && guide.includes('guide.js?v=130'));
+  assert(guide.includes('PID 1234') && guide.includes('guide.js?v=140'));
   const phrases = Array.from(commandsPage.matchAll(/<code>([^<>]+)<\/code><button class="copy-line" type="button" hidden/g), m => m[1]);
   assert.deepEqual(phrases, zh ?
     ['读取窗口文字','读取字符映射表窗口文字','读取计算器文字','查看微信群名','查看 QQ 群名','把时钟打开','打开应用列表'] :
@@ -151,12 +154,19 @@ for (const zh of [false, true]) {
   assert(guide.includes('id="store"') && prep.includes("'#store'"));
   assert(guide.includes(zh ? '把时钟打开' : 'Open Clock'));
   assert(guide.includes(zh ? '快捷方式' : 'shortcut'));
-  assert(prep.includes("'#apps'") && prep.includes('v0.13.0'));
+  assert(prep.includes("'#apps'") && prep.includes('v0.14.0'));
   assert(guide.includes('clips/cursor.' + (zh ? 'zh' : 'en') + '.mp4'));
   assert.equal(guide.includes('id="listen"'), zh);
   assert(guide.includes('hreflang="' + (zh ? 'en' : 'zh-CN') + '" href="' + root + other + 'windows/"'));
-  assert(guide.includes('v0.13.0/OpenSkydive-Windows.zip.sha256'));
-  assert.match(guide, /data-bytes="4846940">ed9c18e11ab70d8613b31efda82565396d0e792806c312100d93403c7024ba15</);
+  assert(guide.includes('v0.14.0/OpenSkydive-Windows.zip.sha256'));
+  const pin = guide.match(/id="expected" data-bytes="([1-9][0-9]*)">([a-f0-9]{64})<\/code>/);
+  assert(pin, 'Missing release byte count or SHA-256');
+  assert.equal(Number(pin[1]), 4856616);
+  assert.equal(pin[2], 'dc8def5958fd7599719c613d1f8f9c173c95e60a1ca369f86f93a998499db769');
+  if (releaseZip) {
+    assert.equal(Number(pin[1]), releaseZip.length);
+    assert.equal(pin[2], crypto.createHash('sha256').update(releaseZip).digest('hex'));
+  }
   assert(!guide.includes('<form') && !guide.includes(' autoplay'));
   if (!zh) assert.doesNotMatch(guide.replace('简体中文', ''), /\p{Script=Han}/u);
   assert(prep.includes("const sourceHash = '" + checksum + "'"));
