@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { apply, OpenSkydiveMcpBridge, resolveMcpExecutable } from '../src/index.mjs'
+import { apply, createOpenSkydiveTools, OpenSkydiveMcpBridge, resolveMcpExecutable } from '../src/index.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..', '..', '..')
@@ -38,6 +38,14 @@ test('DSH Cordis plugin registers all 12 tools, forwards image blocks, handles a
     assert.ok(registered.has('openskydive_preflight_chat'))
     assert.ok(registered.has('openskydive_observe_window'))
     assert.ok(registered.has('openskydive_act'))
+    const args = registered.get('openskydive_act').parameters.properties
+    assert.equal(args.element_ref.type, 'string')
+    assert.equal(args.scroll_steps.maximum, 12)
+    assert.equal(args.steps.items.properties.scroll_steps.minimum, 1)
+    for (const action of ['invoke', 'check', 'uncheck', 'select', 'expand', 'collapse', 'set_value']) {
+      assert.ok(args.action.enum.includes(action))
+      assert.ok(!args.steps.items.properties.action.enum.includes(action))
+    }
 
     const sesRes = await registered.get('openskydive_session').execute({ action: 'start', hwnd: '1024', mode: 'background', dock: 'right', goal: 'Test loop' })
     assert.equal(sesRes.ok, true)
@@ -138,11 +146,20 @@ test(
     try {
       const tools = await bridge.listTools()
       assert.equal(tools.tools.length, 12)
+      const live = tools.tools.find(t => t.name === 'skydive_act').inputSchema.properties
+      const plugin = createOpenSkydiveTools(bridge).find(t => t.name === 'openskydive_act').parameters.properties
+      assert.deepEqual(plugin.action.enum, live.action.enum)
+      assert.equal(plugin.element_ref.type, live.element_ref.type)
+      for (const scope of [props => props, props => props.steps.items.properties]) {
+        for (const key of ['minimum', 'maximum']) {
+          assert.equal(scope(plugin).scroll_steps[key], scope(live).scroll_steps[key])
+        }
+      }
 
       const st = await bridge.callTool('skydive_status', {})
       assert.equal(st.isError, false)
       assert.equal(st.data.status, 'ready')
-      assert.equal(st.data.version, '0.13.0')
+      assert.equal(st.data.version, '0.14.0')
       assert.equal(typeof st.data.user_idle_ms, 'number')
       assert.equal(st.data.approval_mode, 'ask')
       assert.equal(st.data.visual_hud.enabled, true)

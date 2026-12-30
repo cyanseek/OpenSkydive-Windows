@@ -29,7 +29,7 @@ const TOOL_SPECS = [
         summary: { type: 'string', description: 'Completion summary shown in the green toast on action=end.' },
         hud_opacity: { type: 'number', minimum: 0.15, maximum: 1.0, description: 'HUD border & black cursor opacity (0.15..1.0).' },
         window_opacity: { type: 'number', minimum: 0.25, maximum: 1.0, description: 'Semi-transparent ghost opacity for target AI window (0.25..1.0).' },
-        mode: { type: 'string', enum: ['background', 'foreground'], description: 'Session interaction mode (background never moves your mouse or steals focus).' },
+        mode: { type: 'string', enum: ['background', 'foreground'], description: 'Session interaction mode (background avoids physical pointer input, but apps may activate themselves).' },
         dock: { type: 'string', enum: ['right', 'left', 'top_right', 'bottom_right', 'top_left', 'bottom_left', 'top', 'bottom'], description: 'Optional split-screen lane to dock the AI window into.' },
         ratio: { type: 'number', minimum: 0.25, maximum: 0.75, description: 'Screen slice fraction for dock (default 0.40).' },
         idle_timeout_ms: { type: 'integer', minimum: 5000, maximum: 120000, description: 'Auto-release HUD timeout in ms (default 30000).' },
@@ -123,7 +123,7 @@ const TOOL_SPECS = [
   {
     dshName: 'openskydive_inspect_window',
     mcpName: 'skydive_inspect_window',
-    description: 'Inspect one verified non-excluded window via hard-bounded Windows UI Automation (UIA) and return visible controls on the 0..1000 coordinate grid without sending screenshots.',
+    description: 'Inspect one window without a screenshot. UIA rows include available state, 0..1000 rectangles and element_ref for supported actions.',
     parameters: {
       type: 'object',
       properties: {
@@ -156,7 +156,7 @@ const TOOL_SPECS = [
   {
     dshName: 'openskydive_observe_window',
     mcpName: 'skydive_observe_window',
-    description: 'Capture one visible non-excluded Windows frame (or high-res cropped region) as a scaled PNG image with optional 0..1000 coordinate grid overlay, bounded UIA controls, and on-device OCR text+boxes.',
+    description: 'Observe one window or crop with an optional coordinate grid, UIA references and local OCR. Check image_warning. The controls_only status means no screenshot.',
     parameters: {
       type: 'object',
       properties: {
@@ -210,7 +210,7 @@ const TOOL_SPECS = [
   {
     dshName: 'openskydive_act',
     mcpName: 'skydive_act',
-    description: 'Run one verified desktop action OR an atomic multi-step batch (action=batch with steps[]) on a non-excluded Windows app. Supports ocr_text targeting, automation_id/control_type, multiline zero-clipboard type (clear_first, submit, newline_mode), wait_idle, min_idle_ms politeness guard, fast glide, and bounded verify_after (verify_controls, verify_ocr, verify_grid, verify_region).',
+    description: 'Use hwnd and a fresh element_ref for one advertised UIA action. Check effect_verified separately from screenshot_returned. Other targets support OCR, controls, four-way scroll, multiline typing, wait_idle and ordered batches. Reinspect on stale_element or outcome_unknown.',
     parameters: {
       type: 'object',
       properties: {
@@ -219,9 +219,11 @@ const TOOL_SPECS = [
         pid: { type: 'integer', minimum: 1, description: 'Optional exact process ID.' },
         action: {
           type: 'string',
-          enum: ['click', 'doubleclick', 'rightclick', 'drag', 'type', 'key', 'scroll', 'wait', 'wait_idle', 'restore', 'office_chart', 'batch'],
+          enum: ['click', 'doubleclick', 'rightclick', 'drag', 'type', 'key', 'scroll', 'wait', 'wait_idle', 'restore', 'office_chart', 'batch', 'invoke', 'check', 'uncheck', 'select', 'expand', 'collapse', 'set_value'],
           description: 'Desktop action or batch.',
         },
+        element_ref: { type: 'string', description: 'Single-use UIA reference from latest controls on this connection. Requires hwnd. No foreground fallback.' },
+        scroll_steps: { type: 'integer', minimum: 1, maximum: 12, description: 'Small increments for up/down/left/right.' },
         control: { type: 'string', description: 'Optional UIA control label.' },
         automation_id: { type: 'string', description: 'Optional exact UIA AutomationId.' },
         control_type: { type: 'string', description: 'Optional UIA ControlType filter.' },
@@ -231,14 +233,14 @@ const TOOL_SPECS = [
         y: { type: 'integer', minimum: 0, maximum: 1000 },
         x2: { type: 'integer', minimum: 0, maximum: 1000 },
         y2: { type: 'integer', minimum: 0, maximum: 1000 },
-        text: { type: 'string', description: 'Text to type (multiline up to 8192 chars), allowed key/shortcut name, scroll direction, or Office chart request.' },
+        text: { type: 'string', description: 'Text to type or set_value (multiline up to 8192 chars), allowed key/shortcut name, scroll direction, or Office chart request.' },
         clear_first: { type: 'boolean' },
         submit: { type: 'boolean' },
         newline_mode: { type: 'string', enum: ['shift_enter', 'enter', 'space'] },
         fast: { type: 'boolean' },
         wait_ms: { type: 'integer', minimum: 100, maximum: 30000, description: 'Wait duration in ms for wait/wait_idle.' },
         min_idle_ms: { type: 'integer', minimum: 0, maximum: 60000, description: 'Require user idle >= min_idle_ms before foreground input.' },
-        mode: { type: 'string', enum: ['background', 'foreground', 'auto'], description: 'Execution mode: background never moves your mouse or steals focus.' },
+        mode: { type: 'string', enum: ['background', 'foreground', 'auto'], description: 'Execution mode: background avoids physical pointer input, but apps may activate themselves.' },
         allow_foreground_fallback: { type: 'boolean', description: 'Allow fallback to foreground if background dispatch is unsupported (default false).' },
         verify_after: { type: 'boolean', description: 'Return fresh post-action screenshot and optional controls/OCR in the same call.' },
         verify_controls: { type: 'boolean', description: 'Include bounded UIA controls on verify_after (default true; set false on Chrome/Electron for fast capture).' },
@@ -269,6 +271,7 @@ const TOOL_SPECS = [
             type: 'object',
             properties: {
               action: { type: 'string', enum: ['click', 'doubleclick', 'rightclick', 'drag', 'type', 'key', 'scroll', 'wait', 'wait_idle', 'office_chart'] },
+              scroll_steps: { type: 'integer', minimum: 1, maximum: 12 },
               control: { type: 'string' },
               automation_id: { type: 'string' },
               control_type: { type: 'string' },

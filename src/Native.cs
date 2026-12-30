@@ -36,6 +36,8 @@ namespace DeskPilot
         [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(IntPtr w);
         [DllImport("user32.dll")] internal static extern bool GetWindowRect(IntPtr w, out Box rect);
+        [DllImport("user32.dll")] internal static extern bool GetClientRect(IntPtr w, out Box rect);
+        [DllImport("user32.dll")] internal static extern bool ClientToScreen(IntPtr w, ref Point point);
         [DllImport("user32.dll")] internal static extern int GetWindowThreadProcessId(IntPtr w, out int pid);
         [DllImport("user32.dll")] internal static extern bool IsWindowVisible(IntPtr w);
         [DllImport("user32.dll")] internal static extern bool IsIconic(IntPtr w);
@@ -218,7 +220,7 @@ namespace DeskPilot
                 throw new OperationCanceledException();
             target.CheckTitle();
             if (onCursor!=null) onCursor(start, true);
-            if (step.kind=="scroll") Send(MouseInput(0x800, step.text=="up" ? 360 : -360));
+            if (step.kind=="scroll") Send(MouseInput(step.Horizontal ? 0x1000 : 0x800, step.WheelDelta));
             else if (step.kind=="rightclick") Send(MouseInput(8),MouseInput(16));
             else if (step.kind=="doubleclick") Send(MouseInput(2),MouseInput(4),MouseInput(2),MouseInput(4));
             else if (step.kind=="click") Send(MouseInput(2),MouseInput(4));

@@ -45,6 +45,17 @@ namespace DeskPilot
 #endif
             Assert(Parse("Open Notepad").text=="notepad.exe","Open the system notepad");
             Assert(Parse("打开计算器").text=="calc.exe","Chinese app launch");
+            Assert(Parse("Scroll left").Horizontal && Parse("向右滚动").WheelDelta==360 &&
+                Parse("向左滚动").WheelDelta==-360 && Parse("scroll right").Horizontal,
+                "Horizontal wheel sign follows the requested direction");
+            Assert(Parse("scroll up").WheelDelta==360 && Parse("scroll down").WheelDelta==-360 &&
+                new Step("scroll","right"){ScrollSteps=1}.WheelDelta==120, "Preserve vertical defaults and single increments");
+            Invalid(new Step("scroll","diagonal"));
+            Invalid(new Step("scroll","down"){ScrollSteps=13});
+            Assert(BackgroundInput.HasPasswordStyle("Edit",0x20) && BackgroundInput.HasPasswordStyle("RICHEDIT50W",0x20) &&
+                BackgroundInput.HasPasswordStyle("WindowsForms10.EDIT.app.0",0x20), "Block password styles on native and wrapped edits");
+            Assert(!BackgroundInput.HasPasswordStyle("WindowsForms10.BUTTON.app.0",0x20) &&
+                !BackgroundInput.HasPasswordStyle("RichEdit20W",0), "Ignore unrelated styles and normal edit controls");
             Assert(Commands.Parse("open arbitrary.exe",false,false).Count==0,"Only launch listed apps");
             Assert(Parse("Type Hello THEN press Enter").text=="Hello THEN press Enter","Treat typed content as literal");
             Assert(Parse("输入世界").text=="世界","Unicode input");

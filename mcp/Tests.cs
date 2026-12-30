@@ -129,7 +129,7 @@ namespace DeskPilot
 
             // 1. Capabilities and --print-config for all 5 agent clients
             var caps = Parse(McpProtocol.CapabilitiesJson("ask", true, true, 0.55));
-            Assert((string)caps["schema"] == "openskydive.mcp.v1" && (string)caps["version"] == "0.13.0", "Capabilities schema and version");
+            Assert((string)caps["schema"] == "openskydive.mcp.v1" && (string)caps["version"] == "0.14.0", "Capabilities schema and version");
             Assert((string)caps["default_interaction_mode"] == "background", "Capabilities reflect --background default interaction mode");
             var hudCaps = (Dictionary<string, object>)caps["visual_hud"];
             Assert((bool)hudCaps["enabled"] && (bool)hudCaps["black_ai_cursor"] && (bool)hudCaps["window_status_frame"] &&
@@ -148,7 +148,10 @@ namespace DeskPilot
                 (bool)autoCaps["screenshot_region_crop"] && (bool)autoCaps["multiline_type"] &&
                 (bool)autoCaps["web_editor_focus"] && (bool)autoCaps["bounded_uia_timeout"] &&
                 (bool)autoCaps["user_idle_guard"],
-                "Capabilities advertise v0.13.0 OCR boxes/targeting, modal dialogs, batch actions, grid/crop, multiline web type, bounded UIA, and idle guard");
+                "Capabilities advertise OCR boxes/targeting, modal dialogs, batch actions, grid/crop, multiline web type, bounded UIA, and idle guard");
+            Assert((bool)autoCaps["horizontal_scroll"] && (int)autoCaps["max_scroll_steps"] == 12 &&
+                (int)autoCaps["element_ref_lifetime_seconds"] == 60 && ((object[])autoCaps["element_actions"]).Contains("set_value"),
+                "Capabilities expose reference actions, lifetime and four-way scrolling");
             var capsNoHud = Parse(McpProtocol.CapabilitiesJson("ask", false));
             Assert(!(bool)((Dictionary<string, object>)capsNoHud["visual_hud"])["enabled"],
                 "Capabilities reflect --no-visual-hud override");
@@ -282,7 +285,7 @@ namespace DeskPilot
                 }
             });
             Assert(!(bool)((Dictionary<string, object>)actBatch["result"])["isError"] && backend.LastAct.Steps != null && backend.LastAct.Steps.Length == 3 && backend.LastAct.Steps[0].OcrText == "Address" && backend.LastAct.Steps[1].ClearFirst && backend.LastAct.Steps[1].Submit,
-                "skydive_act supports multi-step atomic batch execution");
+                "skydive_act supports ordered batch execution");
             var badBatchPaste = CallTool(backend, 2123, "skydive_act", new {
                 hwnd = "1024", action = "batch", dry_run = true,
                 steps = new object[] { new { action = "key", text = "Ctrl+V" } }
@@ -302,13 +305,53 @@ namespace DeskPilot
             var actOffice = CallTool(backend, 22, "skydive_act", new { app = "excel", action = "office_chart", text = "Make it a column chart", dry_run = true });
             Assert(!(bool)((Dictionary<string, object>)actOffice["result"])["isError"], "skydive_act supports office_chart");
 
+            var reference = Guid.NewGuid().ToString("N");
+            foreach (var verb in new[] { "invoke", "check", "uncheck", "select", "expand", "collapse" }) {
+                var request = CallTool(backend, 230, "skydive_act", new { hwnd = "1024", pid = 42, action = verb, element_ref = reference, dry_run = true });
+                Assert(!(bool)((Dictionary<string, object>)request["result"])["isError"] && backend.LastAct.Action == verb &&
+                    backend.LastAct.ElementRef == reference && backend.LastAct.Mode == "background" && backend.LastAct.DryRun,
+                    "Reference action uses only UIA · " + verb);
+            }
+            var setValue = CallTool(backend, 231, "skydive_act", new { hwnd = "1024", element_ref = reference, action = "set_value", text = "A\n乙" });
+            Assert(!(bool)((Dictionary<string, object>)setValue["result"])["isError"] && backend.LastAct.Text == "A\n乙" &&
+                !backend.LastAct.Submit && backend.LastAct.UiaTimeoutMs == 5000, "Replace a value without submitting");
+            foreach (var direction in new[] { "up", "down", "left", "right" }) {
+                var scroll = CallTool(backend, 232, "skydive_act", new { hwnd = "1024", action = "scroll", text = direction, scroll_steps = 12, x = 0, y = 0 });
+                Assert(!(bool)((Dictionary<string, object>)scroll["result"])["isError"] && backend.LastAct.Text == direction &&
+                    backend.LastAct.ScrollSteps == 12 && backend.LastAct.X == 0, "Bounded scroll · " + direction);
+            }
+            var scrollBatch = CallTool(backend, 233, "skydive_act", new { hwnd = "1024", action = "batch",
+                steps = new object[] { new { action = "scroll", text = "left", scroll_steps = 1 }, new { action = "scroll", text = "down" } } });
+            Assert(!(bool)((Dictionary<string, object>)scrollBatch["result"])["isError"] &&
+                backend.LastAct.Steps[0].ScrollSteps == 1 && backend.LastAct.Steps[1].ScrollSteps == 0, "Independent scroll amounts in batch");
+
             // Reject invalid act arguments
             foreach (var bad in new object[] {
                 new { hwnd = "1024", action = "shell", text = "calc" },
                 new { hwnd = "1024", action = "click", x = 1001, y = 500 },
                 new { hwnd = "1024", action = "drag", x = 10, y = 10 },
                 new { hwnd = "1024", action = "key", text = "ctrl+alt+delete" },
-                new { hwnd = "1024", action = "scroll", text = "left" },
+                new { hwnd = "1024", action = "scroll", text = "diagonal" },
+                new { hwnd = "1024", action = "scroll", text = "up", scroll_steps = 0 },
+                new { hwnd = "1024", action = "scroll", text = "left", x = 10 },
+                new { hwnd = "1024", action = "scroll", text = "left", scroll_steps = 13 },
+                new { hwnd = "1024", action = "scroll", text = "down", scroll_steps = 1.5 },
+                new { hwnd = "1024", action = "click", control = "Save", scroll_steps = 2 },
+                new { hwnd = "1024", action = "invoke" },
+                new { hwnd = "1024", action = "invoke", element_ref = "invalid" },
+                new { app = "notepad", action = "invoke", element_ref = reference },
+                new { hwnd = "1024", action = "invoke", element_ref = reference, control = "Save" },
+                new { hwnd = "1024", action = "invoke", element_ref = reference, x = 100, y = 100 },
+                new { hwnd = "1024", action = "invoke", element_ref = reference, mode = "foreground" },
+                new { hwnd = "1024", action = "invoke", element_ref = reference, allow_foreground_fallback = true },
+                new { hwnd = "1024", action = "click", element_ref = reference, control = "Save" },
+                new { hwnd = "1024", action = "set_value", element_ref = reference, text = "A", submit = true },
+                new { hwnd = "1024", action = "set_value", element_ref = reference, text = "A\u202e" },
+                new { hwnd = "1024", action = "set_value", element_ref = reference, text = new string('a',8193) },
+                new { hwnd = "1024", action = "set_value", element_ref = reference },
+                new { hwnd = "1024", action = "batch", steps = new[] { new { action = "click", control = "Save", element_ref = reference } } },
+                new { hwnd = "1024", action = "batch", steps = new[] { new { action = "check", element_ref = reference } } },
+                new { hwnd = "1024", action = "batch", steps = new[] { new { action = "scroll", text = "right", scroll_steps = -1 } } },
                 new { hwnd = "1024", action = "type", text = "" },
                 new { action = "restore" }
             }) {

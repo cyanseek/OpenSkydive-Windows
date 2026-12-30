@@ -189,18 +189,53 @@ OpenSkydive 不会保存文档。Office 自带的自动保存、加载项或事�
 | `skydive_preflight_chat` | QQ/微信多开与隐藏/跨桌面窗口预检 | 只读，不读标题与聊天，不弹 HUD |
 | `skydive_list_windows` | 列出可操作的顶层窗口及可见 `#32770` 文件/目录模态对话框（`include_dialogs: true`，返回 `owner_hwnd`、`is_dialog`、`is_foreground`） | 排除终端与密码工具 |
 | `skydive_list_apps` | 列出已核验内置/已安装/商店应用 | 只读 |
-| `skydive_inspect_window` | 硬限时 Windows UI Automation (UIA) 控件树（`0..1000` 坐标，`uia_timeout_ms` 防止 Chromium/Electron 阻塞） | 只读，过滤密码框 |
+| `skydive_inspect_window` | 读取 UIA 控件、坐标、可用状态和 `actions` | 只读，跳过密码控件。可操作行提供 `element_ref`。 |
 | `skydive_read_text` | 本机 Windows OCR 读字，同时返回 `lines[]` 与 `0..1000` 坐标框（`items[]`），支持 QQ/微信群名筛选 | 纯本机，零上传 |
-| `skydive_observe_window` | 被动截取窗口 PNG（`<=1440px`），支持内存 `grid: true` 坐标网格、原图分辨率 `region` 裁剪、硬限时 UIA 与 OCR `ocr_items` | 非侵入式 `PrintWindow`，即使目标被遮挡也能读取 |
+| `skydive_observe_window` | 返回 PNG（最长边 1440 像素），可选 `grid`、`region`、UIA、OCR | 使用 `PrintWindow`。检查 `image_warning` 和 `controls_only`。 |
 | `skydive_guide_overlay` | 在目标窗口上绘制鼠标穿透的指引圆环、黑色 AI 箭头或备注，支持 `control`/`automation_id`、`ocr_text` 或 `x`/`y` 定位 | 仅视觉指引，不接管键鼠 |
-| `skydive_act` | `click`、`doubleclick`、`rightclick`、`drag`、`type`（最高 8192 字多行输入、`clear_first`、`submit`、`newline_mode`、兼容 Chrome/Electron 富文本）、`key`（含 `ctrl+t`/`ctrl+r`/`ctrl+tab`/`alt+left`/`shift+enter`）、`scroll`、`wait`、`wait_idle`、`restore`、`office_chart` 及 `batch`（1–12 步原子批处理） | 支持 `ocr_text`、`automation_id`/`control_type`、`mode`、`fast`、`min_idle_ms`、`verify_after`（`verify_controls`/`verify_ocr`/`verify_grid`/`verify_region`）、`dry_run`；`type` 零剪贴板改动；禁止 `ctrl+v` 与密码框；用户动键鼠或双按 `Esc` 即让出 |
+| `skydive_act` | 单个控件引用动作，或 `click`、`doubleclick`、`rightclick`、`drag`、`type`、`key`、`scroll`、`wait`、`wait_idle`、`restore`、`office_chart`、`batch`（顺序执行 1–12 步，已完成的步骤保持生效） | 支持 `dry_run`、`min_idle_ms`、`verify_after`。检查 `effect_verified`。`type` 不改剪贴板，禁止密码框和 `ctrl+v`。 |
 
-### 后台零鼠标模式与诚实的 Win32 边界
+<a name="element-actions"></a>
 
-启动 `OpenSkydive.Mcp.exe` 时加 `--background`（或在 `skydive_session` / `skydive_act` 中传 `mode: "background"`），即可让 AI 在右侧分屏区（`skydive_dock`）甚至在你全屏工作窗口的背后完成操作，不打断你的键盘和鼠标：
+### 两个按钮同名，怎样操作指定的那个？
 
-- **后台执行链路**：点击、打字、单键按键（`enter`、`tab`、方向键、`escape`、`backspace` 等）、滚动与 Office 图表直编走 UIA 语义模式（`InvokePattern`、`TogglePattern`、`SelectionItemPattern`、`ExpandCollapsePattern`、`ValuePattern`、`ScrollPattern`，并自动把 WPF/UWP 按钮内部的文本节点提升至父级可交互按钮）、Win32 `PostMessage` 客户区消息以及原生 Office COM。此路径绝不调用 `SetCursorPos`、`SendInput` 或 `SetForegroundWindow`，只在目标窗口上方驱动鼠标穿透的黑色 AI 虚拟光标。
-- **诚实边界**：指针拖动（`drag`）和组合快捷键（`ctrl+...`、`shift+...`）依赖前台输入状态，因此后台模式会诚实返回 `background_unsupported`（`stole_focus: false`），除非你显式传 `mode: "foreground"` 或 `allow_foreground_fallback: true`。部分 UWP 控件（如 Windows 11 计算器）调用 `InvokePattern` 后可能短暂自激活，OpenSkydive 会自动检测并归还你原来的前台焦点。少数游戏、DirectInput 或纯自绘界面可能会忽略后台消息。
+两个 **Apply** 按钮可以具有相同的名称、类型和自动化 ID。把目标窗口的 `hwnd` 交给 `skydive_inspect_window`，核对位置与周围标签。用户指定右边时，取右侧那一行的 `element_ref`，只使用该行 `actions` 提供的动作。如果仍有多个可能目标，请先确认。
+
+下面是 `skydive_act` 的参数示例。把窗口句柄和引用都替换成同一条 MCP 连接上刚刚拿到的值。
+
+```json
+{"hwnd":"1234","element_ref":"<右侧按钮的引用>","action":"invoke","verify_after":true}
+```
+
+| 动作 | 如何验收 |
+| --- | --- |
+| `invoke` | `effect="dispatched"` 表明 UIA 已受理。检查后续界面再报告任务结果。 |
+| `check`、`uncheck` | 读取 `toggle_state`。重复请求勾选会保持已勾选状态。状态不确定时不提供这两个动作。 |
+| `select`、`expand`、`collapse` | 视控件支持情况读取 `selected` 或 `expand_state`。 |
+| `set_value` 搭配 `text` | 把支持写入的 UIA Edit 输入框替换为 1–8192 个字符。本机比对结果，不按回车、不操作剪贴板。截图和 OCR 可能包含可见文字。 |
+
+- 只用最新的 `controls` 或 `post_controls`。引用 60 秒后过期。重新检查、观察、读字或发起实际动作会替换或清空整组引用。改变会话也可能使引用失效。`dry_run` 可预演一次，实际操作仍按配置确认。
+- 引用动作仅通过后台 UIA 执行，不能与批处理、第二种定位方式、打字选项或前台回退一起使用。没有可用动作时先查看其他途径，避免用旧坐标猜测。
+- `effect_verified: true` 表示读回了目标状态（`confirmed`），或原本就满足要求（`already_satisfied`，状态为 `no_change`）。这只核实控件状态，文件是否落盘、订单是否完成还需另外查证。
+- `stale_element` 表示要重新观察。`uia_timeout` 表示在发送前超时。`outcome_unknown` 表示动作可能已生效，不要自动重发。遇到 `uia_busy`，等待上一次 UIA 操作结束并检查结果。`uia_timeout_ms` 可为每个 UIA 阶段设置 200–5000 毫秒时限。引用动作默认 5000 毫秒，普通动作后的控件读取默认 1500 毫秒。
+- `screenshot_returned` 和旧版动作字段 `verified` 都表示拿到了图片。`image_warning="uniform_client"` 表示裁剪、绘制标尺前，整个客户区的采样像素颜色相同。空白编辑器也可能触发。截图失败或整帧空白时，`controls_only` 仍可返回已请求的控件。设置 `include_controls: false` 时，截图不可用仍会报错。
+
+横向查看宽表时，把定位点放在目标窗格内。即使截图经过裁剪，坐标也以完整窗口为准。
+
+```json
+{"hwnd":"1234","action":"scroll","text":"right","x":760,"y":650,"scroll_steps":2,"mode":"background","verify_after":true}
+```
+
+方向支持 `left`、`right`、`up`、`down`。`scroll_steps` 可指定 1–12 个 UIA 小步或滚轮刻度，批处理中也能使用。不传时沿用一个 UIA 大步或三个滚轮刻度。实际距离由应用决定，有些应用会忽略滚轮消息。
+
+**在 Windows 上复验。** 电脑空闲时，在源码目录运行 `.\build.ps1 -TestElements`。可选的 [WPF 测试](../tests/elements/ElementProbe.cs) 会在独立 Windows 桌面上为合成表单启动一个自动批准的本地 MCP 进程，不切换用户桌面。创建独立桌面被拒绝时测试会失败。用户输入也可能中断测试。
+
+### 后台操作与前台限制
+
+启动 `OpenSkydive.Mcp.exe` 时加 `--background`，也可在 `skydive_session` 或 `skydive_act` 中传 `mode: "background"`。可用 `skydive_dock` 把目标窗口放到屏幕一侧。
+
+- 后台操作使用 UIA、Win32 消息（如 `WM_MOUSEWHEEL` 和 `WM_MOUSEHWHEEL`）或 Office COM。自绘界面和游戏可能忽略这些消息。应用可能自行激活，助手会先检查用户输入再尝试恢复原窗口焦点。
+- 拖动和组合键需要前台。除非显式选择前台或允许回退，否则会返回 `background_unsupported`。引用动作不允许回退。
 
 需要由 LLM 连续自主推进时可传 `--approval auto`（可与 `--background` 组合）；无论何种模式，排除列表、禁止剪贴板粘贴、密码框拦截、用户物理键鼠让出、五态黑色 AI 光标提示层和全局双按 `Esc` 急停锁均保持生效。
 

@@ -35,6 +35,7 @@ namespace DeskPilot
         const uint WM_RBUTTONDOWN = 0x0204;
         const uint WM_RBUTTONUP = 0x0205;
         const uint WM_MOUSEWHEEL = 0x020A;
+        const uint WM_MOUSEHWHEEL = 0x020E;
         const int ES_PASSWORD = 0x0020;
 
         delegate bool EnumChildProc(IntPtr hwnd, IntPtr lParam);
@@ -56,7 +57,7 @@ namespace DeskPilot
             return pa != 0 && pa == pb;
         }
 
-        static BackgroundResult GuardBackgroundFocus(IntPtr prevFg, IntPtr targetHwnd, uint inputBefore, BackgroundResult res)
+        internal static BackgroundResult GuardBackgroundFocus(IntPtr prevFg, IntPtr targetHwnd, uint inputBefore, BackgroundResult res)
         {
             if (res == null || !res.Handled || prevFg == IntPtr.Zero || prevFg == targetHwnd) return res;
             if (!Native.IsWindowVisible(prevFg)) return res;
@@ -173,10 +174,7 @@ namespace DeskPilot
                 else if (cls.IndexOf("Scintilla", StringComparison.OrdinalIgnoreCase) >= 0) score = 3;
                 else if (cls.IndexOf("TextBox", StringComparison.OrdinalIgnoreCase) >= 0) score = 2;
                 if (score > bestScore) {
-                    if (String.Equals(cls, "Edit", StringComparison.OrdinalIgnoreCase) &&
-                        (Native.GetWindowLong(child, -16) & ES_PASSWORD) != 0) {
-                        return true;
-                    }
+                    if (IsPasswordHwnd(child)) return true;
                     bestScore = score;
                     best = child;
                 }
@@ -186,14 +184,21 @@ namespace DeskPilot
             return ResolveChildAt(rootHwnd, fallbackScreenPt);
         }
 
-        static bool IsPasswordHwnd(IntPtr hwnd)
+        internal static bool IsPasswordHwnd(IntPtr hwnd)
         {
             if (hwnd == IntPtr.Zero) return false;
-            string cls = ClassName(hwnd);
-            if (String.Equals(cls, "Edit", StringComparison.OrdinalIgnoreCase) &&
-                (Native.GetWindowLong(hwnd, -16) & ES_PASSWORD) != 0)
-                return true;
-            return false;
+            return HasPasswordStyle(ClassName(hwnd), Native.GetWindowLong(hwnd, -16));
+        }
+
+        internal static bool HasPasswordStyle(string cls, int style)
+        {
+            if ((style & ES_PASSWORD) == 0 || String.IsNullOrEmpty(cls)) return false;
+            if (cls.StartsWith("WindowsForms", StringComparison.OrdinalIgnoreCase)) {
+                int dot = cls.IndexOf('.');
+                if (dot >= 0) cls = cls.Substring(dot + 1).Split('.')[0];
+            }
+            return String.Equals(cls, "Edit", StringComparison.OrdinalIgnoreCase) ||
+                cls.StartsWith("RichEdit", StringComparison.OrdinalIgnoreCase);
         }
 
         static string NormalizeLabel(string label)
@@ -363,40 +368,46 @@ namespace DeskPilot
             return fallback;
         }
 
-        static AutomationElement FindScrollableInTree(IntPtr rootHwnd, System.Drawing.Point screenPoint, CancellationToken token)
+        static ScrollPattern FindScrollableInTree(IntPtr rootHwnd, System.Drawing.Point screenPoint, bool horizontal, CancellationToken token)
         {
             var root = AutomationElement.FromHandle(rootHwnd);
             if (root == null) return null;
             var queue = new Queue<AutomationElement>();
             var walker = TreeWalker.ControlViewWalker;
             queue.Enqueue(root);
-            AutomationElement hitScroll = null;
-            AutomationElement anyScroll = null;
+            ScrollPattern hitScroll = null;
+            double smallest = Double.MaxValue;
             int visited = 0;
             var sw = Stopwatch.StartNew();
             while (queue.Count > 0 && visited++ < 500 && sw.ElapsedMilliseconds < 1800) {
                 token.ThrowIfCancellationRequested();
                 var el = queue.Dequeue();
                 try {
+                    var current = el.Current;
+                    var r = current.BoundingRectangle;
+                    bool contains = !r.IsEmpty && screenPoint.X >= r.Left && screenPoint.X < r.Right &&
+                        screenPoint.Y >= r.Top && screenPoint.Y < r.Bottom;
+                    if (current.IsPassword || IsPasswordHwnd(new IntPtr(current.NativeWindowHandle))) {
+                        if (contains) throw new OperationCanceledException();
+                        continue;
+                    }
                     object pat;
-                    if (el.TryGetCurrentPattern(ScrollPattern.Pattern, out pat)) {
+                    if (contains && current.IsEnabled && !current.IsOffscreen && r.Width*r.Height <= smallest &&
+                        el.TryGetCurrentPattern(ScrollPattern.Pattern, out pat)) {
                         var sp = (ScrollPattern)pat;
-                        if (sp.Current.VerticallyScrollable) {
-                            if (anyScroll == null) anyScroll = el;
-                            var r = el.Current.BoundingRectangle;
-                            if (!r.IsEmpty && screenPoint.X >= r.Left && screenPoint.X <= r.Right &&
-                                screenPoint.Y >= r.Top && screenPoint.Y <= r.Bottom) {
-                                hitScroll = el;
-                            }
+                        if (horizontal ? sp.Current.HorizontallyScrollable : sp.Current.VerticallyScrollable) {
+                            smallest = r.Width*r.Height;
+                            hitScroll = sp;
                         }
                     }
                     for (var c = walker.GetFirstChild(el); c != null && queue.Count < 500 && sw.ElapsedMilliseconds < 1800; c = walker.GetNextSibling(c)) {
                         token.ThrowIfCancellationRequested();
                         queue.Enqueue(c);
                     }
-                } catch (Exception) { }
+                } catch (OperationCanceledException) { throw; }
+                catch (Exception) { }
             }
-            return hitScroll ?? anyScroll;
+            return hitScroll;
         }
 
         internal static bool SupportsKeyInBackground(string keyName)
@@ -443,7 +454,7 @@ namespace DeskPilot
             string newlineMode,
             bool fast)
         {
-            var fallbackPt = (step.x > 0 || step.y > 0) ? box.At(step.x, step.y) : box.At(500, 500);
+            var fallbackPt = (step.kind=="scroll" || step.x > 0 || step.y > 0) ? box.At(step.x, step.y) : box.At(500, 500);
 
             if (step.kind == "drag") {
                 return new BackgroundResult {
@@ -606,24 +617,28 @@ namespace DeskPilot
             }
 
             if (step.kind == "scroll") {
-                bool up = step.text == "up";
                 AnimateVirtualGlide(box, fallbackPt, true, onVirtualCursor, token, fast);
-                var scrollEl = FindScrollableInTree(target.Handle, fallbackPt, token);
-                if (scrollEl != null) {
-                    object pat;
-                    if (scrollEl.TryGetCurrentPattern(ScrollPattern.Pattern, out pat)) {
-                        var sp = (ScrollPattern)pat;
-                        if (sp.Current.VerticallyScrollable) {
-                            sp.ScrollVertical(up ? ScrollAmount.LargeDecrement : ScrollAmount.LargeIncrement);
-                            return new BackgroundResult { Handled = true, Dispatch = "uia_scroll", TargetPoint = fallbackPt };
-                        }
+                var sp = FindScrollableInTree(target.Handle, fallbackPt, step.Horizontal, token);
+                token.ThrowIfCancellationRequested();
+                if (!box.Equals(target.Bounds())) throw new OperationCanceledException();
+                if (sp != null) {
+                    var amount = step.ScrollSteps == 0
+                        ? (step.Decrement ? ScrollAmount.LargeDecrement : ScrollAmount.LargeIncrement)
+                        : (step.Decrement ? ScrollAmount.SmallDecrement : ScrollAmount.SmallIncrement);
+                    for (int i = 0; i < Math.Max(1,step.ScrollSteps); i++) {
+                        token.ThrowIfCancellationRequested();
+                        if (!box.Equals(target.Bounds())) throw new OperationCanceledException();
+                        if (step.Horizontal) sp.ScrollHorizontal(amount);
+                        else sp.ScrollVertical(amount);
                     }
+                    return new BackgroundResult { Handled = true, Dispatch = "uia_scroll", TargetPoint = fallbackPt };
                 }
                 IntPtr child = ResolveChildAt(target.Handle, fallbackPt);
-                int delta = up ? 360 : -360;
-                IntPtr wParam = new IntPtr(delta << 16);
+                if (IsPasswordHwnd(child)) throw new OperationCanceledException();
+                IntPtr wParam = new IntPtr(step.WheelDelta << 16);
                 IntPtr lParam = MakeLParam(fallbackPt.X, fallbackPt.Y);
-                PostMessage(child, WM_MOUSEWHEEL, wParam, lParam);
+                if (!PostMessage(child, step.Horizontal ? WM_MOUSEHWHEEL : WM_MOUSEWHEEL, wParam, lParam))
+                    return new BackgroundResult { Handled = false, Error = "The target rejected the wheel message.", TargetPoint = fallbackPt };
                 return new BackgroundResult { Handled = true, Dispatch = "win32_post_wheel", TargetPoint = fallbackPt };
             }
 

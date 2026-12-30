@@ -89,6 +89,16 @@ for (const zh of [false, true]) {
   const suffix = zh ? '.zh-CN' : '';
   const office = read(lang + 'office/index.html');
   const routes = [source, read('../manual/windows' + suffix + '.md'), read(lang + 'llms.txt')];
+  for (const route of routes) {
+    for (const term of ['element_ref', 'effect_verified']) assert(route.includes(term), file + ' is missing ' + term);
+  }
+  assert(routes[0].includes('manual/windows' + suffix + '.md#element-actions'));
+  assert(routes[1].includes(zh ? 'name="element-actions"' : '### Element actions'));
+  for (const term of ['controls_only', 'outcome_unknown', 'uniform_client', 'scroll_steps']) assert(routes[1].includes(term));
+  const version = JSON.parse(read('../package.json')).version;
+  assert(source.includes('v' + version) && read(lang + 'index.html').includes('v' + version));
+  assert.equal(JSON.parse(read('../gemini-extension.json')).version, version);
+  assert.equal(JSON.parse(read('../integrations/antigravity/plugin.json')).version, version);
   for (const route of [source, routes[2]]) assert(route.includes(root + lang + '?demo=cursor'));
   assert(source.includes(zh ? '中文语音控制电脑' : 'voice control without sharing a screenshot'));
   const other = zh ? '' : 'zh/';

@@ -91,7 +91,7 @@ export class OpenSkydiveMcpBridge {
       {
         protocolVersion: DEFAULT_PROTOCOL,
         capabilities: {},
-        clientInfo: { name: 'openskydive-dsh-plugin', version: '0.13.0' },
+        clientInfo: { name: 'openskydive-dsh-plugin', version: '0.14.0' },
       },
       { signal, timeoutMs: this.options.timeoutMs ?? 15000 }
     )

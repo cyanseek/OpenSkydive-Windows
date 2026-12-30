@@ -9,6 +9,17 @@ namespace DeskPilot
     {
         public string kind, text;
         public int x, y, x2, y2;
+        internal int ScrollSteps=0;
+
+        internal static bool ScrollDirection(string value)
+        {
+            return value=="up" || value=="down" || value=="left" || value=="right";
+        }
+        internal bool Horizontal { get { return text=="left" || text=="right"; } }
+        internal bool Decrement { get { return text=="left" || text=="up"; } }
+        internal int WheelDelta {
+            get { return (text=="up" || text=="right" ? 120 : -120) * (ScrollSteps==0 ? 3 : ScrollSteps); }
+        }
 
         public Step() { }
         public Step(string op, string arg = "") { kind = op; text = arg; }
@@ -26,7 +37,8 @@ namespace DeskPilot
             if (x < 0 || x > 1000 || y < 0 || y > 1000 || x2 < 0 || x2 > 1000 || y2 < 0 || y2 > 1000)
                 throw new InvalidOperationException(Ui.T("Point outside the window.","目标位置在窗口以外。"));
             if (kind == "key" && !Commands.Keys.ContainsKey(text)) throw new InvalidOperationException(Ui.T("Unsupported key.","暂不支持该按键。"));
-            if (kind == "scroll" && text != "up" && text != "down") throw new InvalidOperationException(Ui.T("Scroll up or down.","请指定向上或向下滚动。"));
+            if (kind == "scroll" && (!ScrollDirection(text) || ScrollSteps<0 || ScrollSteps>12))
+                throw new InvalidOperationException(Ui.T("Choose a scroll direction and 1 to 12 steps.","请选择滚动方向和 1 到 12 步。"));
             if (text.Length > 1024 || text.Any(c => char.IsControl(c) || (c >= '\u202a' && c <= '\u202e') || (c >= '\u2066' && c <= '\u2069')))
                 throw new InvalidOperationException(Ui.T("Use a single line of plain text (max 1024).","请使用单行纯文本，最多 1024 个字符。"));
         }
@@ -64,7 +76,7 @@ namespace DeskPilot
             "make it a bar chart", "switch to line chart", "move the legend to the right", "put the legend below",
             "click it", "show apps", "open apps", "read window text", "read group names", "read QQ group names", "read WeChat group names",
             "read calculator text", "read notepad text", "open WeChat", "open QQ", "restore WeChat", "restore QQ", "restore calculator", "restore notepad",
-            "open Excel", "open PowerPoint", "open Word", "open Edge", "open Chrome", "open notepad", "open calculator", "scroll down", "scroll up", "open arm", "sort the blocks",
+            "open Excel", "open PowerPoint", "open Word", "open Edge", "open Chrome", "open notepad", "open calculator", "scroll down", "scroll up", "scroll left", "scroll right", "open arm", "sort the blocks",
             "show me where dark mode is", "point to the bar chart", "switch to dark mode", "turn off dark mode",
             "where do I turn on dark mode", "how do I change the chart type", "can you turn it on for me",
             "actually put it on the right", "actually put it below", "cancel", "never mind", "hold on", "stop listening",
@@ -76,7 +88,7 @@ namespace DeskPilot
             "切换成折线图", "图例移到右边", "图例放下面", "点击它", "打开应用列表", "显示应用列表", "读取窗口文字", "查看群名", "查看微信群名", "查看扣扣群名",
             "看一下微信群名", "看一下扣扣群名", "查看一下微信群名", "查看一下扣扣群名",
             "读取微信窗口文字", "读取扣扣窗口文字", "读取计算器文字", "读取记事本窗口文字", "打开微信", "打开QQ", "恢复微信", "恢复QQ", "打开 Q Q", "恢复 Q Q", "打开扣扣", "恢复扣扣",
-            "打开腾讯QQ", "打开 Excel", "打开 PowerPoint", "打开 Word", "打开谷歌浏览器", "恢复计算器", "恢复记事本", "打开记事本", "打开计算器", "向下滚动", "向上滚动", "打开机械臂", "全部分拣",
+            "打开腾讯QQ", "打开 Excel", "打开 PowerPoint", "打开 Word", "打开谷歌浏览器", "恢复计算器", "恢复记事本", "打开记事本", "打开计算器", "向下滚动", "向上滚动", "向左滚动", "向右滚动", "打开机械臂", "全部分拣",
             "深色模式在哪里", "改成柱状图", "改成折线图", "圈出柱状图", "关闭深色模式", "不，右边", "改到下面", "停一下", "停下", "取消", "关闭麦克风",
             "在哪里打开深色模式", "怎么改图表类型", "帮我打开它",
             "把图表改成柱状图", "图例放右边", "图例放到底部", "再改到底部", "改到底部",
@@ -208,6 +220,8 @@ namespace DeskPilot
             else if ((arg = Tail(s, @"(?:arm|robot)(?:,\s*| )|机械臂[，, ]*")) != null) steps.Add(new Step("arm", arg));
             else if (Regex.IsMatch(q, "^(scroll down|向下滚动|下滚|往下翻)$")) steps.Add(new Step("scroll","down") { x=500, y=500 });
             else if (Regex.IsMatch(q, "^(scroll up|向上滚动|上滚|往上翻)$")) steps.Add(new Step("scroll","up") { x=500, y=500 });
+            else if (Regex.IsMatch(q, "^(scroll left|向左滚动|左滚)$")) steps.Add(new Step("scroll","left") { x=500, y=500 });
+            else if (Regex.IsMatch(q, "^(scroll right|向右滚动|右滚)$")) steps.Add(new Step("scroll","right") { x=500, y=500 });
             else if ((arg = Tail(q, "press |按下|按")) != null) steps.Add(new Step("key", arg == "回车" ? "enter" : arg));
             else if (demo && (arg=Tail(s, "title it |set title to |标题改成|标题改为"))!=null) steps.Add(new Step("chart","title:" + arg));
             else if (demo && (arg=PracticeGuide(q))!=null)

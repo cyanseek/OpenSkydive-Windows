@@ -115,7 +115,7 @@ namespace DeskPilot
             "kind is point, circle, note, click, doubleclick, rightclick, drag, type, key, scroll, wait, done or ask. " +
             "Use integer x,y normalized from (0,0) at top left to (1000,1000) at bottom right of this image. drag ends at x2,y2. " +
             "Use text for the literal single-line text to type or the short answer, note or question in the user's language. " +
-            "For scroll, text is up or down. For key, text is one of enter, tab, escape, backspace, up, down, left, right, home, end, ctrl+a, ctrl+z.";
+                "For scroll, text is up, down, left or right. For key, text is one of enter, tab, escape, backspace, up, down, left, right, home, end, ctrl+a, ctrl+z.";
 
         private static JavaScriptSerializer Json() { return new JavaScriptSerializer { MaxJsonLength = 24 * 1024 * 1024, RecursionLimit = 40 }; }
 

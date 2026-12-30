@@ -3,7 +3,8 @@ param(
     [switch] $Test,
     [switch] $OfflineOnly,
     [switch] $TestPreflight,
-    [switch] $TestMcp
+    [switch] $TestMcp,
+    [switch] $TestElements
 )
 $ErrorActionPreference = 'Stop'
 $framework = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319"
@@ -54,12 +55,20 @@ function Build-WindowsProgram([string] $entry, [string] $name, [string] $target,
 Build-WindowsProgram 'Program' 'OpenSkydive' 'winexe' @()
 Build-WindowsProgram 'McpProgram' 'OpenSkydive.Mcp' 'exe' @(
     "$check\Preflight.cs","$check\Windows.cs",
-    "$mcp\McpProtocol.cs","$mcp\WindowsBackend.cs","$mcp\McpProgram.cs")
+    "$mcp\McpProtocol.cs","$mcp\WindowsBackend.cs","$mcp\ElementActions.cs","$mcp\McpProgram.cs")
 if ($Test -or $TestMcp) {
     Build-WindowsProgram 'McpTests' 'McpTests' 'exe' @("$mcp\McpProtocol.cs","$mcp\Tests.cs")
     & "$outDir\McpTests.exe"
     if ($LASTEXITCODE -ne 0) { throw 'MCP checks failed.' }
     if ($TestMcp) { return }
+}
+if ($Test -or $TestElements) {
+    Build-WindowsProgram 'ElementProbe' 'ElementProbe' 'exe' @(
+        "$PSScriptRoot\tests\elements\PrivateDesktop.cs","$PSScriptRoot\tests\elements\ElementProbe.cs")
+    if ($TestElements) {
+        & "$outDir\ElementProbe.exe"
+        if ($LASTEXITCODE) { throw 'Private desktop UIA probe failed.' }
+    }
 }
 if ($Test) {
     $opts += '/define:CHECKS'

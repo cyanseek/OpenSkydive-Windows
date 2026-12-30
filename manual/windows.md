@@ -189,18 +189,51 @@ Click **Local** to configure a provider, or open **Settings → Vision settings*
 | `skydive_preflight_chat` | Zero-content QQ/WeChat multi-instance & hidden/cloaked check | Read-only, never reads titles/chats or shows HUD |
 | `skydive_list_windows` | Enumerate non-excluded top-level frames AND visible `#32770` modal/file dialogs (`include_dialogs: true`, `owner_hwnd`, `is_dialog`, `is_foreground`) | Excludes terminals and password tools |
 | `skydive_list_apps` | List verified catalog, installed desktop and Store apps | Read-only |
-| `skydive_inspect_window` | Hard-bounded Windows UI Automation (UIA) controls on `0..1000` grid (`uia_timeout_ms` prevents Chromium/Electron COM stalls) | Read-only, skips password controls |
+| `skydive_inspect_window` | Read UIA rows, positions, available state and `actions` | Read-only. Skips password controls and returns `element_ref` for supported rows. |
 | `skydive_read_text` | On-device Windows OCR returning `lines[]` AND `0..1000` bounding boxes (`items[]`), plus QQ/WeChat group filter | Local only, zero cloud upload |
-| `skydive_observe_window` | Scaled PNG window image (`<=1440px`) with optional `grid: true` (`0..1000` ruler overlay in memory), native-res `region` crop, bounded UIA, and OCR `ocr_items` | Passive `PrintWindow`, works even when target is behind your active window |
+| `skydive_observe_window` | Window PNG (up to 1440 px), optional `grid`, `region`, UIA controls and OCR | Uses `PrintWindow`. Check `image_warning` and `controls_only`. |
 | `skydive_guide_overlay` | Click-through WPF ring, black AI pointer or note located by UIA `control`/`automation_id`, on-device `ocr_text`, or `x`/`y` | Visual guide only, no mouse/keyboard input |
-| `skydive_act` | `click`, `doubleclick`, `rightclick`, `drag`, `type` (multiline up to 8192 chars, `clear_first`, `submit`, `newline_mode`, web/Electron editor support, click-before-type), `key` (incl. `ctrl+t`/`ctrl+r`/`ctrl+tab`/`alt+left`/`shift+enter`), `scroll`, `wait`, `wait_idle`, `restore`, `office_chart`, and `batch` (1–12 atomic sub-steps) | Supports `ocr_text`, `automation_id`/`control_type`, `mode`, `fast`, `min_idle_ms`, `verify_after` (`verify_controls`, `verify_ocr`, `verify_grid`, `verify_region`), `dry_run`; zero clipboard modification on `type`; blocks `ctrl+v` & password fields; yields on physical input or global `Esc×2` |
+| `skydive_act` | One reference action, or `click`, `doubleclick`, `rightclick`, `drag`, `type`, `key`, `scroll`, `wait`, `wait_idle`, `restore`, `office_chart`, `batch` (1–12 ordered steps without rollback) | Supports `dry_run`, `min_idle_ms`, `verify_after`. Check `effect_verified`. `type` leaves the clipboard alone. Password fields and `ctrl+v` remain blocked. |
 
-### Zero-mouse background mode and honest Win32 boundaries
+### Element actions
 
-Start `OpenSkydive.Mcp.exe` with `--background` (or pass `mode: "background"` to `skydive_session` / `skydive_act`) to let AI work in a docked screen slice (`skydive_dock`) or even behind your full-screen editor without touching your mouse or focus:
+Two **Apply** buttons can have the same name, type and automation ID. Call `skydive_inspect_window` with the intended `hwnd`. Compare the rows' positions and surrounding labels. When the user means the right button, use the right row's `element_ref` and an action in its `actions` array. If that still leaves more than one plausible target, ask which one.
 
-- **How background dispatch works:** Clicks, typing, single keys (`enter`, `tab`, arrows, `escape`, `backspace`, etc.), scrolling, and Office charts run through UIA semantic patterns (`InvokePattern`, `TogglePattern`, `SelectionItemPattern`, `ExpandCollapsePattern`, `ValuePattern`, `ScrollPattern` — automatically promoting inner WPF/UWP text nodes to their enclosing actionable button), Win32 `PostMessage` (`WM_LBUTTONDOWN/UP`, `WM_RBUTTONDOWN/UP`, `WM_LBUTTONDBLCLK`, `WM_CHAR`, `WM_KEYDOWN/UP`, `WM_MOUSEWHEEL`), and native Office COM. OpenSkydive never calls `SetCursorPos`, `SendInput`, or `SetForegroundWindow` on this path, while animating only the click-through black AI virtual cursor over the target window.
-- **Honest limits:** Pointer `drag` and modifier shortcuts (`ctrl+...`, `shift+...`) require foreground input state, so background mode honestly returns `background_unsupported` with `stole_focus: false` unless you explicitly pass `mode: "foreground"` or `allow_foreground_fallback: true`. Some UWP controls (such as Windows 11 Calculator) briefly self-activate on `InvokePattern`, so OpenSkydive detects self-activation and restores your prior foreground window automatically. Games, DirectInput surfaces, and certain custom-rendered apps may ignore background messages.
+These are example arguments to `skydive_act`. Replace both values with the current window handle and the reference from the same MCP connection.
+
+```json
+{"hwnd":"1234","element_ref":"<reference from the right row>","action":"invoke","verify_after":true}
+```
+
+| Request | Result to check |
+| --- | --- |
+| `invoke` | `effect="dispatched"` means UIA accepted the request. Inspect the resulting UI before reporting success. |
+| `check`, `uncheck` | Look at `toggle_state`. An already checked box stays checked. Indeterminate controls do not offer these actions. |
+| `select`, `expand`, `collapse` | Read `selected` or `expand_state` where supported. |
+| `set_value` with `text` | Replace a writable UIA Edit field with 1–8192 characters. The tool compares the value locally, without pressing Enter or using the clipboard. Screenshots and OCR can show visible text. |
+
+- Use only the latest `controls` or `post_controls`. References expire after 60 seconds. A fresh inspection, observation, text read or non-preview action replaces or discards the set. A session change can also invalidate it. A `dry_run` previews one action. A real request still goes through the configured approval mode.
+- Element actions run in the background using only UIA. Do not combine them with a batch, another locator, typing options or foreground fallback. If no action is advertised, inspect available alternatives. Avoid guessing from a stale coordinate.
+- `effect_verified: true` means the target state was read back (`confirmed`) or was already true (`already_satisfied`, status `no_change`). This checks control state only. A saved file or completed order still needs independent evidence.
+- On `stale_element`, inspect again. `uia_timeout` means the lookup stopped before dispatch. On `outcome_unknown`, the request might already have run. Do not replay it. Wait for a pending UIA operation (`uia_busy`) to finish and inspect the result. `uia_timeout_ms` accepts 200–5000 ms per UIA phase. The default for element actions is 5000 ms. Ordinary post-action collection defaults to 1500 ms.
+- `screenshot_returned` and the older action field `verified` indicate that an image was returned. With `image_warning="uniform_client"`, sampled pixels in the full client area were identical before cropping and drawing the grid. A blank editor can cause this too. When capture fails or the frame is blank, `controls_only` can still provide requested UIA rows. With `include_controls: false` an unavailable image remains an error.
+
+For a wide pane, place the point inside it. Coordinates refer to the full window, even after a crop.
+
+```json
+{"hwnd":"1234","action":"scroll","text":"right","x":760,"y":650,"scroll_steps":2,"mode":"background","verify_after":true}
+```
+
+Use `left`, `right`, `up` or `down`. `scroll_steps` accepts 1–12 small UIA increments or wheel notches, including inside a batch. Omit it for one large UIA increment or three wheel notches. Apps choose the distance and may ignore posted wheel messages.
+
+**Reproduce on Windows.** From a source checkout, run `.\build.ps1 -TestElements` while the computer is idle. The optional [WPF probe](../tests/elements/ElementProbe.cs) starts a local stdio server with automatic approval for the synthetic form on a separate Windows desktop. It never switches to that desktop. If desktop creation is denied the test fails. User activity can interrupt a test.
+
+### Background actions and foreground limits
+
+Start `OpenSkydive.Mcp.exe` with `--background`, or pass `mode: "background"` to `skydive_session` or `skydive_act`. You can dock the target at the edge of the screen with `skydive_dock`.
+
+- Background actions use UIA, Win32 messages (including `WM_MOUSEWHEEL` and `WM_MOUSEHWHEEL`) or Office COM. Games and custom views may ignore messages. Apps may activate themselves. OpenSkydive checks for user input before attempting to restore prior focus.
+- Dragging and modifier shortcuts require foreground input. Expect `background_unsupported` unless you explicitly select foreground mode or allow fallback. Element actions disallow fallback.
 
 Pass `--approval auto` for autonomous LLM loops (combinable with `--background`); exclusion rules, clipboard-paste blocking, password-field checks, physical-input yield, the 5-state black AI cursor HUD, and the global `Esc×2` emergency kill-switch remain active in all modes.
 

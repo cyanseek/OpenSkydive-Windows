@@ -2,6 +2,8 @@
 
 > OpenSkydive is an open-source Windows screen assistant and an independent alternative to OpenAI Skydive. It can find a button by its accessibility name, mark it and offer to click it. Speak or type. Requires Windows 10 or 11 and .NET Framework 4.8.
 
+**Windows MCP for Codex, Gemini, DeepSeek Harness and Claude.** v0.14.0 has 12 tools. Use `skydive_inspect_window`, then pass the chosen row's `element_ref` and the window's `hwnd` to `skydive_act` on the same connection. Check `effect_verified` for state changes. Inspect before deciding what to do after `outcome_unknown`. [Repeated names, form changes and four-way scrolling](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.md#element-actions)
+
 Press Ctrl + O to find an app without typing a command. Check **Read text after opening** to request one local read. Check the window before approving. For an exact process match, replace 1234 in `PID 1234` with the complete ID.
 
 [See both recordings and copy app commands](https://cyanseek.github.io/OpenSkydive-Windows/apps/) · [Calculator](https://cyanseek.github.io/OpenSkydive-Windows/apps/#calculator) · [WeChat](https://cyanseek.github.io/OpenSkydive-Windows/apps/#wechat) · [QQ](https://cyanseek.github.io/OpenSkydive-Windows/apps/#qq)

@@ -29,6 +29,7 @@ namespace DeskPilot
     internal sealed class McpBatchStep
     {
         internal string Action;
+        internal int ScrollSteps;
         internal string Control;
         internal string AutomationId;
         internal string ControlType;
@@ -47,6 +48,8 @@ namespace DeskPilot
     internal sealed class McpActRequest
     {
         internal long Hwnd;
+        internal string ElementRef;
+        internal int ScrollSteps;
         internal string App;
         internal int Pid;
         internal string Action;
@@ -159,7 +162,9 @@ namespace DeskPilot
     internal static class McpProtocol
     {
         internal const string ServerName = "openskydive-windows";
-        internal const string ServerVersion = "0.13.0";
+        internal const string ServerVersion = "0.14.0";
+        internal static readonly string[] ElementActions = { "invoke", "check", "uncheck", "select", "expand", "collapse", "set_value" };
+        internal const int ReferenceLifetimeSeconds = 60;
         internal const string CapabilitiesSchema = "openskydive.mcp.v1";
         internal static readonly string[] SupportedProtocols = new[] {
             "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"
@@ -228,6 +233,10 @@ namespace DeskPilot
                     web_editor_focus = true,
                     bounded_uia_timeout = true,
                     user_idle_guard = true,
+                    element_actions = ElementActions,
+                    element_ref_lifetime_seconds = ReferenceLifetimeSeconds,
+                    horizontal_scroll = true,
+                    max_scroll_steps = 12,
                     dock_zones = WindowDock.ValidZones
                 },
                 clients = new[] { "gemini", "antigravity", "dsh", "codex", "claude" },
@@ -341,7 +350,7 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_session",
-                    description = "Manage an autonomous LLM desktop session (start, thinking, progress, status, end, resume). Supports mode='background' (zero-mouse, zero-focus-steal UIA + Win32 execution), split-screen dock (e.g. dock='right', ratio=0.4), live progress bar (step, total_steps, progress, stage), adjustable hud_opacity (0.15..1.0) and semi-transparent ghost window_opacity (0.25..1.0), plus a brief green completion toast on end(summary).",
+                    description = "Manage a desktop session (start, thinking, progress, status, end, resume). Background actions avoid pointer input, though some apps may activate themselves. Optional docking, window and HUD opacity, progress indicators and completion summary.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
@@ -357,7 +366,7 @@ namespace DeskPilot
                             { "summary", new { type = "string", description = "Optional completion summary shown briefly in the green completion toast on action='end'." } },
                             { "hud_opacity", new { type = "number", minimum = 0.15, maximum = 1.0, description = "Adjust HUD border & black cursor opacity (0.15..1.0; background default 0.78)." } },
                             { "window_opacity", new { type = "number", minimum = 0.25, maximum = 1.0, description = "Optional semi-transparent ghost opacity for the AI target window itself (0.25..1.0; automatically restored on restore/restore_all)." } },
-                            { "mode", new { type = "string", @enum = new[] { "background", "foreground" }, description = "Session interaction mode: 'background' never moves your mouse or steals foreground focus; 'foreground' uses physical input." } },
+                            { "mode", new { type = "string", @enum = new[] { "background", "foreground" }, description = "Session interaction mode: 'background' uses window APIs. Apps may self-activate. 'foreground' uses physical input." } },
                             { "dock", new { type = "string", @enum = WindowDock.ValidZones, description = "Optional split-screen AI lane to dock the target window into without activating it (e.g. 'right', 'top_right')." } },
                             { "ratio", new { type = "number", minimum = 0.25, maximum = 0.75, description = "Screen slice fraction for dock (default 0.40, i.e. AI uses 40% and user keeps 60%)." } },
                             { "idle_timeout_ms", new { type = "integer", minimum = 5000, maximum = 120000, description = "Auto-release HUD timeout in ms if no tool call arrives (default 30000)." } }
@@ -451,7 +460,7 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_inspect_window",
-                    description = "Return verified window identity, bounds, and visible enabled Windows UI Automation (UIA) controls with normalized 0..1000 coordinates under a hard wall-clock timeout (never stalls on Chromium/Electron COM trees). Password fields are excluded.",
+                    description = "Inspect a window without a screenshot. Returns its identity, bounds and visible enabled UIA controls with 0..1000 rectangles and available state. Prefer element_ref with one of the row's actions for repeated names. A new inspection replaces prior references. Password controls are excluded.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
@@ -467,7 +476,7 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_read_text",
-                    description = "Run on-device Windows OCR on one visible non-excluded window without uploading screenshots. Returns recognized lines AND their normalized 0..1000 bounding boxes (items: text, x, y, left, top, right, bottom) for immediate clicking, plus QQ/WeChat group filtering and substring search.",
+                    description = "Run on-device Windows OCR on one visible non-excluded window without uploading screenshots. With include_boxes=true, returns recognized lines and their normalized 0..1000 bounding boxes (items: text, x, y, left, top, right, bottom) for immediate clicking, plus QQ/WeChat group filtering and substring search.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
@@ -484,14 +493,14 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_observe_window",
-                    description = "Capture a verified visible non-excluded window (or high-res cropped region) as a PNG image (scaled to <=1440px) with optional 0..1000 coordinate grid overlay (in-memory only), hard-bounded UIA controls, and local OCR lines+boxes in one call.",
+                    description = "Capture a visible non-excluded window or region as a PNG (up to 1440 px), with optional in-memory grid, UIA controls with actions and element_ref, and local OCR. Coordinates always refer to the full window. Check image_warning. A uniform_client can be blank. controls_only means no image.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
                             { "hwnd", new { type = "string", description = "Target window handle as decimal string from skydive_list_windows." } },
                             { "app", new { type = "string", description = "Alternative to hwnd: app name or alias." } },
                             { "pid", new { type = "integer", minimum = 1, description = "Optional exact process ID when targeting by app." } },
-                            { "include_controls", new { type = "boolean", description = "Include UIA interactive controls alongside the screenshot (default true; set false for instant capture on Electron/web)." } },
+                            { "include_controls", new { type = "boolean", description = "Include UIA interactive controls alongside the screenshot (default true; set false to skip UIA)." } },
                             { "include_ocr", new { type = "boolean", description = "Include local Windows OCR lines and 0..1000 bounding boxes (default false)." } },
                             { "grid", new { type = "boolean", description = "Overlay a clean 0..1000 coordinate ruler grid onto the returned PNG in memory for first-try click precision (default false)." } },
                             { "region", new {
@@ -539,14 +548,16 @@ namespace DeskPilot
                 },
                 new {
                     name = "skydive_act",
-                    description = "Perform one verified desktop action OR a multi-step atomic batch (action='batch' with steps[]) on a non-excluded window: click, doubleclick, rightclick, drag, type (supports multiline up to 8192 chars with zero clipboard overwrite, web/Electron editors, clear_first, submit, and click-before-type), key, scroll, wait, wait_idle (wait until user mouse/keyboard is idle), restore, or office_chart. Supports targeting by UIA control / automation_id / control_type, on-device ocr_text (clicks visible text directly in Chrome/QQ/Electron!), or 0..1000 x/y; supports mode='background' (zero-mouse), min_idle_ms politeness guard, fast glide, and hard-bounded verify_after (with optional verify_controls=false, verify_ocr=true, verify_grid=true, verify_region).",
+                    description = "Use hwnd and element_ref for one UIA action offered by the latest row. Check effect_verified for state changes. Invoke only reports dispatch. On stale_element inspect again. On outcome_unknown never replay blindly. Other actions can use a label, automation_id, ocr_text or 0..1000 x/y. Scroll up/down/left/right. Ordered batches stop on error without rollback. Use min_idle_ms and background mode when sharing the desktop. verify_after requests fresh evidence. A screenshot alone does not prove success.",
                     inputSchema = new {
                         type = "object",
                         properties = new Dictionary<string, object> {
                             { "hwnd", new { type = "string", description = "Target window handle as decimal string." } },
                             { "app", new { type = "string", description = "Alternative to hwnd: app name or alias." } },
                             { "pid", new { type = "integer", minimum = 1, description = "Optional exact process ID." } },
-                            { "action", new { type = "string", @enum = new[] { "click", "doubleclick", "rightclick", "drag", "type", "key", "scroll", "wait", "wait_idle", "restore", "office_chart", "batch" }, description = "Desktop action or 'batch' for multi-step atomic execution." } },
+                            { "action", new { type = "string", @enum = new[] { "click", "doubleclick", "rightclick", "drag", "type", "key", "scroll", "wait", "wait_idle", "restore", "office_chart", "batch" }.Concat(ElementActions).ToArray(), description = "One action, or an ordered batch. For an element_ref use only an action offered by that control." } },
+                            { "element_ref", new { type = "string", description = "Single-use reference from the latest controls or post_controls on this connection. Requires the same hwnd. UIA only, no foreground fallback. Expires after 60 seconds." } },
+                            { "scroll_steps", new { type = "integer", minimum = 1, maximum = 12, description = "Scroll only. Small UIA increments or wheel notches. Omit for a large UIA increment or three notches." } },
                             { "control", new { type = "string", description = "Optional visible UIA control label (auto-disambiguates Edit/ComboBox for type and interactive controls for click)." } },
                             { "automation_id", new { type = "string", description = "Optional exact UIA AutomationId (e.g. '1148' in Windows file dialogs)." } },
                             { "control_type", new { type = "string", description = "Optional UIA ControlType filter (e.g. Edit, ComboBox, Button, TabItem)." } },
@@ -556,17 +567,17 @@ namespace DeskPilot
                             { "y", new { type = "integer", minimum = 0, maximum = 1000, description = "Normalized vertical coordinate 0..1000." } },
                             { "x2", new { type = "integer", minimum = 0, maximum = 1000, description = "Drag destination horizontal coordinate 0..1000." } },
                             { "y2", new { type = "integer", minimum = 0, maximum = 1000, description = "Drag destination vertical coordinate 0..1000." } },
-                            { "text", new { type = "string", description = "Text to type (up to 8192 chars, supports newlines without touching clipboard), allowed key/shortcut name (key), up/down (scroll), or English/Chinese chart command (office_chart)." } },
+                            { "text", new { type = "string", description = "Text for type or set_value (up to 8192 chars), allowed key name, scroll direction up/down/left/right, or chart command." } },
                             { "clear_first", new { type = "boolean", description = "For action='type': select all and clear existing field text before typing (default false)." } },
                             { "submit", new { type = "boolean", description = "For action='type': press Enter automatically after typing completes (default false)." } },
                             { "newline_mode", new { type = "string", @enum = new[] { "shift_enter", "enter", "space" }, description = "How '\\n' newlines inside 'type' text are dispatched in foreground mode (default 'shift_enter' to avoid premature form/chat submit; use 'enter' in Notepad)." } },
                             { "fast", new { type = "boolean", description = "Use snappier pointer glide (~160ms vs 360ms) while preserving visible black AI cursor and full user-input yield checks (default false)." } },
                             { "wait_ms", new { type = "integer", minimum = 100, maximum = 30000, description = "Duration in ms for action='wait' (default 500) or max wait timeout for action='wait_idle' (default 10000)." } },
                             { "min_idle_ms", new { type = "integer", minimum = 0, maximum = 60000, description = "Foreground politeness guard: require user mouse/keyboard idle >= min_idle_ms (for action='wait_idle', default 2000; for foreground actions, yields with user_active if user was active more recently)." } },
-                            { "mode", new { type = "string", @enum = new[] { "background", "foreground", "auto" }, description = "Execution mode: 'background' never moves your mouse or steals focus; 'foreground' uses physical OS input; 'auto' follows active session/server mode." } },
+                            { "mode", new { type = "string", @enum = new[] { "background", "foreground", "auto" }, description = "Execution mode: 'background' avoids physical input. Apps may self-activate. 'foreground' uses physical input. 'auto' follows the session or server." } },
                             { "allow_foreground_fallback", new { type = "boolean", description = "When mode='background' cannot dispatch an action (e.g. drag or ctrl+/alt+/shift+ shortcut), allow falling back to foreground input (default false)." } },
                             { "verify_after", new { type = "boolean", description = "Return a fresh post-action screenshot (and optional controls/OCR/grid) directly in the response (default false)." } },
-                            { "verify_controls", new { type = "boolean", description = "When verify_after=true, also collect bounded UIA controls (default true; set false on Chrome/QQ/Electron for fast ~250ms screenshot-only verification)." } },
+                            { "verify_controls", new { type = "boolean", description = "When verify_after=true, also collect bounded UIA controls (default true; set false for screenshot-only feedback)." } },
                             { "verify_ocr", new { type = "boolean", description = "When verify_after=true, also run on-device Windows OCR and return post_ocr_lines + post_ocr_items (default false)." } },
                             { "verify_grid", new { type = "boolean", description = "When verify_after=true, overlay a 0..1000 coordinate ruler grid onto the returned PNG in memory (default false)." } },
                             { "verify_region", new {
@@ -581,7 +592,7 @@ namespace DeskPilot
                                 required = new[] { "left", "top", "right", "bottom" },
                                 additionalProperties = false
                             } },
-                            { "uia_timeout_ms", new { type = "integer", minimum = 200, maximum = 5000, description = "Hard wall-clock cap for post-action UIA traversal in ms (default 1500)." } },
+                            { "uia_timeout_ms", new { type = "integer", minimum = 200, maximum = 5000, description = "UIA budget per phase in ms. Default 5000 for reference actions and 1500 otherwise. A dispatched action cannot be rolled back on timeout." } },
                             { "dry_run", new { type = "boolean", description = "Validate target, safety guards, and resolved coordinates/steps without executing OS input (default false)." } },
                             { "step", new { type = "integer", minimum = 0, maximum = 1000, description = "Optional inline step index to update the live HUD progress bar." } },
                             { "total_steps", new { type = "integer", minimum = 1, maximum = 1000, description = "Optional total step count for determinate HUD progress." } },
@@ -596,6 +607,7 @@ namespace DeskPilot
                                     type = "object",
                                     properties = new Dictionary<string, object> {
                                         { "action", new { type = "string", @enum = new[] { "click", "doubleclick", "rightclick", "drag", "type", "key", "scroll", "wait", "wait_idle", "office_chart" } } },
+                                        { "scroll_steps", new { type = "integer", minimum = 1, maximum = 12 } },
                                         { "control", new { type = "string" } },
                                         { "automation_id", new { type = "string" } },
                                         { "control_type", new { type = "string" } },
@@ -722,9 +734,19 @@ namespace DeskPilot
             return nl;
         }
 
+        static int ScrollSteps(Dictionary<string, object> args, string action)
+        {
+            if (!args.ContainsKey("scroll_steps")) return 0;
+            int n = IntVal(args, "scroll_steps") ?? 0;
+            if (action != "scroll" || n < 1 || n > 12)
+                throw new ArgumentException("scroll_steps requires action='scroll' and an integer from 1 to 12.");
+            return n;
+        }
+
         static McpBatchStep ParseBatchStep(Dictionary<string, object> d, int index)
         {
             if (d == null) throw new ArgumentException("Batch step #" + (index + 1) + " must be a JSON object.");
+            if (d.ContainsKey("element_ref")) throw new ArgumentException("Element references require a fresh, single action.");
             string action = (Str(d, "action") ?? "").Trim().ToLowerInvariant();
             var allowed = new[] { "click", "doubleclick", "rightclick", "drag", "type", "key", "scroll", "wait", "wait_idle", "office_chart" };
             if (!allowed.Contains(action))
@@ -766,13 +788,13 @@ namespace DeskPilot
             }
             if (action == "key" && !Commands.Keys.ContainsKey(text))
                 throw new ArgumentException("Unsupported key '" + text + "' at batch step #" + (index + 1) + ". Allowed keys: " + String.Join(", ", Commands.Keys.Keys) + ".");
-            if (action == "scroll" && text != "up" && text != "down")
-                throw new ArgumentException("Batch step #" + (index + 1) + " (scroll) requires text='up' or text='down'.");
+            if (action == "scroll" && (!Step.ScrollDirection(text) || x.HasValue != y.HasValue))
+                throw new ArgumentException("Scroll requires up, down, left or right and either both coordinates or neither.");
             if (action == "office_chart" && String.IsNullOrWhiteSpace(text))
                 throw new ArgumentException("Batch step #" + (index + 1) + " (office_chart) requires a chart command in 'text'.");
 
             return new McpBatchStep {
-                Action = action, Control = control, AutomationId = automationId, ControlType = controlType,
+                Action = action, ScrollSteps = ScrollSteps(d, action), Control = control, AutomationId = automationId, ControlType = controlType,
                 OcrText = ocrText, MatchIndex = matchIndex, X = x, Y = y, X2 = x2, Y2 = y2,
                 Text = text, WaitMs = waitMs, MinIdleMs = minIdleMs, ClearFirst = clearFirst,
                 Submit = submit, NewlineMode = nlMode, Stage = stage
@@ -1008,7 +1030,8 @@ namespace DeskPilot
                         if (pid < 0) throw new ArgumentException("Parameter 'pid' must be positive.");
                         string action = (Str(args, "action") ?? "").Trim().ToLowerInvariant();
                         var allowed = new[] { "click", "doubleclick", "rightclick", "drag", "type", "key", "scroll", "wait", "wait_idle", "restore", "office_chart", "batch" };
-                        if (!allowed.Contains(action))
+                        bool elementAction = ElementActions.Contains(action);
+                        if (!allowed.Contains(action) && !elementAction)
                             throw new ArgumentException("Unsupported action '" + action + "'.");
                         if (action != "wait_idle") RequireTarget(hwnd, app);
                         string control = Str(args, "control");
@@ -1046,7 +1069,7 @@ namespace DeskPilot
                         bool verifyOcr = Bool(args, "verify_ocr") ?? false;
                         bool verifyGrid = Bool(args, "verify_grid") ?? false;
                         var verifyRegion = ParseRegion(args, "verify_region");
-                        int uiaTimeout = IntVal(args, "uia_timeout_ms") ?? 1500;
+                        int uiaTimeout = IntVal(args, "uia_timeout_ms") ?? (elementAction ? 5000 : 1500);
                         if (uiaTimeout < 200 || uiaTimeout > 5000)
                             throw new ArgumentException("Parameter 'uia_timeout_ms' must be between 200 and 5000.");
                         bool dryRun = Bool(args, "dry_run") ?? false;
@@ -1063,6 +1086,19 @@ namespace DeskPilot
                         if (stage.Length > 80) stage = stage.Substring(0, 80);
 
                         McpBatchStep[] batchSteps = null;
+                        string elementRef = Str(args, "element_ref");
+                        if (elementAction) {
+                            Guid parsed;
+                            if (hwnd <= 0 || String.IsNullOrEmpty(elementRef) || !Guid.TryParseExact(elementRef, "N", out parsed))
+                                throw new ArgumentException("Pass hwnd and element_ref from the latest UIA observation.");
+                            if (new[] { "app", "control", "automation_id", "control_type", "ocr_text", "match_index", "x", "y", "x2", "y2",
+                                        "steps", "submit", "clear_first", "newline_mode" }.Any(args.ContainsKey) || mode == "foreground" || allowFgFallback)
+                                throw new ArgumentException("Element actions use only hwnd, optional pid and element_ref. No other locator, typing options, batch or foreground fallback.");
+                            mode = "background";
+                            if (action == "set_value") Commands.ValidateMcpText(text);
+                            else if (args.ContainsKey("text")) throw new ArgumentException("Only set_value accepts text with element_ref.");
+                        } else if (args.ContainsKey("element_ref"))
+                            throw new ArgumentException("Choose an action advertised by the referenced control.");
                         if (action == "batch") {
                             batchSteps = ParseBatchSteps(args);
                         } else {
@@ -1079,13 +1115,14 @@ namespace DeskPilot
                             }
                             if (action == "key" && !Commands.Keys.ContainsKey(text))
                                 throw new ArgumentException("Unsupported key. Allowed keys: " + String.Join(", ", Commands.Keys.Keys) + ".");
-                            if (action == "scroll" && text != "up" && text != "down")
-                                throw new ArgumentException("Action 'scroll' requires text='up' or text='down'.");
+                            if (action == "scroll" && (!Step.ScrollDirection(text) || x.HasValue != y.HasValue))
+                                throw new ArgumentException("Scroll requires up, down, left or right and either both coordinates or neither.");
                             if (action == "office_chart" && String.IsNullOrWhiteSpace(text))
                                 throw new ArgumentException("Action 'office_chart' requires a chart command in 'text'.");
                         }
 
                         return backend.Act(new McpActRequest {
+                            ElementRef = elementRef, ScrollSteps = ScrollSteps(args, action),
                             Hwnd = hwnd, App = app, Pid = pid, Action = action, Control = control,
                             AutomationId = automationId, ControlType = controlType,
                             OcrText = ocrText, MatchIndex = matchIndex,
@@ -1152,7 +1189,7 @@ namespace DeskPilot
                             tools = new { listChanged = false }
                         },
                         serverInfo = new { name = ServerName, version = ServerVersion },
-                        instructions = "OpenSkydive for Windows MCP server v0.13.0. Fast agent loop: (1) Check skydive_status for user_idle_ms & foreground_window; use mode='background' + skydive_dock(zone='right', window_opacity=0.68) whenever possible so you never hijack the user's mouse, or pass min_idle_ms / action='wait_idle' before foreground clicks. (2) skydive_list_windows automatically discovers #32770 Open/Save/Folder modal dialogs (is_dialog, owner_hwnd). (3) Prefer skydive_inspect_window (hard-bounded UIA timeout) or skydive_read_text (returns 0..1000 bounding boxes in items[]) and target directly via ocr_text / control / automation_id. (4) Combine multi-step flows into ONE skydive_act(action='batch', steps=[...], fast=true, verify_after=true, verify_controls=false) call; type supports multiline text up to 8192 chars (newline_mode='shift_enter', clear_first, submit) with zero clipboard modification and works in Chrome/Electron/React web editors. (5) Use skydive_observe_window(grid=true, region=...) when visual precision is needed, and end sessions with skydive_session(action='end', summary=...)."
+                        instructions = "OpenSkydive for Windows MCP v" + ServerVersion + ". Check skydive_status and respect user activity. Choose the correct window or owned dialog with skydive_list_windows. Prefer skydive_inspect_window, then skydive_act with hwnd, element_ref and one action from that row. Use the latest controls or post_controls only. Verify an invoke via the resulting UI. On outcome_unknown do not repeat the action. Check image_warning before using coordinates. Use skydive_read_text with include_boxes or skydive_observe_window with grid and region for visual targets. Keep input in background unless foreground is authorized. Use min_idle_ms or wait_idle. Batch only independent, known steps. End sessions with skydive_session(action='end')."
                     });
                 }
                 if (method == "ping") {

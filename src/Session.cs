@@ -426,7 +426,7 @@ namespace DeskPilot
         static string Describe(Step step)
         {
             string text=step.text;
-            if (step.kind=="scroll" && Ui.Zh) text=text=="up" ? "向上" : "向下";
+            if (step.kind=="scroll" && Ui.Zh) text=text=="up" ? "向上" : text=="left" ? "向左" : text=="right" ? "向右" : "向下";
             return ActionName(step.kind)+(String.IsNullOrEmpty(text) ? "" : "   "+text);
         }
 

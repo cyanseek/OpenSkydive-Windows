@@ -20,7 +20,7 @@ using System.Windows.Threading;
 
 namespace DeskPilot
 {
-    internal sealed class WindowsMcpBackend : IMcpBackend, IDisposable
+    internal sealed partial class WindowsMcpBackend : IMcpBackend, IDisposable
     {
         readonly string approvalMode;
         readonly bool visualHud;
@@ -168,6 +168,7 @@ namespace DeskPilot
 
         void TriggerEmergencyStopOnUi()
         {
+            lastObservation = null;
             CancellationTokenSource toCancel = null;
             Native.Box box;
             string app;
@@ -291,6 +292,7 @@ namespace DeskPilot
 
         public void Dispose()
         {
+            lastObservation = null;
             var d = uiDispatcher;
             if (d != null && !d.HasShutdownStarted) {
                 try {
@@ -450,6 +452,7 @@ namespace DeskPilot
 
         public McpToolOutput DockWindow(McpDockRequest req)
         {
+            if (req.Action != "status") lastObservation = null;
             if (req.Action == "status") {
                 var area = WindowDock.PhysicalWorkArea();
                 return new McpToolOutput {
@@ -538,6 +541,7 @@ namespace DeskPilot
 
         public McpToolOutput Session(McpSessionRequest req)
         {
+            if (req.Action != "status") lastObservation = null;
             if (req.Action == "status") {
                 bool active, stopped;
                 string sApp, sGoal, sMode;
@@ -762,6 +766,7 @@ namespace DeskPilot
 
         public McpToolOutput LaunchApp(McpLaunchRequest req)
         {
+            lastObservation = null;
             if (!req.DryRun && IsStoppedByUser()) return StoppedByUserOutput();
 
             IntPtr prevFg = Native.GetForegroundWindow();
@@ -1086,15 +1091,23 @@ namespace DeskPilot
             return matches[0];
         }
 
-        static object[] CollectUiaControlsBounded(IntPtr handle, Native.Box box, int maxControls, int timeoutMs, CancellationToken token, out bool timedOut)
+        static bool SameSurface(WindowIdentity window, Native.Box box)
         {
+            Native.Box now;
+            return window.OnScreen && window.Same(false) && !WindowIdentity.Excluded(window.App) &&
+                Native.GetWindowRect(window.Handle, out now) && now.Equals(box);
+        }
+
+        object[] CollectUiaControlsBounded(WindowIdentity window, Native.Box box, int maxControls, int timeoutMs, CancellationToken token, out bool timedOut)
+        {
+            if (!SameSurface(window, box)) throw new InvalidOperationException("Window changed before inspection.");
             timedOut = false;
             int budget = Math.Max(200, Math.Min(5000, timeoutMs > 0 ? timeoutMs : 1500));
             var gate = new object();
-            var partial = new List<object>();
+            var partial = new List<ObservedControl>();
             using (var innerCts = CancellationTokenSource.CreateLinkedTokenSource(token)) {
                 var innerToken = innerCts.Token;
-                var worker = Task.Run(() => CollectUiaControlsInto(handle, box, maxControls, budget, innerToken, partial, gate));
+                var worker = Task.Run(() => CollectUiaControlsInto(window.Handle, box, maxControls, budget, innerToken, partial, gate));
                 try {
                     var finished = Task.WhenAny(worker, Task.Delay(budget, token)).GetAwaiter().GetResult();
                     if (finished != worker) {
@@ -1108,17 +1121,21 @@ namespace DeskPilot
                     try { innerCts.Cancel(); } catch (Exception) { }
                     throw;
                 }
-                lock (gate) { return partial.ToArray(); }
+                ObservedControl[] rows;
+                lock (gate) { rows = partial.ToArray(); }
+                if (!SameSurface(window, box)) throw new InvalidOperationException("Window changed during inspection.");
+                lastObservation = new Observation(window, box, rows);
+                return rows.Select(c => c.Describe(box)).ToArray();
             }
         }
 
-        static void CollectUiaControlsInto(IntPtr handle, Native.Box box, int maxControls, int budgetMs, CancellationToken token, List<object> results, object gate)
+        static void CollectUiaControlsInto(IntPtr handle, Native.Box box, int maxControls, int budgetMs, CancellationToken token, List<ObservedControl> results, object gate)
         {
             var interesting = new HashSet<ControlType>(new[] {
                 ControlType.Button, ControlType.Edit, ControlType.Document, ControlType.ComboBox,
                 ControlType.CheckBox, ControlType.RadioButton, ControlType.MenuItem, ControlType.TabItem,
                 ControlType.ListItem, ControlType.Hyperlink, ControlType.TreeItem, ControlType.Slider,
-                ControlType.SplitButton, ControlType.ToolBar, ControlType.Text
+                ControlType.SplitButton, ControlType.ToolBar, ControlType.Text, ControlType.DataItem, ControlType.Group
             });
             var root = AutomationElement.FromHandle(handle);
             if (root == null) return;
@@ -1133,7 +1150,9 @@ namespace DeskPilot
                 var el = queue.Dequeue();
                 try {
                     var cur = el.Current;
-                    if (!cur.IsOffscreen && !cur.IsPassword && cur.IsEnabled) {
+                    // Exclude the subtree, including children of a password control.
+                    if (cur.IsPassword || BackgroundInput.IsPasswordHwnd(new IntPtr(cur.NativeWindowHandle))) continue;
+                    if (!cur.IsOffscreen && cur.IsEnabled) {
                         string name = (cur.Name ?? "").Trim();
                         var ct = cur.ControlType;
                         var r = cur.BoundingRectangle;
@@ -1142,20 +1161,7 @@ namespace DeskPilot
                             int cy = (int)(r.Y + r.Height / 2);
                             if (box.Contains(new System.Drawing.Point(cx, cy)) &&
                                 (name.Length > 0 || ct == ControlType.Edit || ct == ControlType.Document || ct == ControlType.ComboBox)) {
-                                string typeName = ct.ProgrammaticName ?? "";
-                                if (typeName.StartsWith("ControlType.", StringComparison.Ordinal))
-                                    typeName = typeName.Substring(12);
-                                var rec = new {
-                                    name = name.Length > 140 ? name.Substring(0, 140) : name,
-                                    control_type = typeName,
-                                    automation_id = cur.AutomationId ?? "",
-                                    x = Math.Max(0, Math.Min(1000, box.RelX(r.X + r.Width / 2))),
-                                    y = Math.Max(0, Math.Min(1000, box.RelY(r.Y + r.Height / 2))),
-                                    left = Math.Max(0, Math.Min(1000, box.RelX(r.Left))),
-                                    top = Math.Max(0, Math.Min(1000, box.RelY(r.Top))),
-                                    right = Math.Max(0, Math.Min(1000, box.RelX(r.Right))),
-                                    bottom = Math.Max(0, Math.Min(1000, box.RelY(r.Bottom)))
-                                };
+                                var rec = new ObservedControl(el, ct, name, cur.AutomationId ?? "", r);
                                 lock (gate) {
                                     if (results.Count < maxControls) results.Add(rec);
                                 }
@@ -1213,27 +1219,61 @@ namespace DeskPilot
         }
 
         // Capture a visible non-excluded window passively via PrintWindow without stealing foreground.
-        static byte[] CapturePassive(WindowIdentity identity, Native.Box box, bool originalSize, McpRegion region = null, bool drawGrid = false)
+        sealed class MissingImageException : InvalidOperationException
         {
+            internal readonly string Reason;
+            internal MissingImageException(string reason, string message) : base(message) { Reason = reason; }
+        }
+
+        // A valid title bar can hide a blank client. Sampling is a hint only:
+        // a real canvas may be empty. Ignore non-client chrome and the optional grid.
+        static bool UniformClient(Bitmap image, IntPtr handle, Native.Box box)
+        {
+            Native.Box client;
+            var origin = new System.Drawing.Point();
+            if (!Native.GetClientRect(handle, out client) || !Native.ClientToScreen(handle, ref origin)) return false;
+            var area = System.Drawing.Rectangle.Intersect(new System.Drawing.Rectangle(0, 0, image.Width, image.Height),
+                new System.Drawing.Rectangle(origin.X - box.left, origin.Y - box.top, client.Width, client.Height));
+            if (area.Width < 24 || area.Height < 24) return false;
+            area.Inflate(-2, -2);
+            var sample = image.GetPixel(area.Left, area.Top);
+            int dx = Math.Max(1, area.Width / 64), dy = Math.Max(1, area.Height / 64);
+            for (int y = area.Top; y < area.Bottom; y += dy)
+                for (int x = area.Left; x < area.Right; x += dx)
+                    if (image.GetPixel(x, y) != sample) return false;
+            return true;
+        }
+
+        static byte[] CapturePassive(WindowIdentity identity, Native.Box box, bool originalSize)
+        {
+            string ignored;
+            return CapturePassive(identity, box, originalSize, null, false, out ignored);
+        }
+
+        static byte[] CapturePassive(WindowIdentity identity, Native.Box box, bool originalSize, McpRegion region, bool drawGrid, out string warning)
+        {
+            warning = null;
             if ((long)box.Width * box.Height > 24000000)
                 throw new InvalidOperationException("Window is too large to capture. Resize it first.");
-            if (!identity.OnScreen || !identity.Same(false))
+            if (!SameSurface(identity, box))
                 throw new InvalidOperationException("Window is not visible on screen.");
             using (var image = new Bitmap(box.Width, box.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb)) {
                 using (var g = Graphics.FromImage(image)) {
                     var dc = g.GetHdc();
                     try {
                         if (!Native.PrintWindow(identity.Handle, dc, 2))
-                            throw new InvalidOperationException("Windows could not capture this window.");
+                            throw new MissingImageException("capture_failed", "Windows could not capture this window.");
                     } finally { g.ReleaseHdc(dc); }
                 }
+                if (!SameSurface(identity, box)) throw new InvalidOperationException("Window changed during capture.");
                 bool varied = false;
                 var sample = image.GetPixel(0, 0);
                 for (int y = 1; y < box.Height && !varied; y += 19)
                     for (int x = 1; x < box.Width && !varied; x += 19)
                         varied = image.GetPixel(x, y) != sample;
                 if (!varied)
-                    throw new InvalidOperationException("Window produced a blank image (protected or hardware-only surface).");
+                    throw new MissingImageException("blank_capture", "Window produced a blank image (protected or hardware-only surface).");
+                if (!originalSize && UniformClient(image, identity.Handle, box)) warning = "uniform_client";
 
                 int normL = 0, normT = 0, normR = 1000, normB = 1000;
                 Bitmap working = image;
@@ -1338,6 +1378,7 @@ namespace DeskPilot
 
         public McpToolOutput InspectWindow(long hwnd, string app, int pid, int maxControls, int uiaTimeoutMs)
         {
+            lastObservation = null;
             McpToolOutput err;
             var w = ResolveWindow(hwnd, app, pid, out err);
             if (w == null) return err;
@@ -1364,7 +1405,7 @@ namespace DeskPilot
             TouchSession(w.Handle, box, w.App);
             ShowPassiveHud(box, w.App, Ui.T("Inspecting UIA", "UIA 控件读取"));
             try {
-                controls = CollectUiaControlsBounded(w.Handle, box, maxControls, uiaTimeoutMs, CancellationToken.None, out uiaTimedOut);
+                controls = CollectUiaControlsBounded(w, box, maxControls, uiaTimeoutMs, CancellationToken.None, out uiaTimedOut);
             } catch {
                 if (!IsStoppedByUser()) hud.Hide();
                 throw;
@@ -1386,6 +1427,7 @@ namespace DeskPilot
 
         public McpToolOutput ReadText(long hwnd, string app, int pid, bool groupsOnly, string query, bool includeBoxes)
         {
+            lastObservation = null;
             McpToolOutput err;
             var w = ResolveWindow(hwnd, app, pid, out err);
             if (w == null) return err;
@@ -1455,6 +1497,7 @@ namespace DeskPilot
 
         public McpToolOutput ObserveWindow(long hwnd, string app, int pid, bool includeControls, bool includeOcr, bool grid, McpRegion region, int uiaTimeoutMs)
         {
+            lastObservation = null;
             McpToolOutput err;
             var w = ResolveWindow(hwnd, app, pid, out err);
             if (w == null) return err;
@@ -1473,7 +1516,8 @@ namespace DeskPilot
                 throw new InvalidOperationException("Window bounds are unavailable.");
 
             var sw = Stopwatch.StartNew();
-            byte[] scaledPng;
+            byte[] scaledPng = null;
+            string imageWarning = null;
             object[] controls = null;
             bool uiaTimedOut = false;
             string[] ocrLines = null;
@@ -1481,11 +1525,18 @@ namespace DeskPilot
             TouchSession(w.Handle, box, w.App);
             ShowPassiveHud(box, w.App, Ui.T("Observing window", "正在查看窗口"));
             try {
-                scaledPng = CapturePassive(w, box, false, region, grid);
-                if (includeControls) {
-                    controls = CollectUiaControlsBounded(w.Handle, box, 80, uiaTimeoutMs, CancellationToken.None, out uiaTimedOut);
+                try {
+                    scaledPng = CapturePassive(w, box, false, region, grid, out imageWarning);
+                } catch (MissingImageException ex) {
+                    if (!includeControls) throw;
+                    imageWarning = ex.Reason;
                 }
-                if (includeOcr) {
+                if (includeControls) {
+                    controls = CollectUiaControlsBounded(w, box, 80, uiaTimeoutMs, CancellationToken.None, out uiaTimedOut);
+                }
+                if (scaledPng == null && (controls == null || controls.Length == 0))
+                    throw new InvalidOperationException("No screenshot or usable UIA controls. Inspect the window again.");
+                if (includeOcr && scaledPng != null) {
                     byte[] orig = null;
                     try {
                         orig = CapturePassive(w, box, true);
@@ -1505,14 +1556,16 @@ namespace DeskPilot
             sw.Stop();
             if (IsSessionActive()) ScheduleThinkingReturn(box, w.App, 450);
             return new McpToolOutput {
-                Image = new McpImagePayload { Png = scaledPng, MimeType = "image/png" },
+                Image = scaledPng == null ? null : new McpImagePayload { Png = scaledPng, MimeType = "image/png" },
                 Data = new {
-                    status = "ok",
+                    status = scaledPng == null ? "controls_only" : "ok",
+                    screenshot_returned = scaledPng != null,
+                    image_warning = imageWarning,
                     window = WindowRecord(w),
                     coordinate_space = "norm1000",
-                    grid = grid,
+                    grid = scaledPng != null && grid,
                     region = region == null ? null : new { left = region.Left, top = region.Top, right = region.Right, bottom = region.Bottom },
-                    image_bytes = scaledPng.Length,
+                    image_bytes = scaledPng == null ? 0 : scaledPng.Length,
                     elapsed_ms = sw.ElapsedMilliseconds,
                     uia_timed_out = uiaTimedOut,
                     controls = controls,
@@ -1635,6 +1688,13 @@ namespace DeskPilot
                 case "click": return Ui.T("Click", "点击");
                 case "doubleclick": return Ui.T("Double-click", "双击");
                 case "rightclick": return Ui.T("Right-click", "右击");
+                case "invoke": return Ui.T("Invoke control", "触发控件");
+                case "check": return Ui.T("Check", "勾选");
+                case "uncheck": return Ui.T("Uncheck", "取消勾选");
+                case "select": return Ui.T("Select item", "选择项目");
+                case "expand": return Ui.T("Expand", "展开");
+                case "collapse": return Ui.T("Collapse", "折叠");
+                case "set_value": return Ui.T("Replace field contents", "替换输入框内容");
                 case "drag": return Ui.T("Drag", "拖动");
                 case "scroll": return Ui.T("Scroll", "滚动");
                 case "type": return Ui.T("Type", "输入文字");
@@ -1698,9 +1758,11 @@ namespace DeskPilot
         McpToolOutput BuildActOutput(
             WindowIdentity w, string action, int x, int y, McpActRequest req, CancellationToken token,
             string mode = "foreground", string dispatch = "foreground_input", bool stoleFocus = true, bool movedMouse = true,
-            string ocrMatched = null, object[] stepResults = null, int? completedSteps = null)
+            string ocrMatched = null, object[] stepResults = null, int? completedSteps = null,
+            string effect = null, string status = "executed")
         {
             McpImagePayload postImage = null;
+            string imageWarning = null;
             object[] postControls = null;
             string[] postOcrLines = null;
             object[] postOcrItems = null;
@@ -1710,16 +1772,20 @@ namespace DeskPilot
             if (req.VerifyAfter) {
                 try {
                     Task.Delay(200, token).GetAwaiter().GetResult();
+                    if (!w.Same(false)) throw new OperationCanceledException();
                     var fresh = new WindowIdentity(w.Handle);
+                    if (fresh.Pid != w.Pid || WindowIdentity.Excluded(fresh.App)) throw new OperationCanceledException();
                     postWindow = WindowRecord(fresh);
                     Native.Box freshBox;
                     if (fresh.OnScreen && Native.GetWindowRect(fresh.Handle, out freshBox) && freshBox.Width >= 32 && freshBox.Height >= 32) {
-                        byte[] png = CapturePassive(fresh, freshBox, false, req.VerifyRegion, req.VerifyGrid);
-                        postImage = new McpImagePayload { Png = png, MimeType = "image/png" };
+                        try {
+                            byte[] png = CapturePassive(fresh, freshBox, false, req.VerifyRegion, req.VerifyGrid, out imageWarning);
+                            postImage = new McpImagePayload { Png = png, MimeType = "image/png" };
+                        } catch (MissingImageException ex) { imageWarning = ex.Reason; }
                         if (req.VerifyControls) {
-                            postControls = CollectUiaControlsBounded(fresh.Handle, freshBox, 60, req.UiaTimeoutMs, token, out uiaTimedOut);
+                            postControls = CollectUiaControlsBounded(fresh, freshBox, 60, req.UiaTimeoutMs, token, out uiaTimedOut);
                         }
-                        if (req.VerifyOcr) {
+                        if (req.VerifyOcr && postImage != null) {
                             byte[] orig = null;
                             try {
                                 orig = CapturePassive(fresh, freshBox, true);
@@ -1741,7 +1807,11 @@ namespace DeskPilot
             return new McpToolOutput {
                 Image = postImage,
                 Data = new {
-                    status = "executed",
+                    status = status,
+                    effect = effect,
+                    effect_verified = effect == "confirmed" || effect == "already_satisfied",
+                    screenshot_returned = postImage != null,
+                    image_warning = imageWarning,
                     action = action,
                     mode = mode,
                     dispatch = dispatch,
@@ -1817,7 +1887,12 @@ namespace DeskPilot
 
         public McpToolOutput Act(McpActRequest req)
         {
+            var snapshot = lastObservation;
+            if (!req.DryRun) lastObservation = null;
             if (!req.DryRun && IsStoppedByUser()) return StoppedByUserOutput();
+            if (elementWork != null && !elementWork.IsCompleted)
+                return ElementError("uia_busy", "A previous UIA request has not returned. Reinspect before deciding on another action.");
+            if (req.ElementRef != null) return ActOnElement(req, snapshot);
 
             if (req.Action == "wait_idle") {
                 WindowIdentity optW = null;
@@ -1942,7 +2017,7 @@ namespace DeskPilot
                     Action = sub.Action, Control = sub.Control, AutomationId = sub.AutomationId,
                     ControlType = sub.ControlType, OcrText = sub.OcrText, MatchIndex = sub.MatchIndex,
                     X = sub.X, Y = sub.Y, X2 = sub.X2, Y2 = sub.Y2,
-                    Text = sub.Text, WaitMs = sub.WaitMs,
+                    Text = sub.Text, WaitMs = sub.WaitMs, ScrollSteps = sub.ScrollSteps,
                     MinIdleMs = sub.MinIdleMs > 0 ? sub.MinIdleMs : (i == 0 ? req.MinIdleMs : 0),
                     ClearFirst = sub.ClearFirst, Submit = sub.Submit, NewlineMode = sub.NewlineMode,
                     Fast = req.Fast, Mode = req.Mode, AllowForegroundFallback = req.AllowForegroundFallback,
@@ -2108,7 +2183,7 @@ namespace DeskPilot
             }
 
             string execMode = EffectiveMode(req.Mode);
-            var step = new Step(req.Action, req.Text ?? "");
+            var step = new Step(req.Action, req.Text ?? "") { ScrollSteps = req.ScrollSteps };
             bool hasUiaLocator = !String.IsNullOrWhiteSpace(req.Control) || !String.IsNullOrWhiteSpace(req.AutomationId);
             bool hasOcrLocator = !String.IsNullOrWhiteSpace(req.OcrText);
             bool clickBeforeType = step.kind == "type" && (hasUiaLocator || hasOcrLocator || (req.X.HasValue && req.Y.HasValue));
@@ -2137,6 +2212,7 @@ namespace DeskPilot
             } else if (hasUiaLocator && (step.IsPointer || step.kind == "scroll")) {
                 step.text = req.Control ?? "";
                 target.Locate(step, box, CancellationToken.None, step.kind, req.AutomationId, req.ControlType);
+                if (step.kind == "scroll") step.text = req.Text;
             } else {
                 step.x = req.X ?? (step.kind == "scroll" ? 500 : 0);
                 step.y = req.Y ?? (step.kind == "scroll" ? 500 : 0);
@@ -2166,6 +2242,7 @@ namespace DeskPilot
                         y2 = step.y2,
                         text = step.text,
                         verify_after = req.VerifyAfter,
+                        scroll_steps = req.ScrollSteps,
                         approval_required = approvalMode != "auto"
                     }
                 };

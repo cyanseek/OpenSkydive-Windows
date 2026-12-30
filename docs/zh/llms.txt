@@ -2,6 +2,8 @@
 
 > Windows 10 和 11 上的开源屏幕助手。可用中文语音或文字完成屏幕标注、点击按钮和修改 Office 图表。它是独立社区项目，与 OpenAI 官方 Skydive 分开维护。
 
+**让 Codex、Gemini、DeepSeek Harness 或 Claude 操作 Windows**。v0.14.0 的 12 个 MCP 工具支持后台控件操作。先用 `skydive_inspect_window`，在同一个连接中把目标行的 `element_ref` 和窗口 `hwnd` 交给 `skydive_act`。用 `effect_verified` 核实状态。看到 `outcome_unknown` 时先重新观察，避免重复操作。[同名按钮、表单与四向滚动](https://github.com/cyanseek/OpenSkydive-Windows/blob/main/manual/windows.zh-CN.md#element-actions)
+
 免打字也可以按 Ctrl + O，在「应用」中勾选「打开后读字」。确认窗口后才执行本次识别。输入 `PID 1234` 可精准筛选一个进程，替换为实际完整进程号。
 
 [看两段实录，复制窗口指令](https://cyanseek.github.io/OpenSkydive-Windows/zh/apps/) · [微信](https://cyanseek.github.io/OpenSkydive-Windows/zh/apps/#wechat) · [QQ](https://cyanseek.github.io/OpenSkydive-Windows/zh/apps/#qq) · [计算器](https://cyanseek.github.io/OpenSkydive-Windows/zh/apps/#calculator)
