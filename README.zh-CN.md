@@ -6,7 +6,7 @@
 [![MCP: Gemini · DSH · Codex · Claude](https://img.shields.io/badge/MCP-Gemini%20%C2%B7%20DSH%20%C2%B7%20Codex%20%C2%B7%20Claude-6E56CF)](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[下载免安装 ZIP (v0.12.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [看 Gemini 后台实操视频（13 秒高清）](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/gemini/) · [后台不抢鼠标 & 透明进度 HUD](#不再和-codex--ai-抢鼠标抢画面后台零鼠标运行--分屏隔离--双透明度进度条) · [接入 Codex / Gemini / DSH / MCP](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体) · [核心优势](#为什么选择-openskydive-for-windows) · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [English](README.md)
+**[下载免安装 ZIP (v0.13.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [看 Gemini 后台实操视频（13 秒高清）](https://cyanseek.github.io/OpenSkydive-Windows/zh/watch/gemini/) · [后台不抢鼠标 & 透明进度 HUD](#不再和-codex--ai-抢鼠标抢画面后台零鼠标运行--分屏隔离--双透明度进度条) · [接入 Codex / Gemini / DSH / MCP](#30-秒接入-geminideepseek-harness-dsh-与其他-mcp-智能体) · [核心优势](#为什么选择-openskydive-for-windows) · [快速开始](#快速开始) · [直接看五种操作](https://cyanseek.github.io/OpenSkydive-Windows/zh/?demo=cursor) · [English](README.md)
 
 **让 Gemini（Antigravity / Gemini CLI）、DeepSeek（DeepSeek Harness `dsh` / `deepseek-flash`）、Codex、Claude Code——或你的中文语音——直接安全操作 Windows 电脑，零 Python / Node.js 运行时依赖。**
 
@@ -27,14 +27,14 @@ OpenSkydive for Windows 是基于 Windows 原生 `.NET Framework 4.8` 独立开�
 
 ## 为什么选择 OpenSkydive for Windows？
 
-| 维度 | OpenSkydive for Windows (v0.12.0) | 常见 Python / Electron / macOS 优先的 Skydive 替代方案 |
+| 维度 | OpenSkydive for Windows (v0.13.0) | 常见 Python / Electron / macOS 优先的 Skydive 替代方案 |
 | --- | --- | --- |
 | **零运行时与体量** | **约 3.2 MB 便携 ZIP**，直接用 Windows 自带 `.NET 4.8` 编译器（`csc.exe`）构建。运行 `OpenSkydive.exe`、`OpenSkydive.Mcp.exe`、`OpenSkydive.Check.exe` **不依赖 Python、Node.js 或 Electron**。 | 通常需要配置 Python 虚拟环境、下载数百 MB 运行时，或以 macOS Swift 为主、Windows 为次级适配。 |
-| **后台零鼠标模式 & 半透明分屏 AI 区** | **彻底解决 Codex / AI 和你抢鼠标、抢画面**：加 `--background`（或 `mode="background"`），通过 UIA 语义模式、Win32 `PostMessage` 与原生 Office COM 操作目标窗口，**全程不移动物理鼠标、不抢前台焦点**，你同步写代码/看视频时后台也不会被打断；搭配 `skydive_dock` 将 AI 窗口停靠到右侧 40% 并可选设置**半透明幽灵窗 `window_opacity`（`0.25..1.0`）**，结束后 `restore_all` 一键还原位置与不透明度。 | 绝大多数桌面代理每次点击都要接管系统物理鼠标并把窗口切到前台，运行期间人几乎无法同时工作。 |
-| **面向 LLM 自主推进的 MCP 运行时** | **12 个原生 MCP 工具**：支持 `skydive_dock`（含实时透明度调节 `action="opacity"`）、`skydive_launch_app`（支持启动即停靠并设半透明）、`skydive_session`（含 `progress` 进度更新与 `end` 完成提示）、`click-before-type`、`wait`、单轮 `verify_after` 动作后直出截图+控件复核，以及 `--approval auto --background --hud-opacity 0.65`。完整覆盖 Codex、Antigravity、Gemini CLI、**DeepSeek Harness (`dsh`) 原生 Cordis 插件**、Claude 与内置 **Gemini / DeepSeek** 视觉模型。 | 往往绑定单一订阅，缺少后台分屏隔离、实时任务进度反馈与单轮动作后核验，或缺少 Gemini CLI / Antigravity / DSH 原生插件。 |
-| **UIA 优先 + 本机 OCR（低延迟、省 Token）** | 先通过 **Windows UI Automation (`0..1000` 归一化坐标)** 读取控件树、通过 **本机 Windows OCR** 读字，再按需截屏（本机实测 UIA 控件读取 `~126–195 ms`）。本地模式零截图上传。 | 纯视觉截图循环即便点一个具名按钮或读一行字也要反复传图推理，耗时和 Token 消耗高。 |
+| **后台零鼠标模式 & 半透明分屏 AI 区** | **彻底解决 Codex / AI 和你抢鼠标、抢画面**：加 `--background`（或 `mode="background"`），通过 UIA 语义模式、Win32 `PostMessage` 与原生 Office COM 操作目标窗口，**全程不移动物理鼠标、不抢前台焦点**；搭配 `skydive_dock` 右侧分屏 + **半透明幽灵窗 `window_opacity`（`0.25..1.0`）**，前台操作前支持 `user_idle_ms` / `min_idle_ms` / `wait_idle` 礼让守卫。 | 绝大多数桌面代理每次点击都要接管系统物理鼠标并把窗口切到前台，运行期间人几乎无法同时工作。 |
+| **高频实战优化的 MCP 运行时** | **12 个原生 MCP 工具**：支持 **`action="batch"` 单次原子批量执行**（一次最多 12 步，省去多轮推理往返）、**无剪贴板多行长文输入**（最高 8192 字、`shift_enter` 换行、`clear_first`、`submit`，原生兼容 Chrome/Electron/React 富文本编辑器）、**自动发现 `#32770` 文件/目录选择对话框**，以及**硬限时 UIA 防 60 秒卡死**。 | 每次点击要等一轮 LLM 往返、在 Chrome 自定义输入框报错、看不见系统文件弹窗，或在 Electron 窗口 UIA 遍历时卡死。 |
+| **OCR 词级坐标直点 + 网格标尺截屏** | **UIA（支持 `automation_id` 与 Edit/Button 同名消歧）+ 本机 Windows OCR 直接返回 `0..1000` 坐标框（`items[]`）**：在 Chrome/QQ/微信/Electron 中可直接传 **`ocr_text`** 按文字精准点击（~220 ms 零截屏上传）；看图时可开 **`grid: true` 坐标网格**与原生分辨率 **`region` 局部放大**，一次命中不靠盲猜。 | 纯视觉截图循环肉眼估坐标容易点偏，面对右键菜单或小按钮需要反复试错。 |
 | **真实 Windows 高频工作流** | **QQ / 微信零内容多开与跨虚拟桌面预检**（不读标题与聊天）、按精确 PID 恢复最小化/托盘窗口、**Excel 与 PowerPoint 原生 COM 图表直编**（无需宏和截图）、鼠标悬停锁定 **“点击这里”**。 | 很少针对微信/QQ 托盘恢复、跨桌面遮蔽窗口或原生 Office COM 图表对象做工程适配。 |
-| **防闪动实时进度条 HUD & 双重透明度** | **丝滑呼吸的黑色 AI 虚拟光标** + **五态毛玻璃进度状态框**（内置 **`2/4 · 50% · 00:01` 实时进度条 + 耗时计时**、可调 **`hud_opacity`（`0.15..1.0`）**、**鼠标靠近状态条自动淡化避让**，以及结束时的绿色 **`✓ 已完成` 轻提示**）。内置全局双按 `Esc` 急停锁、拦截终端/密码框/剪贴板粘贴（`ctrl+v`），并检测用户输入绝不反向拉扯焦点。 | 后台代理要么静默运行看不到进度，要么频闪边框或打断用户正在操作的前台窗口。 |
+| **防闪动实时进度条 HUD & 双重透明度** | **丝滑呼吸的黑色 AI 虚拟光标** + **五态毛玻璃进度状态框**（内置 **`2/4 · 50% · 00:01` 实时进度条 + 耗时计时**、可调 **`hud_opacity`（`0.15..1.0`）**、**鼠标靠近自动淡化避让**、结束时绿色 **`✓ 已完成` 轻提示**）。内置全局双按 `Esc` 急停锁、拦截终端/密码框/剪贴板粘贴（`ctrl+v`），绝不反向拉扯焦点。 | 后台代理要么静默运行看不到进度，要么频闪边框或打断用户正在操作的前台窗口。 |
 
 ## 30 秒接入 Gemini、DeepSeek Harness (DSH) 与其他 MCP 智能体
 
@@ -50,9 +50,9 @@ OpenSkydive for Windows 是基于 Windows 原生 `.NET Framework 4.8` 独立开�
 
 ### 2. Antigravity 与 Gemini CLI
 ```powershell
-# 在解压目录（或运行 .\build.ps1 后）执行：
-.\scripts\install-agent.ps1 -Target antigravity -Approval auto -Background -HudOpacity 0.65   # 安装插件到 ~/.gemini/config/plugins/openskydive-windows
-.\scripts\install-agent.ps1 -Target gemini -Approval auto -Background -HudOpacity 0.65        # 注册 MCP 服务到 ~/.gemini/settings.json
+# 在解压目录（或运行 .\build.ps1 后）执行；加 -CopyToLocal 可将运行文件隔离复制到 %LOCALAPPDATA%\OpenSkydive\bin\v0.13.0，避免重编译被文件锁卡住：
+.\scripts\install-agent.ps1 -Target antigravity -Approval auto -Background -HudOpacity 0.65 -CopyToLocal
+.\scripts\install-agent.ps1 -Target gemini -Approval auto -Background -HudOpacity 0.65 -CopyToLocal
 # 可先加 -DryRun 预演而不改动本机文件；仓库根目录另附 gemini-extension.json。
 ```
 
@@ -69,9 +69,17 @@ dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
 
 [完整 MCP 工具清单、后台边界与安全机制](manual/windows.zh-CN.md#通过-mcp-接入-geminideepseek-harness-dshcodex-与-claude) · [Gemini CLI 上下文说明](integrations/gemini-cli/GEMINI.md) · [智能体技能说明（英文）](skills/openskydive-windows/SKILL.md)
 
+### v0.13.0 实战提速与智能体易用性升级
+
+- **本机 OCR 词级坐标与 `ocr_text` 直点直输**：`skydive_read_text` 直接输出 `0..1000` 边界框（`items[]`），`skydive_act` / `skydive_guide_overlay` 支持传 `ocr_text`（及 `match_index`，自动从多词行内精确收敛到目标词坐标），在 Chrome、QQ、微信与 Electron 应用中 ~220 ms 精准点字，无需截屏盲猜像素。
+- **单轮多步原子批量执行（`action="batch"`）**：一次工具调用顺序执行 1–12 步（`click`、`type`、`key`、`scroll`、`wait`、`wait_idle`、`office_chart`），支持 `fast: true` 疾速滑行、HUD 进度自动推进 `1/N -> N/N`、遇用户动键鼠或双按 `Esc` 立即中止，并在末尾统一 `verify_after` 一次。
+- **硬限时 UIA 防卡死 + 坐标网格/局部裁剪截屏**：UIA 遍历加硬性墙钟限时 `uia_timeout_ms`（根治 Electron/Chromium 偶发 60 秒 COM 阻塞），`verify_controls: false` 实现 ~250 ms 极速验证截屏；`grid: true` 在内存截图上绘制 `0..1000` 坐标刻度线，`region` 先按原图 1:1 裁剪再缩放。
+- **自动发现 `#32770` 文件/文件夹对话框 & 同名控件智能消歧**：`skydive_list_windows` 默认枚举可见模态弹窗（返回 `is_dialog`、`owner_hwnd`、`is_foreground`）；`skydive_act` 支持 `automation_id` / `control_type`，并在同名控件冲突（如对话框中同叫「文件名(N):」的标签与输入框）时按动作自动优先选 `Edit`/`ComboBox` 或可交互按钮。
+- **无剪贴板多行长文输入（兼容网页/Electron 富文本）+ 内置用户空闲守卫**：`type` 支持最高 8192 字符与 `\n` 换行（默认 `shift_enter` 防止聊天框误发送，支持 `clear_first` 与 `submit`），全程不覆盖用户剪贴板，且兼容 Chrome/React 自定义编辑器（严格拦截密码框）；新增 `ctrl+t`、`ctrl+r`、`ctrl+tab`、`ctrl+shift+tab`、`alt+left`、`alt+right`、`shift+enter` 等安全导航键；`skydive_status` 返回 `user_idle_ms` 与 `foreground_window`，配合 `min_idle_ms` 和 `action="wait_idle"` 原生实现前台礼让。
+
 ### 不再和 Codex / AI 抢鼠标抢画面：后台零鼠标运行 + 分屏隔离 + 双透明度进度条
 
-很多人在用 Codex 或桌面 Agent 时最大的痛点，就是 AI 一操作应用就抢走鼠标、弹到前台、画面闪动，或者压根不知道后台跑到第几步了。`v0.12.0` 提供完整的低干扰双轨方案：
+很多人在用 Codex 或桌面 Agent 时最大的痛点，就是 AI 一操作应用就抢走鼠标、弹到前台、画面闪动，或者压根不知道后台跑到第几步了。`v0.13.0` 延续并深化了低干扰双轨方案：
 
 - **分屏 AI 专属区 + 半透明幽灵窗（`skydive_dock`）**：调用 `skydive_dock(action="dock", zone="right", ratio=0.40, window_opacity=0.68)`——或在 `skydive_launch_app` / `skydive_session` 中直接传 `dock`、`ratio`、`window_opacity`，或用 `skydive_dock(action="opacity", window_opacity=..., hud_opacity=...)` 实时微调透明度——即可通过 `SWP_NOACTIVATE` 不抢焦点地把 AI 窗口固定在右侧 40%，并将常规 Win32/UWP 目标窗调为半透明幽灵窗（`0.25..1.0`）；对依赖 `UpdateLayeredWindow` 的逐像素透明窗会自动识别跳过（返回 `window_opacity_applied: false`）绝不卡死画面重绘。结束后 `skydive_dock(action="restore_all")` 一键还原原尺寸与 100% 不透明度。
 - **真正不碰物理鼠标、同步操作也不中断的后台引擎（`--background` / `mode="background"`）**：后台 `click`、`doubleclick`、`rightclick`、`type`、单键 `key`、`scroll`、`office_chart` 优先走 UIA 语义模式（自动将 WPF/UWP 按钮内部文本节点提升至父级可点击控件），回退至 Win32 `PostMessage` 与原生 Office COM——**全程绝不调用 `SetCursorPos`、`SendInput` 或 `SetForegroundWindow`**。你同步移动鼠标或切换其他窗口时，后台任务不会被误打断，且 OpenSkydive 结合 `GetLastInputInfo` 保护绝不反向拉扯你刚点开的窗口。

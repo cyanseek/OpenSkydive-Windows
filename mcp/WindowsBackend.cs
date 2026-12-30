@@ -353,6 +353,35 @@ namespace DeskPilot
             }
         }
 
+        static object ForegroundWindowRecord()
+        {
+            IntPtr fg = Native.GetForegroundWindow();
+            if (fg == IntPtr.Zero) return null;
+            try {
+                var w = new WindowIdentity(fg);
+                bool excl = WindowIdentity.Excluded(w.App);
+                return new {
+                    hwnd = w.Handle.ToInt64().ToString(CultureInfo.InvariantCulture),
+                    pid = w.Pid,
+                    app = excl ? "<excluded>" : w.App,
+                    title = excl ? "" : w.Title,
+                    window_class = w.Class,
+                    is_dialog = w.IsDialog,
+                    excluded = excl
+                };
+            } catch (Exception) {
+                return new {
+                    hwnd = fg.ToInt64().ToString(CultureInfo.InvariantCulture),
+                    pid = 0,
+                    app = "",
+                    title = "",
+                    window_class = "",
+                    is_dialog = false,
+                    excluded = false
+                };
+            }
+        }
+
         public McpToolOutput Status()
         {
             var workArea = WindowDock.PhysicalWorkArea();
@@ -367,6 +396,8 @@ namespace DeskPilot
                 sMode = sessionMode;
                 sHwnd = sessionHwnd.ToInt64();
             }
+            uint idleMs = 0;
+            try { idleMs = Native.IdleMs; } catch (Exception) { }
             return new McpToolOutput {
                 Data = new {
                     status = "ready",
@@ -377,6 +408,8 @@ namespace DeskPilot
                     approval_mode = approvalMode,
                     default_interaction_mode = defaultBackground ? "background" : "foreground",
                     language = Ui.Zh ? "zh" : "en",
+                    user_idle_ms = idleMs,
+                    foreground_window = ForegroundWindowRecord(),
                     work_area = new { left = workArea.left, top = workArea.top, width = workArea.Width, height = workArea.Height },
                     ocr_languages = AvailableOcrLanguages(),
                     speech_recognizers = SpeechStatus(),
@@ -408,7 +441,8 @@ namespace DeskPilot
                         blocks_password_fields = true,
                         yields_on_user_input = true,
                         global_double_esc_stop = true,
-                        zero_mouse_background_supported = true
+                        zero_mouse_background_supported = true,
+                        clipboard_untouched_on_type = true
                     }
                 }
             };
@@ -898,8 +932,13 @@ namespace DeskPilot
             bool minimized = Native.IsIconic(w.Handle);
             bool cloaked = WindowIdentity.Cloaked(w.Handle);
             bool enabled = WindowIdentity.IsWindowEnabled(w.Handle);
+            IntPtr owner = w.OwnerHandle;
+            IntPtr fg = Native.GetForegroundWindow();
             return new {
                 hwnd = w.Handle.ToInt64().ToString(CultureInfo.InvariantCulture),
+                owner_hwnd = owner != IntPtr.Zero ? owner.ToInt64().ToString(CultureInfo.InvariantCulture) : null,
+                is_dialog = w.IsDialog,
+                is_foreground = fg == w.Handle,
                 pid = w.Pid,
                 app = w.App,
                 title = w.Title,
@@ -926,22 +965,32 @@ namespace DeskPilot
                 w.Title.IndexOf(norm, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        public McpToolOutput ListWindows(string app, int pid, string query, bool includeMinimized)
+        public McpToolOutput ListWindows(string app, int pid, string query, bool includeMinimized, bool includeDialogs)
         {
-            var all = AppCatalog.Windows();
-            var filtered = all.Where(w =>
-                !WindowIdentity.Excluded(w.App) &&
-                (pid <= 0 || w.Pid == pid) &&
-                MatchesAppFilter(w, app) &&
-                (includeMinimized || w.OnScreen) &&
-                (String.IsNullOrWhiteSpace(query) ||
+            var all = AppCatalog.Windows(includeDialogs);
+            var matchedOwners = new HashSet<IntPtr>();
+            foreach (var w in all) {
+                if (WindowIdentity.Excluded(w.App)) continue;
+                bool pidOk = pid <= 0 || w.Pid == pid;
+                bool appOk = MatchesAppFilter(w, app);
+                if (pidOk && appOk) matchedOwners.Add(w.Handle);
+            }
+            var filtered = all.Where(w => {
+                if (WindowIdentity.Excluded(w.App)) return false;
+                if (!includeMinimized && !w.OnScreen) return false;
+                bool ownedByMatched = includeDialogs && w.IsDialog && w.OwnerHandle != IntPtr.Zero && matchedOwners.Contains(w.OwnerHandle);
+                bool pidOk = pid <= 0 || w.Pid == pid || ownedByMatched;
+                bool appOk = MatchesAppFilter(w, app) || ownedByMatched;
+                bool queryOk = String.IsNullOrWhiteSpace(query) ||
                     w.App.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    w.Title.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
-            ).Select(WindowRecord).ToArray();
+                    w.Title.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+                return pidOk && appOk && queryOk;
+            }).Select(WindowRecord).ToArray();
             return new McpToolOutput {
                 Data = new {
                     status = "ok",
                     count = filtered.Length,
+                    include_dialogs = includeDialogs,
                     windows = filtered
                 }
             };
@@ -1037,22 +1086,50 @@ namespace DeskPilot
             return matches[0];
         }
 
-        static object[] CollectUiaControls(IntPtr handle, Native.Box box, int maxControls, CancellationToken token)
+        static object[] CollectUiaControlsBounded(IntPtr handle, Native.Box box, int maxControls, int timeoutMs, CancellationToken token, out bool timedOut)
         {
-            var results = new List<object>();
+            timedOut = false;
+            int budget = Math.Max(200, Math.Min(5000, timeoutMs > 0 ? timeoutMs : 1500));
+            var gate = new object();
+            var partial = new List<object>();
+            using (var innerCts = CancellationTokenSource.CreateLinkedTokenSource(token)) {
+                var innerToken = innerCts.Token;
+                var worker = Task.Run(() => CollectUiaControlsInto(handle, box, maxControls, budget, innerToken, partial, gate));
+                try {
+                    var finished = Task.WhenAny(worker, Task.Delay(budget, token)).GetAwaiter().GetResult();
+                    if (finished != worker) {
+                        timedOut = true;
+                        try { innerCts.Cancel(); } catch (Exception) { }
+                    } else {
+                        // Observe exceptions cleanly.
+                        try { worker.GetAwaiter().GetResult(); } catch (Exception) { }
+                    }
+                } catch (OperationCanceledException) {
+                    try { innerCts.Cancel(); } catch (Exception) { }
+                    throw;
+                }
+                lock (gate) { return partial.ToArray(); }
+            }
+        }
+
+        static void CollectUiaControlsInto(IntPtr handle, Native.Box box, int maxControls, int budgetMs, CancellationToken token, List<object> results, object gate)
+        {
             var interesting = new HashSet<ControlType>(new[] {
                 ControlType.Button, ControlType.Edit, ControlType.Document, ControlType.ComboBox,
                 ControlType.CheckBox, ControlType.RadioButton, ControlType.MenuItem, ControlType.TabItem,
                 ControlType.ListItem, ControlType.Hyperlink, ControlType.TreeItem, ControlType.Slider,
                 ControlType.SplitButton, ControlType.ToolBar, ControlType.Text
             });
+            var root = AutomationElement.FromHandle(handle);
+            if (root == null) return;
             var queue = new Queue<AutomationElement>();
             var walker = TreeWalker.ControlViewWalker;
-            queue.Enqueue(AutomationElement.FromHandle(handle));
+            queue.Enqueue(root);
             int visited = 0;
             var sw = Stopwatch.StartNew();
-            while (queue.Count > 0 && visited++ < 700 && results.Count < maxControls && sw.ElapsedMilliseconds < 2500) {
-                token.ThrowIfCancellationRequested();
+            while (queue.Count > 0 && visited++ < 700 && sw.ElapsedMilliseconds < budgetMs) {
+                if (token.IsCancellationRequested) break;
+                lock (gate) { if (results.Count >= maxControls) break; }
                 var el = queue.Dequeue();
                 try {
                     var cur = el.Current;
@@ -1068,7 +1145,7 @@ namespace DeskPilot
                                 string typeName = ct.ProgrammaticName ?? "";
                                 if (typeName.StartsWith("ControlType.", StringComparison.Ordinal))
                                     typeName = typeName.Substring(12);
-                                results.Add(new {
+                                var rec = new {
                                     name = name.Length > 140 ? name.Substring(0, 140) : name,
                                     control_type = typeName,
                                     automation_id = cur.AutomationId ?? "",
@@ -1078,22 +1155,65 @@ namespace DeskPilot
                                     top = Math.Max(0, Math.Min(1000, box.RelY(r.Top))),
                                     right = Math.Max(0, Math.Min(1000, box.RelX(r.Right))),
                                     bottom = Math.Max(0, Math.Min(1000, box.RelY(r.Bottom)))
-                                });
+                                };
+                                lock (gate) {
+                                    if (results.Count < maxControls) results.Add(rec);
+                                }
                             }
                         }
                     }
-                    for (var child = walker.GetFirstChild(el); child != null && queue.Count < 700 && sw.ElapsedMilliseconds < 2500; child = walker.GetNextSibling(child)) {
-                        token.ThrowIfCancellationRequested();
+                    for (var child = walker.GetFirstChild(el); child != null && queue.Count < 700 && sw.ElapsedMilliseconds < budgetMs; child = walker.GetNextSibling(child)) {
+                        if (token.IsCancellationRequested) break;
                         queue.Enqueue(child);
                     }
                 } catch (ElementNotAvailableException) { }
                 catch (InvalidOperationException) { }
+                catch (Exception) { }
             }
-            return results.ToArray();
+        }
+
+        // Draws a clean 0..1000 coordinate ruler grid onto an in-memory screenshot copy only (never shown on desktop).
+        internal static void DrawCoordinateGrid(Bitmap bmp, int normLeft, int normTop, int normRight, int normBottom)
+        {
+            int spanX = Math.Max(1, normRight - normLeft);
+            int spanY = Math.Max(1, normBottom - normTop);
+            int step = Math.Max(spanX, spanY) <= 450 ? 50 : 100;
+            using (var g = Graphics.FromImage(bmp))
+            using (var penMajor = new System.Drawing.Pen(System.Drawing.Color.FromArgb(115, 0, 229, 255), 1.0f))
+            using (var penShadow = new System.Drawing.Pen(System.Drawing.Color.FromArgb(90, 0, 0, 0), 2.0f))
+            using (var pillBg = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(195, 11, 15, 23)))
+            using (var textBrush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(245, 145, 249, 199)))
+            using (var font = new System.Drawing.Font("Segoe UI", 9.5f, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel)) {
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                int startX = ((normLeft + step - 1) / step) * step;
+                if (startX <= normLeft) startX += step;
+                for (int nx = startX; nx < normRight; nx += step) {
+                    float px = (float)((nx - normLeft) * (bmp.Width - 1.0) / spanX);
+                    g.DrawLine(penShadow, px, 0, px, bmp.Height);
+                    g.DrawLine(penMajor, px, 0, px, bmp.Height);
+                    string lbl = nx.ToString(CultureInfo.InvariantCulture);
+                    var sz = g.MeasureString(lbl, font);
+                    float lx = Math.Max(2, Math.Min(bmp.Width - sz.Width - 4, px - sz.Width / 2f));
+                    g.FillRectangle(pillBg, lx - 2, 2, sz.Width + 4, sz.Height + 1);
+                    g.DrawString(lbl, font, textBrush, lx, 2);
+                }
+                int startY = ((normTop + step - 1) / step) * step;
+                if (startY <= normTop) startY += step;
+                for (int ny = startY; ny < normBottom; ny += step) {
+                    float py = (float)((ny - normTop) * (bmp.Height - 1.0) / spanY);
+                    g.DrawLine(penShadow, 0, py, bmp.Width, py);
+                    g.DrawLine(penMajor, 0, py, bmp.Width, py);
+                    string lbl = ny.ToString(CultureInfo.InvariantCulture);
+                    var sz = g.MeasureString(lbl, font);
+                    float ly = Math.Max(18, Math.Min(bmp.Height - sz.Height - 4, py - sz.Height / 2f));
+                    g.FillRectangle(pillBg, 2, ly - 1, sz.Width + 4, sz.Height + 1);
+                    g.DrawString(lbl, font, textBrush, 4, ly);
+                }
+            }
         }
 
         // Capture a visible non-excluded window passively via PrintWindow without stealing foreground.
-        static byte[] CapturePassive(WindowIdentity identity, Native.Box box, bool originalSize)
+        static byte[] CapturePassive(WindowIdentity identity, Native.Box box, bool originalSize, McpRegion region = null, bool drawGrid = false)
         {
             if ((long)box.Width * box.Height > 24000000)
                 throw new InvalidOperationException("Window is too large to capture. Resize it first.");
@@ -1114,22 +1234,109 @@ namespace DeskPilot
                         varied = image.GetPixel(x, y) != sample;
                 if (!varied)
                     throw new InvalidOperationException("Window produced a blank image (protected or hardware-only surface).");
-                if (originalSize) {
-                    using (var ms = new MemoryStream()) {
-                        image.Save(ms, ImageFormat.Png);
-                        return ms.ToArray();
+
+                int normL = 0, normT = 0, normR = 1000, normB = 1000;
+                Bitmap working = image;
+                Bitmap cropped = null;
+                try {
+                    if (region != null) {
+                        normL = region.Left; normT = region.Top; normR = region.Right; normB = region.Bottom;
+                        int cx = Math.Max(0, Math.Min(box.Width - 2, (int)Math.Round(box.Width * normL / 1000.0)));
+                        int cy = Math.Max(0, Math.Min(box.Height - 2, (int)Math.Round(box.Height * normT / 1000.0)));
+                        int cw = Math.Max(2, Math.Min(box.Width - cx, (int)Math.Round(box.Width * (normR - normL) / 1000.0)));
+                        int ch = Math.Max(2, Math.Min(box.Height - cy, (int)Math.Round(box.Height * (normB - normT) / 1000.0)));
+                        cropped = image.Clone(new System.Drawing.Rectangle(cx, cy, cw, ch), System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+                        working = cropped;
                     }
-                }
-                double scale = Math.Min(1.0, 1440.0 / Math.Max(box.Width, box.Height));
-                using (var small = new Bitmap(image, Math.Max(1, (int)(box.Width * scale)), Math.Max(1, (int)(box.Height * scale))))
-                using (var ms = new MemoryStream()) {
-                    small.Save(ms, ImageFormat.Png);
-                    return ms.ToArray();
+                    if (originalSize && !drawGrid) {
+                        using (var ms = new MemoryStream()) {
+                            working.Save(ms, ImageFormat.Png);
+                            return ms.ToArray();
+                        }
+                    }
+                    double scale = originalSize ? 1.0 : Math.Min(1.0, 1440.0 / Math.Max(working.Width, working.Height));
+                    int outW = Math.Max(1, (int)Math.Round(working.Width * scale));
+                    int outH = Math.Max(1, (int)Math.Round(working.Height * scale));
+                    using (var outBmp = new Bitmap(working, outW, outH)) {
+                        if (drawGrid) DrawCoordinateGrid(outBmp, normL, normT, normR, normB);
+                        using (var ms = new MemoryStream()) {
+                            outBmp.Save(ms, ImageFormat.Png);
+                            return ms.ToArray();
+                        }
+                    }
+                } finally {
+                    if (cropped != null) cropped.Dispose();
                 }
             }
         }
 
-        public McpToolOutput InspectWindow(long hwnd, string app, int pid, int maxControls)
+        static object[] FormatOcrItems(OcrTextItem[] items)
+        {
+            if (items == null) return null;
+            return items.Select(it => (object)new {
+                text = it.Text,
+                x = it.X,
+                y = it.Y,
+                left = it.Left,
+                top = it.Top,
+                right = it.Right,
+                bottom = it.Bottom
+            }).ToArray();
+        }
+
+        static byte[] InvertPng(byte[] png)
+        {
+            using (var msIn = new MemoryStream(png, false))
+            using (var src = new Bitmap(msIn))
+            using (var dst = new Bitmap(src.Width, src.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+            using (var g = Graphics.FromImage(dst))
+            using (var ia = new ImageAttributes()) {
+                var cm = new ColorMatrix(new float[][] {
+                    new float[] { -1, 0, 0, 0, 0 },
+                    new float[] { 0, -1, 0, 0, 0 },
+                    new float[] { 0, 0, -1, 0, 0 },
+                    new float[] { 0, 0, 0, 1, 0 },
+                    new float[] { 1, 1, 1, 0, 1 }
+                });
+                ia.SetColorMatrix(cm);
+                g.DrawImage(src, new System.Drawing.Rectangle(0, 0, src.Width, src.Height),
+                    0, 0, src.Width, src.Height, GraphicsUnit.Pixel, ia);
+                using (var msOut = new MemoryStream()) {
+                    dst.Save(msOut, ImageFormat.Png);
+                    return msOut.ToArray();
+                }
+            }
+        }
+
+        static OcrTextItem ResolveOcrTarget(WindowIdentity w, Native.Box box, string ocrText, int matchIndex, CancellationToken token)
+        {
+            byte[] png = null;
+            try {
+                png = CapturePassive(w, box, true);
+                var items = LocalText.LinesWithBoxes(png, token).GetAwaiter().GetResult();
+                if (items == null)
+                    throw new InvalidOperationException("On-device Windows OCR is unavailable (install a Windows OCR language pack).");
+                var hit = LocalText.FindTextMatch(items, ocrText, matchIndex);
+                if (hit == null) {
+                    // Dark-mode fallback: invert light-on-dark surfaces once on miss so dark apps (web/Electron) match reliably.
+                    byte[] inv = null;
+                    try {
+                        inv = InvertPng(png);
+                        var invItems = LocalText.LinesWithBoxes(inv, token).GetAwaiter().GetResult();
+                        hit = LocalText.FindTextMatch(invItems, ocrText, matchIndex);
+                    } finally {
+                        if (inv != null) Array.Clear(inv, 0, inv.Length);
+                    }
+                }
+                if (hit == null)
+                    throw new InvalidOperationException("OCR could not find visible text matching '" + ocrText + "' in target window.");
+                return hit;
+            } finally {
+                if (png != null) Array.Clear(png, 0, png.Length);
+            }
+        }
+
+        public McpToolOutput InspectWindow(long hwnd, string app, int pid, int maxControls, int uiaTimeoutMs)
         {
             McpToolOutput err;
             var w = ResolveWindow(hwnd, app, pid, out err);
@@ -1153,10 +1360,11 @@ namespace DeskPilot
             }
             var sw = Stopwatch.StartNew();
             object[] controls;
+            bool uiaTimedOut;
             TouchSession(w.Handle, box, w.App);
             ShowPassiveHud(box, w.App, Ui.T("Inspecting UIA", "UIA 控件读取"));
             try {
-                controls = CollectUiaControls(w.Handle, box, maxControls, CancellationToken.None);
+                controls = CollectUiaControlsBounded(w.Handle, box, maxControls, uiaTimeoutMs, CancellationToken.None, out uiaTimedOut);
             } catch {
                 if (!IsStoppedByUser()) hud.Hide();
                 throw;
@@ -1169,13 +1377,14 @@ namespace DeskPilot
                     window = WindowRecord(w),
                     coordinate_space = "norm1000",
                     elapsed_ms = sw.ElapsedMilliseconds,
+                    uia_timed_out = uiaTimedOut,
                     control_count = controls.Length,
                     controls = controls
                 }
             };
         }
 
-        public McpToolOutput ReadText(long hwnd, string app, int pid, bool groupsOnly, string query)
+        public McpToolOutput ReadText(long hwnd, string app, int pid, bool groupsOnly, string query, bool includeBoxes)
         {
             McpToolOutput err;
             var w = ResolveWindow(hwnd, app, pid, out err);
@@ -1206,31 +1415,34 @@ namespace DeskPilot
             ShowPassiveHud(box, w.App, groupsOnly ? Ui.T("Local OCR (groups)", "本机 OCR 群名") : Ui.T("Local OCR", "本机 OCR 读字"));
             try {
                 png = CapturePassive(w, box, true);
-                var lines = LocalText.Lines(png, CancellationToken.None).GetAwaiter().GetResult();
+                var allItems = LocalText.LinesWithBoxes(png, CancellationToken.None).GetAwaiter().GetResult();
                 sw.Stop();
-                if (lines == null) {
+                if (allItems == null) {
                     if (!IsStoppedByUser()) hud.Hide();
                     return new McpToolOutput {
                         IsError = true,
                         Data = new { status = "ocr_unavailable", error = "No Windows OCR language pack is installed." }
                     };
                 }
-                IEnumerable<string> seq = lines;
-                if (groupsOnly) seq = seq.Where(LocalText.Candidate);
+                IEnumerable<OcrTextItem> seq = allItems;
+                if (groupsOnly) seq = seq.Where(it => LocalText.Candidate(it.Text));
                 if (!String.IsNullOrWhiteSpace(query))
-                    seq = seq.Where(l => l.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
-                var filtered = seq.ToArray();
+                    seq = seq.Where(it => it.Text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+                var filteredItems = seq.ToArray();
+                var filteredLines = filteredItems.Select(it => it.Text).ToArray();
                 if (IsSessionActive()) ScheduleThinkingReturn(box, w.App, 450);
                 return new McpToolOutput {
                     Data = new {
                         status = "ok",
                         on_device = true,
+                        coordinate_space = "norm1000",
                         window = WindowRecord(w),
                         elapsed_ms = sw.ElapsedMilliseconds,
-                        total_lines = lines.Length,
-                        matched_lines = filtered.Length,
+                        total_lines = allItems.Length,
+                        matched_lines = filteredLines.Length,
                         groups_only = groupsOnly,
-                        lines = filtered
+                        lines = filteredLines,
+                        items = includeBoxes ? FormatOcrItems(filteredItems) : null
                     }
                 };
             } catch {
@@ -1241,7 +1453,7 @@ namespace DeskPilot
             }
         }
 
-        public McpToolOutput ObserveWindow(long hwnd, string app, int pid, bool includeControls, bool includeOcr)
+        public McpToolOutput ObserveWindow(long hwnd, string app, int pid, bool includeControls, bool includeOcr, bool grid, McpRegion region, int uiaTimeoutMs)
         {
             McpToolOutput err;
             var w = ResolveWindow(hwnd, app, pid, out err);
@@ -1262,18 +1474,26 @@ namespace DeskPilot
 
             var sw = Stopwatch.StartNew();
             byte[] scaledPng;
-            object[] controls;
+            object[] controls = null;
+            bool uiaTimedOut = false;
             string[] ocrLines = null;
+            object[] ocrItems = null;
             TouchSession(w.Handle, box, w.App);
             ShowPassiveHud(box, w.App, Ui.T("Observing window", "正在查看窗口"));
             try {
-                scaledPng = CapturePassive(w, box, false);
-                controls = includeControls ? CollectUiaControls(w.Handle, box, 80, CancellationToken.None) : null;
+                scaledPng = CapturePassive(w, box, false, region, grid);
+                if (includeControls) {
+                    controls = CollectUiaControlsBounded(w.Handle, box, 80, uiaTimeoutMs, CancellationToken.None, out uiaTimedOut);
+                }
                 if (includeOcr) {
                     byte[] orig = null;
                     try {
                         orig = CapturePassive(w, box, true);
-                        ocrLines = LocalText.Lines(orig, CancellationToken.None).GetAwaiter().GetResult();
+                        var items = LocalText.LinesWithBoxes(orig, CancellationToken.None).GetAwaiter().GetResult();
+                        if (items != null) {
+                            ocrLines = items.Select(it => it.Text).ToArray();
+                            ocrItems = FormatOcrItems(items);
+                        }
                     } finally {
                         if (orig != null) Array.Clear(orig, 0, orig.Length);
                     }
@@ -1290,10 +1510,14 @@ namespace DeskPilot
                     status = "ok",
                     window = WindowRecord(w),
                     coordinate_space = "norm1000",
+                    grid = grid,
+                    region = region == null ? null : new { left = region.Left, top = region.Top, right = region.Right, bottom = region.Bottom },
                     image_bytes = scaledPng.Length,
                     elapsed_ms = sw.ElapsedMilliseconds,
+                    uia_timed_out = uiaTimedOut,
                     controls = controls,
-                    ocr_lines = ocrLines
+                    ocr_lines = ocrLines,
+                    ocr_items = ocrItems
                 }
             };
         }
@@ -1375,16 +1599,21 @@ namespace DeskPilot
             }
             var target = new Target(w.Handle);
             var box = target.Bounds();
-            var step = new Step(req.Kind, String.IsNullOrWhiteSpace(req.Text) ? (req.Control ?? "") : req.Text);
-            if (!String.IsNullOrWhiteSpace(req.Control) && req.Kind != "note") {
-                step.text = req.Control;
-                target.Locate(step, box, CancellationToken.None);
+            var step = new Step(req.Kind, String.IsNullOrWhiteSpace(req.Text) ? (req.Control ?? req.OcrText ?? "") : req.Text);
+            string ocrMatched = null;
+            if (!String.IsNullOrWhiteSpace(req.OcrText) && req.Kind != "note") {
+                var hit = ResolveOcrTarget(w, box, req.OcrText, req.MatchIndex, CancellationToken.None);
+                step.x = hit.X; step.y = hit.Y; step.x2 = hit.Right; step.y2 = hit.Bottom;
+                ocrMatched = hit.Text;
+            } else if ((!String.IsNullOrWhiteSpace(req.Control) || !String.IsNullOrWhiteSpace(req.AutomationId)) && req.Kind != "note") {
+                step.text = req.Control ?? "";
+                target.Locate(step, box, CancellationToken.None, "click", req.AutomationId, req.ControlType);
             } else {
                 step.x = req.X ?? 500;
                 step.y = req.Y ?? (req.Kind == "note" ? 320 : 500);
             }
             step.Validate(true);
-            string label = String.IsNullOrWhiteSpace(req.Text) ? (req.Control ?? req.Kind) : req.Text;
+            string label = String.IsNullOrWhiteSpace(req.Text) ? (req.Control ?? ocrMatched ?? req.Kind) : req.Text;
             OnUi<bool>(() => { ShowOverlayOnUi(box, step, label, req.DurationMs); return true; });
             return new McpToolOutput {
                 Data = new {
@@ -1393,6 +1622,7 @@ namespace DeskPilot
                     kind = step.kind,
                     x = step.x,
                     y = step.y,
+                    ocr_matched = ocrMatched,
                     label = label,
                     duration_ms = req.DurationMs
                 }
@@ -1412,6 +1642,8 @@ namespace DeskPilot
                 case "office_chart": return Ui.T("Office chart", "修改图表");
                 case "restore": return Ui.T("Restore", "恢复窗口");
                 case "wait": return Ui.T("Wait", "等待");
+                case "wait_idle": return Ui.T("Wait idle", "等待空闲");
+                case "batch": return Ui.T("Batch", "批量操作");
                 default: return action;
             }
         }
@@ -1463,22 +1695,43 @@ namespace DeskPilot
             return approved;
         }
 
-        McpToolOutput BuildActOutput(WindowIdentity w, string action, int x, int y, bool verifyAfter, CancellationToken token, string mode = "foreground", string dispatch = "foreground_input", bool stoleFocus = true, bool movedMouse = true)
+        McpToolOutput BuildActOutput(
+            WindowIdentity w, string action, int x, int y, McpActRequest req, CancellationToken token,
+            string mode = "foreground", string dispatch = "foreground_input", bool stoleFocus = true, bool movedMouse = true,
+            string ocrMatched = null, object[] stepResults = null, int? completedSteps = null)
         {
             McpImagePayload postImage = null;
             object[] postControls = null;
+            string[] postOcrLines = null;
+            object[] postOcrItems = null;
+            bool uiaTimedOut = false;
             object postWindow = WindowRecord(w);
 
-            if (verifyAfter) {
+            if (req.VerifyAfter) {
                 try {
-                    Task.Delay(220, token).GetAwaiter().GetResult();
+                    Task.Delay(200, token).GetAwaiter().GetResult();
                     var fresh = new WindowIdentity(w.Handle);
                     postWindow = WindowRecord(fresh);
                     Native.Box freshBox;
                     if (fresh.OnScreen && Native.GetWindowRect(fresh.Handle, out freshBox) && freshBox.Width >= 32 && freshBox.Height >= 32) {
-                        byte[] png = CapturePassive(fresh, freshBox, false);
+                        byte[] png = CapturePassive(fresh, freshBox, false, req.VerifyRegion, req.VerifyGrid);
                         postImage = new McpImagePayload { Png = png, MimeType = "image/png" };
-                        postControls = CollectUiaControls(fresh.Handle, freshBox, 60, token);
+                        if (req.VerifyControls) {
+                            postControls = CollectUiaControlsBounded(fresh.Handle, freshBox, 60, req.UiaTimeoutMs, token, out uiaTimedOut);
+                        }
+                        if (req.VerifyOcr) {
+                            byte[] orig = null;
+                            try {
+                                orig = CapturePassive(fresh, freshBox, true);
+                                var items = LocalText.LinesWithBoxes(orig, token).GetAwaiter().GetResult();
+                                if (items != null) {
+                                    postOcrLines = items.Select(it => it.Text).ToArray();
+                                    postOcrItems = FormatOcrItems(items);
+                                }
+                            } finally {
+                                if (orig != null) Array.Clear(orig, 0, orig.Length);
+                            }
+                        }
                     }
                 } catch (OperationCanceledException) {
                     if (IsStoppedByUser()) return StoppedByUserOutput();
@@ -1497,15 +1750,84 @@ namespace DeskPilot
                     window = postWindow,
                     x = x,
                     y = y,
-                    verified = verifyAfter && postImage != null,
-                    post_controls = postControls
+                    ocr_matched = ocrMatched,
+                    completed_steps = completedSteps,
+                    step_results = stepResults,
+                    verified = req.VerifyAfter && postImage != null,
+                    uia_timed_out = uiaTimedOut,
+                    post_controls = postControls,
+                    post_ocr_lines = postOcrLines,
+                    post_ocr_items = postOcrItems
                 }
             };
+        }
+
+        McpToolOutput WaitForUserIdle(McpActRequest req, WindowIdentity w)
+        {
+            int targetIdle = req.MinIdleMs > 0 ? req.MinIdleMs : 2000;
+            int maxWait = req.WaitMs > 0 ? req.WaitMs : 10000;
+            if (req.DryRun) {
+                return new McpToolOutput {
+                    Data = new { status = "dry_run", action = "wait_idle", min_idle_ms = targetIdle, wait_ms = maxWait, user_idle_ms = Native.IdleMs }
+                };
+            }
+            using (var opCts = new CancellationTokenSource()) {
+                lock (sessionLock) { activeOpCts = opCts; }
+                SetEscMonitor(true);
+                var sw = Stopwatch.StartNew();
+                try {
+                    while (true) {
+                        if (IsStoppedByUser()) return StoppedByUserOutput();
+                        uint idle = Native.IdleMs;
+                        if (!Native.Held && idle >= (uint)targetIdle) {
+                            return new McpToolOutput {
+                                Data = new {
+                                    status = "idle_ready",
+                                    action = "wait_idle",
+                                    user_idle_ms = idle,
+                                    min_idle_ms = targetIdle,
+                                    waited_ms = sw.ElapsedMilliseconds,
+                                    window = w != null ? WindowRecord(w) : null
+                                }
+                            };
+                        }
+                        if (sw.ElapsedMilliseconds >= maxWait) {
+                            return new McpToolOutput {
+                                Data = new {
+                                    status = "user_active",
+                                    action = "wait_idle",
+                                    user_idle_ms = idle,
+                                    min_idle_ms = targetIdle,
+                                    waited_ms = sw.ElapsedMilliseconds,
+                                    error = "User remained active during wait_idle window. Yielded cleanly."
+                                }
+                            };
+                        }
+                        Task.Delay(100, opCts.Token).GetAwaiter().GetResult();
+                    }
+                } catch (OperationCanceledException) {
+                    if (IsStoppedByUser()) return StoppedByUserOutput();
+                    return new McpToolOutput { Data = new { status = "cancelled", action = "wait_idle" } };
+                } finally {
+                    lock (sessionLock) { if (activeOpCts == opCts) activeOpCts = null; }
+                    SetEscMonitor(false);
+                }
+            }
         }
 
         public McpToolOutput Act(McpActRequest req)
         {
             if (!req.DryRun && IsStoppedByUser()) return StoppedByUserOutput();
+
+            if (req.Action == "wait_idle") {
+                WindowIdentity optW = null;
+                if (req.Hwnd > 0 || !String.IsNullOrWhiteSpace(req.App)) {
+                    McpToolOutput optErr;
+                    optW = ResolveWindow(req.Hwnd, req.App, req.Pid, out optErr);
+                    if (optW == null) return optErr;
+                }
+                return WaitForUserIdle(req, optW);
+            }
 
             McpToolOutput err;
             var w = ResolveWindow(req.Hwnd, req.App, req.Pid, out err);
@@ -1552,6 +1874,151 @@ namespace DeskPilot
                 };
             }
 
+            if (req.Action == "batch") {
+                return ExecuteBatch(w, req);
+            }
+
+            return ExecuteSingleAct(w, req, true);
+        }
+
+        McpToolOutput ExecuteBatch(WindowIdentity w, McpActRequest req)
+        {
+            var steps = req.Steps ?? new McpBatchStep[0];
+            if (req.DryRun) {
+                return new McpToolOutput {
+                    Data = new {
+                        status = "dry_run",
+                        action = "batch",
+                        mode = EffectiveMode(req.Mode),
+                        total_steps = steps.Length,
+                        steps = steps.Select((s, idx) => new {
+                            index = idx + 1,
+                            action = s.Action,
+                            control = s.Control,
+                            automation_id = s.AutomationId,
+                            ocr_text = s.OcrText,
+                            x = s.X,
+                            y = s.Y
+                        }).ToArray(),
+                        window = WindowRecord(w),
+                        approval_required = approvalMode != "auto"
+                    }
+                };
+            }
+            if (approvalMode != "auto") {
+                string summary = w.App + " · " + w.Title + "\nBatch (" + steps.Length + " steps): " +
+                    String.Join(" -> ", steps.Select(s => s.Action).ToArray());
+                Native.Box b;
+                Native.Box? bOpt = Native.GetWindowRect(w.Handle, out b) ? (Native.Box?)b : null;
+                bool ok = OnUi(() => PromptApprovalOnUi(w.App, McpActionLabel("batch"), summary, bOpt, null));
+                if (!ok) return new McpToolOutput { Data = new { status = "declined", action = "batch", total_steps = steps.Length, window = WindowRecord(w) } };
+            }
+
+            var results = new List<object>();
+            int completed = 0;
+            int lastX = 500, lastY = 500;
+            string lastMode = EffectiveMode(req.Mode);
+            bool anyStoleFocus = false, anyMovedMouse = false;
+
+            for (int i = 0; i < steps.Length; i++) {
+                if (IsStoppedByUser()) {
+                    return new McpToolOutput {
+                        IsError = true,
+                        Data = new {
+                            status = "stopped_by_user",
+                            stopped_by_user = true,
+                            action = "batch",
+                            completed_steps = completed,
+                            total_steps = steps.Length,
+                            step_results = results.ToArray(),
+                            error = "User pressed Esc twice to stop batch execution."
+                        }
+                    };
+                }
+                var sub = steps[i];
+                var sw = Stopwatch.StartNew();
+                var subReq = new McpActRequest {
+                    Hwnd = w.Handle.ToInt64(), App = req.App, Pid = req.Pid,
+                    Action = sub.Action, Control = sub.Control, AutomationId = sub.AutomationId,
+                    ControlType = sub.ControlType, OcrText = sub.OcrText, MatchIndex = sub.MatchIndex,
+                    X = sub.X, Y = sub.Y, X2 = sub.X2, Y2 = sub.Y2,
+                    Text = sub.Text, WaitMs = sub.WaitMs,
+                    MinIdleMs = sub.MinIdleMs > 0 ? sub.MinIdleMs : (i == 0 ? req.MinIdleMs : 0),
+                    ClearFirst = sub.ClearFirst, Submit = sub.Submit, NewlineMode = sub.NewlineMode,
+                    Fast = req.Fast, Mode = req.Mode, AllowForegroundFallback = req.AllowForegroundFallback,
+                    VerifyAfter = false, DryRun = false,
+                    Step = i + 1, TotalSteps = steps.Length,
+                    Stage = !String.IsNullOrWhiteSpace(sub.Stage) ? sub.Stage : (McpActionLabel(sub.Action) + " (" + (i + 1) + "/" + steps.Length + ")")
+                };
+                McpToolOutput subOut;
+                try {
+                    if (sub.Action == "wait_idle") subOut = WaitForUserIdle(subReq, w);
+                    else subOut = ExecuteSingleAct(w, subReq, false);
+                } catch (Exception ex) {
+                    sw.Stop();
+                    results.Add(new { index = i + 1, action = sub.Action, status = "error", error = ex.GetBaseException().Message, elapsed_ms = sw.ElapsedMilliseconds });
+                    return new McpToolOutput {
+                        IsError = true,
+                        Data = new {
+                            status = "batch_failed",
+                            action = "batch",
+                            failed_step = i + 1,
+                            completed_steps = completed,
+                            total_steps = steps.Length,
+                            error = ex.GetBaseException().Message,
+                            step_results = results.ToArray(),
+                            window = WindowRecord(w)
+                        }
+                    };
+                }
+                sw.Stop();
+                var d = McpProtocol.Json().DeserializeObject(McpProtocol.Json().Serialize(subOut.Data)) as Dictionary<string, object>;
+                string st = d != null && d.ContainsKey("status") ? Convert.ToString(d["status"]) : (subOut.IsError ? "error" : "executed");
+                if (d != null) {
+                    if (d.ContainsKey("x") && d["x"] != null) lastX = Convert.ToInt32(d["x"]);
+                    if (d.ContainsKey("y") && d["y"] != null) lastY = Convert.ToInt32(d["y"]);
+                    if (d.ContainsKey("mode") && d["mode"] != null) lastMode = Convert.ToString(d["mode"]);
+                    if (d.ContainsKey("stole_focus") && d["stole_focus"] is bool && (bool)d["stole_focus"]) anyStoleFocus = true;
+                    if (d.ContainsKey("moved_mouse") && d["moved_mouse"] is bool && (bool)d["moved_mouse"]) anyMovedMouse = true;
+                }
+                results.Add(new {
+                    index = i + 1,
+                    action = sub.Action,
+                    status = st,
+                    dispatch = d != null && d.ContainsKey("dispatch") ? d["dispatch"] : null,
+                    x = d != null && d.ContainsKey("x") ? d["x"] : null,
+                    y = d != null && d.ContainsKey("y") ? d["y"] : null,
+                    ocr_matched = d != null && d.ContainsKey("ocr_matched") ? d["ocr_matched"] : null,
+                    error = d != null && d.ContainsKey("error") ? d["error"] : null,
+                    elapsed_ms = sw.ElapsedMilliseconds
+                });
+                bool stepOk = !subOut.IsError && (st == "executed" || st == "idle_ready" || st == "no_change");
+                if (!stepOk) {
+                    return new McpToolOutput {
+                        IsError = subOut.IsError || st == "background_unsupported",
+                        Data = new {
+                            status = st == "user_active" || st == "stopped_by_user" ? st : "batch_stopped",
+                            action = "batch",
+                            failed_step = i + 1,
+                            completed_steps = completed,
+                            total_steps = steps.Length,
+                            user_idle_ms = d != null && d.ContainsKey("user_idle_ms") ? d["user_idle_ms"] : null,
+                            error = d != null && d.ContainsKey("error") ? d["error"] : ("Batch stopped at step #" + (i + 1) + " with status '" + st + "'."),
+                            step_results = results.ToArray(),
+                            window = WindowRecord(w)
+                        }
+                    };
+                }
+                completed++;
+                if (i + 1 < steps.Length) Thread.Sleep(req.Fast ? 45 : 75);
+            }
+
+            return BuildActOutput(w, "batch", lastX, lastY, req, CancellationToken.None,
+                lastMode, "batch", anyStoleFocus, anyMovedMouse, null, results.ToArray(), completed);
+        }
+
+        McpToolOutput ExecuteSingleAct(WindowIdentity w, McpActRequest req, bool promptApproval)
+        {
             var target = new Target(w.Handle);
             var box = target.Bounds();
             TouchSession(w.Handle, box, target.App);
@@ -1580,7 +2047,7 @@ namespace DeskPilot
                             else hud.Hide();
                         }
                     }
-                    return BuildActOutput(w, "wait", 500, 500, req.VerifyAfter, CancellationToken.None, waitMode, "wait", false, false);
+                    return BuildActOutput(w, "wait", 500, 500, req, CancellationToken.None, waitMode, "wait", false, false);
                 }
             }
 
@@ -1609,7 +2076,7 @@ namespace DeskPilot
                         Data = new { status = "dry_run", action = "office_chart", window = WindowRecord(w), proposal = diff, approval_required = approvalMode != "auto" }
                     };
                 }
-                if (approvalMode != "auto") {
+                if (promptApproval && approvalMode != "auto") {
                     bool ok = OnUi(() => PromptApprovalOnUi(target.App, McpActionLabel("office_chart"), diff, box, null));
                     if (!ok) return new McpToolOutput { Data = new { status = "declined", action = "office_chart", proposal = diff } };
                 }
@@ -1642,12 +2109,20 @@ namespace DeskPilot
 
             string execMode = EffectiveMode(req.Mode);
             var step = new Step(req.Action, req.Text ?? "");
-            bool clickBeforeType = step.kind == "type" && (!String.IsNullOrWhiteSpace(req.Control) || (req.X.HasValue && req.Y.HasValue));
+            bool hasUiaLocator = !String.IsNullOrWhiteSpace(req.Control) || !String.IsNullOrWhiteSpace(req.AutomationId);
+            bool hasOcrLocator = !String.IsNullOrWhiteSpace(req.OcrText);
+            bool clickBeforeType = step.kind == "type" && (hasUiaLocator || hasOcrLocator || (req.X.HasValue && req.Y.HasValue));
             Step clickTarget = null;
+            string ocrMatched = null;
+
             if (clickBeforeType) {
                 clickTarget = new Step("click", req.Control ?? "");
-                if (!String.IsNullOrWhiteSpace(req.Control)) {
-                    target.Locate(clickTarget, box, CancellationToken.None);
+                if (hasOcrLocator) {
+                    var hit = ResolveOcrTarget(w, box, req.OcrText, req.MatchIndex, CancellationToken.None);
+                    clickTarget.x = hit.X; clickTarget.y = hit.Y;
+                    ocrMatched = hit.Text;
+                } else if (hasUiaLocator) {
+                    target.Locate(clickTarget, box, CancellationToken.None, "type", req.AutomationId, req.ControlType);
                 } else {
                     clickTarget.x = req.X.Value;
                     clickTarget.y = req.Y.Value;
@@ -1655,16 +2130,21 @@ namespace DeskPilot
                 clickTarget.Validate(true);
                 step.x = clickTarget.x;
                 step.y = clickTarget.y;
-            } else if (!String.IsNullOrWhiteSpace(req.Control) && (step.IsPointer || step.kind == "scroll")) {
-                step.text = req.Control;
-                target.Locate(step, box, CancellationToken.None);
+            } else if (hasOcrLocator && (step.IsPointer || step.kind == "scroll")) {
+                var hit = ResolveOcrTarget(w, box, req.OcrText, req.MatchIndex, CancellationToken.None);
+                step.x = hit.X; step.y = hit.Y;
+                ocrMatched = hit.Text;
+            } else if (hasUiaLocator && (step.IsPointer || step.kind == "scroll")) {
+                step.text = req.Control ?? "";
+                target.Locate(step, box, CancellationToken.None, step.kind, req.AutomationId, req.ControlType);
             } else {
                 step.x = req.X ?? (step.kind == "scroll" ? 500 : 0);
                 step.y = req.Y ?? (step.kind == "scroll" ? 500 : 0);
                 step.x2 = req.X2 ?? 0;
                 step.y2 = req.Y2 ?? 0;
             }
-            step.Validate(true);
+            if (step.kind == "type") Commands.ValidateMcpText(step.text);
+            else step.Validate(true);
 
             if (req.DryRun) {
                 return new McpToolOutput {
@@ -1674,7 +2154,12 @@ namespace DeskPilot
                         mode = execMode,
                         window = WindowRecord(w),
                         control = req.Control,
+                        automation_id = req.AutomationId,
+                        ocr_matched = ocrMatched,
                         click_before_type = clickBeforeType,
+                        clear_first = req.ClearFirst,
+                        submit = req.Submit,
+                        newline_mode = req.NewlineMode,
                         x = step.x,
                         y = step.y,
                         x2 = step.x2,
@@ -1687,9 +2172,10 @@ namespace DeskPilot
             }
 
             string actionLabel = McpActionLabel(step.kind);
-            if (approvalMode != "auto") {
+            if (promptApproval && approvalMode != "auto") {
+                string previewText = String.IsNullOrEmpty(step.text) ? "" : (step.text.Length > 120 ? step.text.Substring(0, 120) + "…" : step.text);
                 string detail = target.App + "  ·  " + target.Title + "\nMode: " + execMode + "\nAction: " + step.kind +
-                    (String.IsNullOrEmpty(step.text) ? "" : "  " + step.text) +
+                    (String.IsNullOrEmpty(previewText) ? "" : "  " + previewText) +
                     (step.IsPointer || step.kind == "scroll" || clickBeforeType ? "  (" + step.x + ", " + step.y + ")" : "");
                 bool ok = OnUi(() => PromptApprovalOnUi(target.App, actionLabel, detail, box, clickTarget ?? step));
                 if (!ok) {
@@ -1701,9 +2187,10 @@ namespace DeskPilot
             if (execMode == "background") {
                 bool bgCompleted = false;
                 BackgroundResult bgRes = null;
+                string targetTag = !String.IsNullOrWhiteSpace(req.Control) ? req.Control : (ocrMatched ?? req.AutomationId);
                 string bgStage = !String.IsNullOrWhiteSpace(req.Stage)
                     ? req.Stage
-                    : (!String.IsNullOrWhiteSpace(req.Control) ? actionLabel + "「" + req.Control + "」" : actionLabel);
+                    : (!String.IsNullOrWhiteSpace(targetTag) ? actionLabel + "「" + targetTag + "」" : actionLabel);
                 UpdateSessionProgress(req.Step, req.TotalSteps, req.Progress, bgStage, false);
                 using (var opCts = new CancellationTokenSource()) {
                     lock (sessionLock) { activeOpCts = opCts; }
@@ -1714,7 +2201,8 @@ namespace DeskPilot
                             throw new InvalidOperationException("Target window moved, resized, or is no longer visible.");
                         hud.Show(box, AgentHudMode.Background, target.App, bgStage, 0, false, BuildSessionProgress(bgStage));
                         bgRes = BackgroundInput.Execute(target, box, step, req.Control, opCts.Token,
-                            (pt, flash) => hud.MoveCursor(box, pt, actionLabel, flash));
+                            (pt, flash) => hud.MoveCursor(box, pt, actionLabel, flash),
+                            req.AutomationId, req.ControlType, req.ClearFirst, req.Submit, req.NewlineMode, req.Fast);
                         bgCompleted = bgRes != null && bgRes.Handled;
                         if (bgCompleted) {
                             UpdateSessionProgress(req.Step, req.TotalSteps, req.Progress, bgStage, true);
@@ -1726,7 +2214,7 @@ namespace DeskPilot
                         lock (sessionLock) { if (activeOpCts == opCts) activeOpCts = null; }
                         SetEscMonitor(false);
                         if (!IsStoppedByUser()) {
-                            if (bgCompleted && IsSessionActive()) ScheduleThinkingReturn(box, target.App, 480);
+                            if (bgCompleted && IsSessionActive()) ScheduleThinkingReturn(box, target.App, req.Fast ? 220 : 480);
                             else if (bgCompleted) hud.AutoHide(650);
                             else hud.Hide();
                         }
@@ -1735,8 +2223,8 @@ namespace DeskPilot
                         int rx = box.RelX(bgRes.TargetPoint.X);
                         int ry = box.RelY(bgRes.TargetPoint.Y);
                         bool stoleFocus = bgRes.AppSelfActivated && !bgRes.FocusRestored;
-                        return BuildActOutput(w, step.kind, rx, ry, req.VerifyAfter, CancellationToken.None,
-                            "background", bgRes.Dispatch, stoleFocus, false);
+                        return BuildActOutput(w, step.kind, rx, ry, req, CancellationToken.None,
+                            "background", bgRes.Dispatch, stoleFocus, false, ocrMatched);
                     }
                     if (!req.AllowForegroundFallback) {
                         return new McpToolOutput {
@@ -1755,71 +2243,100 @@ namespace DeskPilot
                 }
             }
 
-            if (Native.Held) {
+            uint curIdle = Native.IdleMs;
+            if (Native.Held || (req.MinIdleMs > 0 && curIdle < (uint)req.MinIdleMs)) {
                 return new McpToolOutput {
-                    Data = new { status = "user_active", error = "Physical mouse or keyboard input is active. Yielded to user." }
+                    Data = new {
+                        status = "user_active",
+                        user_idle_ms = curIdle,
+                        min_idle_ms = req.MinIdleMs,
+                        error = Native.Held
+                            ? "Physical mouse or keyboard input is active. Yielded to user."
+                            : "User input was active " + curIdle + "ms ago (below min_idle_ms=" + req.MinIdleMs + "). Yielded cleanly."
+                    }
                 };
             }
 
             bool completed = false;
+            string fgStage = !String.IsNullOrWhiteSpace(req.Stage) ? req.Stage : actionLabel;
+            UpdateSessionProgress(req.Step, req.TotalSteps, req.Progress, fgStage, false);
+            int glideMs = req.Fast ? 160 : 320;
             using (var opCts = new CancellationTokenSource()) {
                 lock (sessionLock) { activeOpCts = opCts; }
                 SetEscMonitor(true);
                 try {
                     if (IsStoppedByUser()) return StoppedByUserOutput();
-                    hud.Show(box, AgentHudMode.Operating, target.App, actionLabel);
+                    hud.Show(box, AgentHudMode.Operating, target.App, fgStage, 0, false, BuildSessionProgress(fgStage));
                     target.CheckTitle();
                     if (!box.Equals(target.Bounds())) throw new InvalidOperationException("Target window moved or resized.");
                     uint inputBefore = Native.Last;
                     if (Native.GetForegroundWindow() != target.Handle) {
                         Native.FocusWindow(target.Handle);
-                        Task.Delay(140, opCts.Token).GetAwaiter().GetResult();
+                        Task.Delay(req.Fast ? 90 : 130, opCts.Token).GetAwaiter().GetResult();
                     }
                     target.EnsureActive(box);
                     if (Native.Last != inputBefore || Native.Held) {
                         return new McpToolOutput {
-                            Data = new { status = "user_active", error = "User input detected before action dispatch. Yielded cleanly." }
+                            Data = new { status = "user_active", user_idle_ms = Native.IdleMs, error = "User input detected before action dispatch. Yielded cleanly." }
                         };
                     }
 
                     if (step.IsPointer || step.kind == "scroll") {
-                        Native.Pointer(target, box, step, 360, opCts.Token, null,
+                        Native.Pointer(target, box, step, glideMs, opCts.Token, null,
                             (pt, flash) => hud.MoveCursor(box, pt, actionLabel, flash)).GetAwaiter().GetResult();
                     } else if (step.kind == "key" || step.kind == "type") {
                         if (clickBeforeType && clickTarget != null) {
-                            Native.Pointer(target, box, clickTarget, 300, opCts.Token, null,
+                            Native.Pointer(target, box, clickTarget, req.Fast ? 140 : 260, opCts.Token, null,
                                 (pt, flash) => hud.MoveCursor(box, pt, actionLabel, flash)).GetAwaiter().GetResult();
-                            Task.Delay(110, opCts.Token).GetAwaiter().GetResult();
+                            Task.Delay(req.Fast ? 70 : 100, opCts.Token).GetAwaiter().GetResult();
                             inputBefore = Native.Last;
                         }
-                        target.CheckFocus(step.kind == "type", false);
+                        target.CheckFocus(step.kind == "type", false, true);
                         target.EnsureActive(box);
                         target.CheckTitle();
                         if (Native.Last != inputBefore || Native.Held) {
-                            return new McpToolOutput { Data = new { status = "user_active", error = "User input detected before typing. Yielded cleanly." } };
+                            return new McpToolOutput { Data = new { status = "user_active", user_idle_ms = Native.IdleMs, error = "User input detected before typing. Yielded cleanly." } };
                         }
-                        if (step.kind == "key") Native.Press(step.text);
-                        else Native.TypeText(step.text);
+                        if (step.kind == "key") {
+                            Native.Press(step.text);
+                        } else {
+                            if (req.ClearFirst) {
+                                Native.Press("ctrl+a");
+                                Thread.Sleep(15);
+                                Native.Press("backspace");
+                                Thread.Sleep(15);
+                                inputBefore = Native.Last;
+                            }
+                            Native.TypeTextChunked(step.text, req.NewlineMode, opCts.Token, () => {
+                                if (Native.Held || Native.GetForegroundWindow() != target.Handle) return true;
+                                return false;
+                            });
+                            if (req.Submit) {
+                                Thread.Sleep(15);
+                                Native.Press("enter");
+                            }
+                        }
                     }
                     completed = true;
+                    UpdateSessionProgress(req.Step, req.TotalSteps, req.Progress, fgStage, true);
                 } catch (OperationCanceledException) {
                     if (IsStoppedByUser()) return StoppedByUserOutput();
                     return new McpToolOutput {
-                        Data = new { status = "user_active", error = "Physical user input or focus change detected during action. Yielded cleanly." }
+                        Data = new { status = "user_active", user_idle_ms = Native.IdleMs, error = "Physical user input or focus change detected during action. Yielded cleanly." }
                     };
                 } finally {
                     lock (sessionLock) { if (activeOpCts == opCts) activeOpCts = null; }
                     SetEscMonitor(false);
                     if (!IsStoppedByUser()) {
-                        if (completed && IsSessionActive()) ScheduleThinkingReturn(box, target.App, 550);
+                        if (completed && IsSessionActive()) ScheduleThinkingReturn(box, target.App, req.Fast ? 220 : 480);
                         else if (completed) hud.AutoHide(650);
                         else hud.Hide();
                     }
                 }
 
-                return BuildActOutput(w, step.kind, step.x, step.y, req.VerifyAfter, CancellationToken.None,
+                return BuildActOutput(w, step.kind, step.x, step.y, req, CancellationToken.None,
                     "foreground", step.IsPointer || step.kind == "scroll" ? "sendinput_pointer" : "sendinput_keyboard",
-                    true, step.IsPointer || step.kind == "scroll" || clickBeforeType);
+                    true, step.IsPointer || step.kind == "scroll" || clickBeforeType, ocrMatched);
             }
         }
     }

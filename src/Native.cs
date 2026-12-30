@@ -96,6 +96,10 @@ namespace DeskPilot
                 return i.time;
             }
         }
+        public static uint IdleMs
+        {
+            get { return unchecked((uint)Environment.TickCount - Last); }
+        }
         public static bool IsCovered(IntPtr handle, Point p)
         {
             var owner = GetAncestor(WindowFromPoint(p), 2);
@@ -126,15 +130,58 @@ namespace DeskPilot
         internal static void Press(string name)
         {
             int key = Commands.Keys[name];
-            if (name.StartsWith("ctrl+",StringComparison.Ordinal)) {
+            if (name.StartsWith("ctrl+shift+",StringComparison.Ordinal)) {
+                Send(Stroke(17,false,false),Stroke(16,false,false),Stroke(key,false,false),Stroke(key,true,false),Stroke(16,true,false),Stroke(17,true,false));
+            } else if (name.StartsWith("ctrl+",StringComparison.Ordinal)) {
                 Send(Stroke(17,false,false),Stroke(key,false,false),Stroke(key,true,false),Stroke(17,true,false));
             } else if (name.StartsWith("shift+",StringComparison.Ordinal)) {
                 Send(Stroke(16,false,false),Stroke(key,false,false),Stroke(key,true,false),Stroke(16,true,false));
+            } else if (name.StartsWith("alt+",StringComparison.Ordinal)) {
+                Send(Stroke(18,false,false),Stroke(key,false,false),Stroke(key,true,false),Stroke(18,true,false));
             } else Send(Stroke(key,false,false),Stroke(key,true,false));
         }
         internal static void TypeText(string text)
         {
+            if (String.IsNullOrEmpty(text)) return;
             Send(text.SelectMany(c => new[] { Stroke(c,false,true), Stroke(c,true,true) }).ToArray());
+        }
+        internal static void TypeTextChunked(string text, string newlineMode, CancellationToken token, Func<bool> shouldAbort)
+        {
+            if (String.IsNullOrEmpty(text)) return;
+            string norm = text.Replace("\r\n", "\n").Replace("\r", "\n");
+            string mode = (newlineMode ?? "shift_enter").Trim().ToLowerInvariant();
+            string[] lines = norm.Split('\n');
+            const int chunkSize = 48;
+            for (int li = 0; li < lines.Length; li++) {
+                token.ThrowIfCancellationRequested();
+                if (shouldAbort != null && shouldAbort()) throw new OperationCanceledException();
+                string line = lines[li];
+                string[] tabParts = line.Split('\t');
+                for (int ti = 0; ti < tabParts.Length; ti++) {
+                    string seg = tabParts[ti];
+                    for (int pos = 0; pos < seg.Length; pos += chunkSize) {
+                        token.ThrowIfCancellationRequested();
+                        if (shouldAbort != null && shouldAbort()) throw new OperationCanceledException();
+                        int len = Math.Min(chunkSize, seg.Length - pos);
+                        TypeText(seg.Substring(pos, len));
+                        if (pos + len < seg.Length) Thread.Sleep(6);
+                    }
+                    if (ti + 1 < tabParts.Length) {
+                        token.ThrowIfCancellationRequested();
+                        if (shouldAbort != null && shouldAbort()) throw new OperationCanceledException();
+                        Press("tab");
+                        Thread.Sleep(6);
+                    }
+                }
+                if (li + 1 < lines.Length) {
+                    token.ThrowIfCancellationRequested();
+                    if (shouldAbort != null && shouldAbort()) throw new OperationCanceledException();
+                    if (mode == "enter") Press("enter");
+                    else if (mode == "space") TypeText(" ");
+                    else Press("shift+enter");
+                    Thread.Sleep(12);
+                }
+            }
         }
         internal static async Task Pointer(Target target, Box b, Step step, int delay, CancellationToken token, Func<Task> beforeClick=null, Action<Point, bool> onCursor=null)
         {
@@ -272,10 +319,37 @@ namespace DeskPilot
 
         static string Normal(string label) { return label.Replace("&","").Trim().TrimEnd('…','.').ToLowerInvariant(); }
 
-        internal AutomationElement Find(string query, Native.Box box, CancellationToken token, bool editOnly=false)
+        static string ShortControlType(ControlType ct)
         {
-            string q=Normal(query);
-            if (q.Length==0) throw new InvalidOperationException(Ui.T("Give a visible control name.","请输入可见的控件名称。"));
+            if (ct == null) return "";
+            string p = ct.ProgrammaticName ?? "";
+            return p.StartsWith("ControlType.", StringComparison.Ordinal) ? p.Substring(12) : p;
+        }
+
+        internal static int ActionControlPriority(ControlType ct, string preferredAction)
+        {
+            if (ct == null || String.IsNullOrEmpty(preferredAction)) return 0;
+            if (preferredAction == "type") {
+                if (ct == ControlType.Edit || ct == ControlType.Document) return 3;
+                if (ct == ControlType.ComboBox || ct == ControlType.Spinner) return 2;
+                return 0;
+            }
+            if (preferredAction == "click" || preferredAction == "doubleclick" || preferredAction == "rightclick") {
+                if (ct == ControlType.Button || ct == ControlType.MenuItem || ct == ControlType.TabItem ||
+                    ct == ControlType.Hyperlink || ct == ControlType.CheckBox || ct == ControlType.RadioButton ||
+                    ct == ControlType.SplitButton || ct == ControlType.ListItem || ct == ControlType.TreeItem) return 2;
+                if (ct == ControlType.ComboBox || ct == ControlType.Edit) return 1;
+                return 0;
+            }
+            return 0;
+        }
+
+        internal AutomationElement Find(string query, Native.Box box, CancellationToken token, bool editOnly=false, string preferredAction=null, string automationId=null, string controlType=null)
+        {
+            string q=Normal(query ?? "");
+            string aidFilter=(automationId ?? "").Trim();
+            string ctFilter=(controlType ?? "").Trim();
+            if (q.Length==0 && aidFilter.Length==0) throw new InvalidOperationException(Ui.T("Give a visible control name.","请输入可见的控件名称。"));
             if (editOnly) {
                 var root=AutomationElement.FromHandle(Handle);
                 var label=new AndCondition(new PropertyCondition(AutomationElement.NameProperty,query),
@@ -303,9 +377,14 @@ namespace DeskPilot
                 try {
                     if (!current.Current.IsOffscreen && !current.Current.IsPassword && current.Current.IsEnabled) {
                         string name=Normal(current.Current.Name ?? "");
+                        string aid=(current.Current.AutomationId ?? "").Trim();
+                        string ctName=ShortControlType(current.Current.ControlType);
                         var r=current.Current.BoundingRectangle;
-                        if (!r.IsEmpty && r.Width>0 && r.Height>0 && box.Contains(new Point((int)(r.X+r.Width/2),(int)(r.Y+r.Height/2)))) {
-                            if (name==q) exact.Add(current);
+                        bool typeOk=ctFilter.Length==0 || String.Equals(ctName,ctFilter,StringComparison.OrdinalIgnoreCase);
+                        bool aidOk=aidFilter.Length==0 || String.Equals(aid,aidFilter,StringComparison.OrdinalIgnoreCase);
+                        if (typeOk && aidOk && !r.IsEmpty && r.Width>0 && r.Height>0 && box.Contains(new Point((int)(r.X+r.Width/2),(int)(r.Y+r.Height/2)))) {
+                            if (q.Length==0) exact.Add(current);
+                            else if (name==q) exact.Add(current);
                             else if (name.Contains(q)) partial.Add(current);
                         }
                     }
@@ -317,6 +396,13 @@ namespace DeskPilot
             }
             var found=exact.Count>0 ? exact : partial;
             if (found.Count==0) throw new InvalidOperationException(Ui.T("No matching accessible control. Try its exact label.","未找到可访问控件，请输入界面上的完整名称。"));
+            if (found.Count>1 && !String.IsNullOrEmpty(preferredAction)) {
+                int bestPri=found.Max(e=>{ try { return ActionControlPriority(e.Current.ControlType,preferredAction); } catch (Exception) { return 0; } });
+                if (bestPri>0) {
+                    var narrowed=found.Where(e=>{ try { return ActionControlPriority(e.Current.ControlType,preferredAction)==bestPri; } catch (Exception) { return false; } }).ToList();
+                    if (narrowed.Count>0) found=narrowed;
+                }
+            }
             if (found.Count>1) {
                 var r=found[0].Current.BoundingRectangle;
                 if (found.Skip(1).Any(e=>!r.IntersectsWith(e.Current.BoundingRectangle)))
@@ -346,26 +432,65 @@ namespace DeskPilot
             step.x2=Math.Min(1000,b.RelX(r.Right));
             step.y2=Math.Min(1000,b.RelY(r.Bottom));
         }
-        internal void Locate(Step step, Native.Box b, CancellationToken token)
+        internal void Locate(Step step, Native.Box b, CancellationToken token, string preferredAction=null, string automationId=null, string controlType=null)
         {
-            if (LocateExact(step,b,token)) return;
-            Position(step,b,Find(step.text,b,token).Current.BoundingRectangle);
+            if (String.IsNullOrWhiteSpace(automationId) && String.IsNullOrWhiteSpace(controlType) && LocateExact(step,b,token)) return;
+            Position(step,b,Find(step.text,b,token,false,preferredAction,automationId,controlType).Current.BoundingRectangle);
         }
 
-        internal void CheckFocus(bool typing, bool arm)
+        static bool IsWebOrModernHostClass(string cls)
+        {
+            if (String.IsNullOrEmpty(cls)) return false;
+            return cls.StartsWith("Chrome_WidgetWin", StringComparison.OrdinalIgnoreCase) ||
+                cls.StartsWith("MozillaWindowClass", StringComparison.OrdinalIgnoreCase) ||
+                cls.StartsWith("ApplicationFrameWindow", StringComparison.OrdinalIgnoreCase) ||
+                cls.StartsWith("Qt5", StringComparison.OrdinalIgnoreCase) ||
+                cls.StartsWith("Qt6", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool IsTypeableControl(ControlType type, bool allowWebFocus, string windowClass, bool hasTextOrValuePattern)
+        {
+            if (type == ControlType.Edit || type == ControlType.Document ||
+                type == ControlType.ComboBox || type == ControlType.Spinner) return true;
+            if (!allowWebFocus) return false;
+            if (hasTextOrValuePattern) return true;
+            if (type == ControlType.Group || type == ControlType.Pane || type == ControlType.Custom ||
+                type == ControlType.Text || type == ControlType.DataItem || type == ControlType.ListItem) return true;
+            if (type == ControlType.Window && IsWebOrModernHostClass(windowClass)) return true;
+            return false;
+        }
+
+        internal void CheckFocus(bool typing, bool arm, bool allowWebFocus=false)
         {
             var focus=AutomationElement.FocusedElement;
             if (focus==null || focus.Current.IsPassword || !focus.Current.HasKeyboardFocus)
                 throw new InvalidOperationException(Ui.T("Select a non-password field.","请选择普通输入框，不能使用密码框。"));
             var type=focus.Current.ControlType;
-            if (typing && type!=ControlType.Edit && type!=ControlType.Document)
+            int nativeFocusHwnd=0;
+            try { nativeFocusHwnd=focus.Current.NativeWindowHandle; } catch (Exception) { }
+            if (nativeFocusHwnd!=0 && (Native.GetWindowLong(new IntPtr(nativeFocusHwnd), -16) & 0x0020)!=0 && type==ControlType.Edit)
+                throw new InvalidOperationException(Ui.T("Select a non-password field.","请选择普通输入框，不能使用密码框。"));
+            bool hasTextOrValue=false;
+            if (typing && allowWebFocus) {
+                try {
+                    object pat;
+                    hasTextOrValue=focus.TryGetCurrentPattern(ValuePattern.Pattern, out pat) ||
+                        focus.TryGetCurrentPattern(TextPattern.Pattern, out pat);
+                } catch (Exception) { }
+            }
+            if (typing && !IsTypeableControl(type, allowWebFocus, Identity.Class, hasTextOrValue))
                 throw new InvalidOperationException(Ui.T("Click a text field before invoking OpenSkydive.","请先点进文本框，再唤起 OpenSkydive。"));
             if (arm && (!Arm || focus.Current.Name!="Arm Desk command" || type!=ControlType.Edit))
                 throw new InvalidOperationException(Ui.T("Select the Arm Desk command field.","请选中 Arm Desk 的指令输入框。"));
             var root=AutomationElement.FromHandle(Handle);
             var walker=TreeWalker.RawViewWalker;
-            for (int i=0;i<60 && focus!=null;i++,focus=walker.GetParent(focus))
+            for (int i=0;i<60 && focus!=null;i++,focus=walker.GetParent(focus)) {
+                try {
+                    if (focus.Current.IsPassword)
+                        throw new InvalidOperationException(Ui.T("Select a non-password field.","请选择普通输入框，不能使用密码框。"));
+                } catch (ElementNotAvailableException) { }
                 if (Automation.Compare(focus,root)) return;
+            }
             throw new InvalidOperationException(Ui.T("Focus left the chosen window.","焦点已离开目标窗口。"));
         }
     }

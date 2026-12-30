@@ -11,6 +11,8 @@ param(
     [switch] $Background,
     [double] $HudOpacity = 0,
     [string] $McpPath = '',
+    [switch] $CopyToLocal,
+    [switch] $ApplyCodex,
     [switch] $DryRun
 )
 
@@ -32,6 +34,37 @@ if ([string]::IsNullOrWhiteSpace($McpPath)) {
 }
 if ([string]::IsNullOrWhiteSpace($McpPath) -or !(Test-Path -LiteralPath $McpPath -PathType Leaf)) {
     throw 'OpenSkydive.Mcp.exe not found. Run .\build.ps1 first or pass -McpPath.'
+}
+$McpPath = [IO.Path]::GetFullPath($McpPath)
+
+$stagedTargetPath = ''
+if ($CopyToLocal) {
+    $capsJson = (& $McpPath --capabilities) | ConvertFrom-Json
+    $verTag = if ($capsJson -and $capsJson.version) { 'v' + $capsJson.version } else { 'latest' }
+    $localBin = Join-Path $env:LOCALAPPDATA ("OpenSkydive\bin\$verTag")
+    $srcDir = Split-Path -Parent $McpPath
+    if ($DryRun) {
+        $stagedTargetPath = Join-Path $localBin 'OpenSkydive.Mcp.exe'
+        Write-Output "[dry-run] stage OpenSkydive binaries into $localBin (avoids file locks during rebuilds; target: $stagedTargetPath)"
+    } else {
+        New-Item -ItemType Directory -Force -Path $localBin | Out-Null
+        foreach ($binName in 'OpenSkydive.Mcp.exe','OpenSkydive.exe','OpenSkydive.Check.exe') {
+            $binSrc = Join-Path $srcDir $binName
+            if (Test-Path -LiteralPath $binSrc -PathType Leaf) {
+                Copy-Item -LiteralPath $binSrc -Destination (Join-Path $localBin $binName) -Force
+            }
+        }
+        $McpPath = Join-Path $localBin 'OpenSkydive.Mcp.exe'
+        Write-Output "[OK] Staged versioned runtime -> $localBin"
+    }
+}
+
+function Rewrite-DryRunPath([string] $Text) {
+    if (-not $DryRun -or [string]::IsNullOrEmpty($stagedTargetPath)) { return $Text }
+    $srcRaw = $McpPath
+    $srcEsc = $McpPath.Replace('\', '\\')
+    $dstEsc = $stagedTargetPath.Replace('\', '\\')
+    return $Text.Replace($srcEsc, $dstEsc).Replace($srcRaw, $stagedTargetPath)
 }
 
 if (-not ('OpenSkydiveJsonMerge' -as [type])) {
@@ -96,7 +129,7 @@ function Install-Antigravity {
     if ($LASTEXITCODE -ne 0) { throw 'Failed to generate Antigravity MCP config.' }
     if ($DryRun) {
         Write-Output "[dry-run] install Antigravity plugin -> $dest"
-        Write-Output $mcpJson.TrimEnd()
+        Write-Output (Rewrite-DryRunPath $mcpJson.TrimEnd())
         return
     }
     New-Item -ItemType Directory -Force -Path (Join-Path $dest 'skills\openskydive-windows') | Out-Null
@@ -116,7 +149,7 @@ function Install-GeminiCli {
     $merged = [OpenSkydiveJsonMerge]::MergeMcpServer($existing, $snippetRaw, 'openskydive-windows') + [Environment]::NewLine
     if ($DryRun) {
         Write-Output "[dry-run] update Gemini CLI MCP config -> $settingsPath"
-        Write-Output $snippetRaw
+        Write-Output (Rewrite-DryRunPath ($snippetRaw -join [Environment]::NewLine))
         return
     }
     Write-Utf8File $settingsPath $merged
@@ -128,17 +161,38 @@ function Show-Dsh {
     Write-Output '1. Install native Cordis plugin bundle into your DSH profile:'
     Write-Output '   dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main'
     Write-Output '2. Or configure executablePath / OPENSKYDIVE_MCP_EXE:'
-    & $McpPath --print-config dsh @extraFlags
+    Write-Output (Rewrite-DryRunPath ((& $McpPath --print-config dsh @extraFlags) -join [Environment]::NewLine))
 }
 
 function Show-Codex {
     Write-Output '=== Codex CLI ==='
-    & $McpPath --print-config codex @extraFlags
+    $tomlSnippet = (& $McpPath --print-config codex @extraFlags)
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to generate Codex MCP config.' }
+    if ($ApplyCodex) {
+        $codexCfg = Join-Path $HOME '.codex\config.toml'
+        if ($DryRun) {
+            Write-Output "[dry-run] update Codex MCP config -> $codexCfg"
+            Write-Output (Rewrite-DryRunPath ($tomlSnippet -join [Environment]::NewLine))
+            return
+        }
+        $existing = if (Test-Path -LiteralPath $codexCfg -PathType Leaf) { [IO.File]::ReadAllText($codexCfg) } else { '' }
+        $pattern = '(?ms)^\[mcp_servers\.openskydive-windows\]\r?\n(?:^(?!\[).*\r?\n?)*'
+        if ($existing -match $pattern) {
+            $updated = [regex]::Replace($existing, $pattern, ($tomlSnippet.TrimEnd() + [Environment]::NewLine))
+        } else {
+            $sep = if ($existing.Length -gt 0 -and !$existing.EndsWith("`n")) { [Environment]::NewLine + [Environment]::NewLine } elseif ($existing.Length -gt 0) { [Environment]::NewLine } else { '' }
+            $updated = $existing + $sep + $tomlSnippet.TrimEnd() + [Environment]::NewLine
+        }
+        Write-Utf8File $codexCfg $updated
+        Write-Output "[OK] Codex MCP config written -> $codexCfg"
+    } else {
+        Write-Output $tomlSnippet
+    }
 }
 
 function Show-Claude {
     Write-Output '=== Claude Code ==='
-    & $McpPath --print-config claude @extraFlags
+    Write-Output (Rewrite-DryRunPath ((& $McpPath --print-config claude @extraFlags) -join [Environment]::NewLine))
 }
 
 switch ($Target) {

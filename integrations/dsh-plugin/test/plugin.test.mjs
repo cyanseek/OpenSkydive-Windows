@@ -74,11 +74,25 @@ test('DSH Cordis plugin registers all 12 tools, forwards image blocks, handles a
       hwnd: '1024',
       action: 'click',
       control: 'Dark mode',
+      ocr_text: 'Dark mode',
       dry_run: true,
     })
     assert.equal(actRes.ok, true)
     assert.equal(actRes.data.status, 'dry_run')
     assert.equal(actRes.data.control, 'Dark mode')
+    assert.equal(actRes.data.ocr_text, 'Dark mode')
+
+    const batchRes = await registered.get('openskydive_act').execute({
+      hwnd: '1024',
+      action: 'batch',
+      dry_run: true,
+      steps: [
+        { action: 'click', ocr_text: 'Submit' },
+        { action: 'wait', wait_ms: 200 },
+      ],
+    })
+    assert.equal(batchRes.ok, true)
+    assert.equal(batchRes.data.batch_count, 2)
 
     // AbortSignal cancels before sending
     const ac = new AbortController()
@@ -128,7 +142,8 @@ test(
       const st = await bridge.callTool('skydive_status', {})
       assert.equal(st.isError, false)
       assert.equal(st.data.status, 'ready')
-      assert.equal(st.data.version, '0.12.0')
+      assert.equal(st.data.version, '0.13.0')
+      assert.equal(typeof st.data.user_idle_ms, 'number')
       assert.equal(st.data.approval_mode, 'ask')
       assert.equal(st.data.visual_hud.enabled, true)
       assert.equal(st.data.visual_hud.black_ai_cursor, true)
@@ -139,6 +154,12 @@ test(
       assert.equal(st.data.safety.excludes_terminals_and_password_managers, true)
       assert.equal(st.data.safety.global_double_esc_stop, true)
       assert.equal(st.data.safety.zero_mouse_background_supported, true)
+      assert.equal(st.data.safety.clipboard_untouched_on_type, true)
+
+      const idleDry = await bridge.callTool('skydive_act', { action: 'wait_idle', min_idle_ms: 1500, dry_run: true })
+      assert.equal(idleDry.isError, false)
+      assert.equal(idleDry.data.status, 'dry_run')
+      assert.equal(typeof idleDry.data.user_idle_ms, 'number')
 
       const dockStatus = await bridge.callTool('skydive_dock', { action: 'status' })
       assert.equal(dockStatus.isError, false)

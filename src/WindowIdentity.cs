@@ -114,7 +114,25 @@ namespace DeskPilot
         internal bool OnScreen {
             get { return !Sleeping && (package==null || Client(Handle,OwnerPid)>0); }
         }
-        internal bool Usable { get { return OnScreen && IsWindowEnabled(Handle); } }
+        internal IntPtr OwnerHandle { get { return GetWindow(Handle, 4); } }
+        internal bool IsDialog
+        {
+            get {
+                if (Class == "#32770") return true;
+                if (OwnerHandle == IntPtr.Zero) return false;
+                int style = Native.GetWindowLong(Handle, -16);
+                return (style & unchecked((int)0x80000000)) != 0 || (style & 0x00400000) != 0; // WS_POPUP or WS_DLGFRAME
+            }
+        }
+
+        internal static bool IsEligibleModalDialog(IntPtr hwnd, string windowClass, int style, int exStyle, bool visible, int width, int height)
+        {
+            if (!visible || width < 100 || height < 60) return false;
+            if (windowClass == "#32770") return true;
+            if ((exStyle & 0x80) != 0) return false; // skip WS_EX_TOOLWINDOW
+            bool hasFrame = (style & 0x00C00000) != 0 || (style & 0x00400000) != 0 || (style & 0x00040000) != 0;
+            return hasFrame && width >= 180 && height >= 100;
+        }
         internal void Verify()
         {
             if (!Same(true) || !IsWindowEnabled(Handle)) throw new InvalidOperationException(
@@ -169,8 +187,9 @@ namespace DeskPilot
                 "窗口仍不可用。请检查所在桌面或登录窗口，未发送输入。"));
         }
 
+        internal bool Usable { get { return OnScreen && IsWindowEnabled(Handle); } }
         // Called only after Apps or a named application request.
-        internal static List<WindowIdentity> List(string key=null,int pid=0,string executable=null,PackagedApp store=null,bool includeDisabled=false)
+        internal static List<WindowIdentity> List(string key=null,int pid=0,string executable=null,PackagedApp store=null,bool includeDisabled=false,bool includeDialogs=false)
         {
             var result=new List<WindowIdentity>();
             int own;
@@ -193,17 +212,25 @@ namespace DeskPilot
             EnumWindows((w,unused)=>{
                 int id;
                 try {
-                    if (Native.GetWindowThreadProcessId(w,out id)==0 || id==own || !processes.ContainsKey(id) ||
-                        GetWindow(w,4)!=IntPtr.Zero || (!includeDisabled && !IsWindowEnabled(w))) return true;
+                    if (Native.GetWindowThreadProcessId(w,out id)==0 || id==own || !processes.ContainsKey(id)) return true;
+                    IntPtr owner=GetWindow(w,4);
+                    bool isOwned=owner!=IntPtr.Zero;
+                    if (isOwned && !includeDialogs) return true;
+                    if (!includeDisabled && !IsWindowEnabled(w)) return true;
                     int ex=Native.GetWindowLong(w,-20),style=Native.GetWindowLong(w,-16);
                     bool visible=Native.IsWindowVisible(w);
-                    if (!FrameRules.TopLevel(style,ex,visible)) return true;
+                    string cls=ClassName(w);
+                    Native.Box b;
+                    if (!Native.GetWindowRect(w,out b) || (!Native.IsIconic(w) && (b.Width<32 || b.Height<32))) return true;
+                    if (isOwned) {
+                        if (!IsEligibleModalDialog(w,cls,style,ex,visible,b.Width,b.Height)) return true;
+                    } else {
+                        if (!FrameRules.TopLevel(style,ex,visible)) return true;
+                    }
                     string app;
                     if (!processes.TryGetValue(id,out app)) return true;
                     if (Excluded(app)) return true;
                     if (!visible && !AppCatalog.IsChat(app)) return true;
-                    Native.Box b;
-                    if (!Native.GetWindowRect(w,out b) || (!Native.IsIconic(w) && (b.Width<32 || b.Height<32))) return true;
                     var item=new WindowIdentity(w);
                     if (store!=null && (item.Class=="Windows.UI.Core.CoreWindow" ||
                         !store.Matches(item,pid==0))) return true;
@@ -213,9 +240,9 @@ namespace DeskPilot
                     if (item.Class=="Windows.UI.Core.CoreWindow" &&
                         AppCatalog.Matches("calc.exe",item.App)) return true;
                     bool main=AppCatalog.ChatMain(item,style);
-                    if ((!visible || (key!=null && AppCatalog.IsChat(app))) && !main) return true;
+                    if (!isOwned && (!visible || (key!=null && AppCatalog.IsChat(app))) && !main) return true;
                     if (item.Class=="Progman" || item.Class=="WorkerW" || item.Class=="Shell_TrayWnd") return true;
-                    if (store==null && key==null && executable==null && visible && Cloaked(w) && !main && !Native.IsIconic(w)) return true;
+                    if (!isOwned && store==null && key==null && executable==null && visible && Cloaked(w) && !main && !Native.IsIconic(w)) return true;
                     result.Add(item);
                 } catch (ArgumentException) { }
                 catch (OperationCanceledException) { }

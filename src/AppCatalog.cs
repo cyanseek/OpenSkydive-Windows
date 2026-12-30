@@ -86,11 +86,11 @@ namespace DeskPilot
             return Matches(WeChat,app) && (title=="微信" || title=="Weixin" || title=="WeChat") &&
                 FrameRules.ChatClass(WeChat,windowClass,style);
         }
-        internal static List<WindowIdentity> Windows()
+        internal static List<WindowIdentity> Windows(bool includeDialogs=false)
         {
-            var all=WindowIdentity.List();
-            var frames=all.Where(w=>!IsChat(w.App) || !ChatMain(w,Native.GetWindowLong(w.Handle,-16))).ToList();
-            frames.AddRange(MainFrames(all.Where(w=>IsChat(w.App) && ChatMain(w,Native.GetWindowLong(w.Handle,-16)))));
+            var all=WindowIdentity.List(includeDialogs:includeDialogs);
+            var frames=all.Where(w=>w.IsDialog || !IsChat(w.App) || !ChatMain(w,Native.GetWindowLong(w.Handle,-16))).ToList();
+            frames.AddRange(MainFrames(all.Where(w=>!w.IsDialog && IsChat(w.App) && ChatMain(w,Native.GetWindowLong(w.Handle,-16)))));
             return frames;
         }
         static List<WindowIdentity> MainFrames(IEnumerable<WindowIdentity> frames)

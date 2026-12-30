@@ -182,18 +182,18 @@ OpenSkydive 不会保存文档。Office 自带的自动保存、加载项或事�
 
 | 工具名 | 用途 | 安全边界 |
 | --- | --- | --- |
-| `skydive_status` | 系统、工作区、DPI、本机 OCR 语言、语音识别器、默认交互模式、已停靠窗口数、自主会话与双按 Esc 状态、视觉 HUD 与审批策略 | 只读 |
+| `skydive_status` | 系统、工作区、`user_idle_ms` 用户空闲毫秒数、`foreground_window` 当前前台窗（排除应用标题脱敏）、本机 OCR 语言、语音识别器、默认模式、已停靠窗口数、会话与双按 Esc 状态、HUD 与审批策略 | 只读 |
 | `skydive_session` | 管理 LLM 自主推进会话（`start` / `thinking` / `progress` / `status` / `end` / `resume`），支持 `mode`、`dock` + `ratio`、实时进度（`step`/`total_steps`/`progress`/`stage`）、`hud_opacity`（`0.15..1.0`）、`window_opacity`（`0.25..1.0`）与 `end(summary)` 完成轻提示 | 启用全局双按 `Esc` 急停锁与空闲自动释放 |
 | `skydive_dock` | 不抢焦点的分屏 AI 专属区停靠（`dock` / `opacity` / `restore` / `restore_all` / `status`），支持 8 个区域（占比 `0.25..0.75`）以及半透明幽灵窗 `window_opacity`（`0.25..1.0`）与 `hud_opacity`（`0.15..1.0`）调节 | 使用 `SWP_NOACTIVATE`；自动识别并保护 `UpdateLayeredWindow` 窗口不卡重绘；还原位置与 100% 不透明度 |
-| `skydive_launch_app` | 启动或复用核验内置应用（`notepad`、`calc`、`mspaint`、`excel`、`powerpnt`、`winword`、`msedge`、`chrome`、`wechat`、`qq`、`practice`），支持启动即停靠并保持后台（`dock`、`ratio`、`background: true`） | 仅允许核验目录程序；`background: true` 时自动归还用户原前台焦点 |
+| `skydive_launch_app` | 启动或复用核验内置应用（`notepad`、`calc`、`mspaint`、`excel`、`powerpnt`、`winword`、`msedge`、`chrome`、`wechat`、`qq`、`practice`），支持启动即停靠、幽灵透明并保持后台（`dock`、`ratio`、`window_opacity`、`background: true`） | 仅允许核验目录程序；`background: true` 时自动归还用户原前台焦点 |
 | `skydive_preflight_chat` | QQ/微信多开与隐藏/跨桌面窗口预检 | 只读，不读标题与聊天，不弹 HUD |
-| `skydive_list_windows` | 列出可操作的顶层窗口与位置 | 排除终端与密码工具 |
+| `skydive_list_windows` | 列出可操作的顶层窗口及可见 `#32770` 文件/目录模态对话框（`include_dialogs: true`，返回 `owner_hwnd`、`is_dialog`、`is_foreground`） | 排除终端与密码工具 |
 | `skydive_list_apps` | 列出已核验内置/已安装/商店应用 | 只读 |
-| `skydive_inspect_window` | Windows UI Automation (UIA) 控件树（`0..1000` 坐标） | 只读，过滤密码框 |
-| `skydive_read_text` | 本机 Windows OCR 读字，支持 QQ/微信群名筛选 | 纯本机，零上传 |
-| `skydive_observe_window` | 被动截取窗口 PNG（`<=1440px`）并可选附带 UIA 与 OCR | 非侵入式 `PrintWindow`，即使目标被遮挡也能读取 |
-| `skydive_guide_overlay` | 在目标窗口上绘制鼠标穿透的指引圆环、黑色 AI 箭头或备注 | 仅视觉指引，不接管键鼠 |
-| `skydive_act` | `click`、`doubleclick`、`rightclick`、`drag`、`type`（支持先点控件/坐标再输入）、`key`、`scroll`、`wait`、`restore`、`office_chart` | 支持 `mode`（`background`/`foreground`）、`allow_foreground_fallback`、`verify_after`、`dry_run`；禁止剪贴板粘贴（`ctrl+v`）与密码框；用户动键鼠或双按 `Esc` 即让出 |
+| `skydive_inspect_window` | 硬限时 Windows UI Automation (UIA) 控件树（`0..1000` 坐标，`uia_timeout_ms` 防止 Chromium/Electron 阻塞） | 只读，过滤密码框 |
+| `skydive_read_text` | 本机 Windows OCR 读字，同时返回 `lines[]` 与 `0..1000` 坐标框（`items[]`），支持 QQ/微信群名筛选 | 纯本机，零上传 |
+| `skydive_observe_window` | 被动截取窗口 PNG（`<=1440px`），支持内存 `grid: true` 坐标网格、原图分辨率 `region` 裁剪、硬限时 UIA 与 OCR `ocr_items` | 非侵入式 `PrintWindow`，即使目标被遮挡也能读取 |
+| `skydive_guide_overlay` | 在目标窗口上绘制鼠标穿透的指引圆环、黑色 AI 箭头或备注，支持 `control`/`automation_id`、`ocr_text` 或 `x`/`y` 定位 | 仅视觉指引，不接管键鼠 |
+| `skydive_act` | `click`、`doubleclick`、`rightclick`、`drag`、`type`（最高 8192 字多行输入、`clear_first`、`submit`、`newline_mode`、兼容 Chrome/Electron 富文本）、`key`（含 `ctrl+t`/`ctrl+r`/`ctrl+tab`/`alt+left`/`shift+enter`）、`scroll`、`wait`、`wait_idle`、`restore`、`office_chart` 及 `batch`（1–12 步原子批处理） | 支持 `ocr_text`、`automation_id`/`control_type`、`mode`、`fast`、`min_idle_ms`、`verify_after`（`verify_controls`/`verify_ocr`/`verify_grid`/`verify_region`）、`dry_run`；`type` 零剪贴板改动；禁止 `ctrl+v` 与密码框；用户动键鼠或双按 `Esc` 即让出 |
 
 ### 后台零鼠标模式与诚实的 Win32 边界
 

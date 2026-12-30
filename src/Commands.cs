@@ -39,8 +39,26 @@ namespace DeskPilot
             {"up",38},{"down",40},{"left",37},{"right",39},{"home",36},{"end",35},{"pageup",33},{"pagedown",34},
             {"f2",113},{"f5",116},
             {"ctrl+a",65},{"ctrl+z",90},{"ctrl+y",89},{"ctrl+s",83},{"ctrl+f",70},{"ctrl+l",76},
-            {"ctrl+enter",13},{"shift+tab",9}
+            {"ctrl+t",84},{"ctrl+r",82},{"ctrl+tab",9},{"ctrl+shift+tab",9},
+            {"alt+left",37},{"alt+right",39},
+            {"ctrl+enter",13},{"shift+enter",13},{"shift+tab",9}
         };
+
+        internal static void ValidateMcpText(string text)
+        {
+            if (text == null || text.Length == 0)
+                throw new InvalidOperationException(Ui.T("Text cannot be empty.", "输入文字不能为空。"));
+            if (text.Length > 8192)
+                throw new InvalidOperationException(Ui.T("Text exceeds the 8192-character limit.", "输入文字超过 8192 个字符上限。"));
+            foreach (char c in text) {
+                bool allowedWhitespace = c == '\n' || c == '\r' || c == '\t';
+                if ((!allowedWhitespace && char.IsControl(c)) ||
+                    (c >= '\u202a' && c <= '\u202e') ||
+                    (c >= '\u2066' && c <= '\u2069')) {
+                    throw new InvalidOperationException(Ui.T("Text contains disallowed control or bidi override characters.", "输入文字包含禁止的控制字符或双向覆盖字符。"));
+                }
+            }
+        }
         internal static readonly string[] SpeechEn = {
             "stop", "clear", "open demo", "show me the legend", "circle dark mode", "turn on dark mode",
             "make it a bar chart", "switch to line chart", "move the legend to the right", "put the legend below",

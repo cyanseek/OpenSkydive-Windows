@@ -27,6 +27,8 @@ namespace DeskPilot
         const uint WM_KEYDOWN = 0x0100;
         const uint WM_KEYUP = 0x0101;
         const uint WM_CHAR = 0x0102;
+        const uint EM_SETSEL = 0x00B1;
+        const uint WM_CLEAR = 0x0303;
         const uint WM_LBUTTONDOWN = 0x0201;
         const uint WM_LBUTTONUP = 0x0202;
         const uint WM_LBUTTONDBLCLK = 0x0203;
@@ -199,17 +201,26 @@ namespace DeskPilot
             return (label ?? "").Replace("&", "").Trim().TrimEnd('…', '.').ToLowerInvariant();
         }
 
+        static string ShortTypeName(ControlType ct)
+        {
+            if (ct == null) return "";
+            string p = ct.ProgrammaticName ?? "";
+            return p.StartsWith("ControlType.", StringComparison.Ordinal) ? p.Substring(12) : p;
+        }
+
         /// Finds an element strictly inside rootHwnd's UIA tree (never screen-level FromPoint)
-        /// either by label or by smallest bounding box containing screenPoint.
-        static AutomationElement FindElementInTree(IntPtr rootHwnd, Native.Box box, string controlLabel, System.Drawing.Point? screenPoint, bool editableOnly, CancellationToken token)
+        /// either by label/automationId/controlType or by smallest bounding box containing screenPoint.
+        static AutomationElement FindElementInTree(IntPtr rootHwnd, Native.Box box, string controlLabel, System.Drawing.Point? screenPoint, bool editableOnly, CancellationToken token, string automationId = null, string controlType = null)
         {
             var root = AutomationElement.FromHandle(rootHwnd);
             if (root == null) return null;
 
             string query = NormalizeLabel(controlLabel);
-            bool byLabel = query.Length > 0;
+            string aidFilter = (automationId ?? "").Trim().ToLowerInvariant();
+            string ctFilter = (controlType ?? "").Trim();
+            bool byLabel = query.Length > 0 || aidFilter.Length > 0;
 
-            if (byLabel && !editableOnly) {
+            if (query.Length > 0 && aidFilter.Length == 0 && ctFilter.Length == 0 && !editableOnly) {
                 try {
                     var exactCond = new AndCondition(
                         new PropertyCondition(AutomationElement.NameProperty, controlLabel, PropertyConditionFlags.IgnoreCase),
@@ -275,31 +286,39 @@ namespace DeskPilot
                         if (validRect) {
                             var center = new System.Drawing.Point((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2));
                             bool inBox = box.Contains(center);
-                            bool isEditType = ct == ControlType.Edit || ct == ControlType.Document || ct == ControlType.ComboBox;
+                            bool isEditType = ct == ControlType.Edit || ct == ControlType.Document || ct == ControlType.ComboBox || ct == ControlType.Spinner;
+                            bool ctOk = ctFilter.Length == 0 || String.Equals(ShortTypeName(ct), ctFilter, StringComparison.OrdinalIgnoreCase);
 
-                            if (editableOnly && isEditType && inBox && firstEditable == null) {
+                            if (editableOnly && isEditType && inBox && ctOk && firstEditable == null) {
                                 firstEditable = curEl;
                             }
 
-                            if (byLabel && inBox && (!editableOnly || isEditType)) {
+                            if (byLabel && inBox && ctOk && (!editableOnly || isEditType)) {
                                 string nm = NormalizeLabel(cur.Name);
                                 string aid = (cur.AutomationId ?? "").Trim().ToLowerInvariant();
-                                if (nm == query || aid == query) {
-                                    int score = HasActionPattern(curEl) ? 3 : (IsInteractiveType(ct) ? 2 : 1);
-                                    if (score > bestLabelExactScore) {
-                                        bestLabelExactScore = score;
-                                        bestLabelExact = curEl;
-                                    }
-                                } else if (nm.Contains(query)) {
-                                    int score = HasActionPattern(curEl) ? 3 : (IsInteractiveType(ct) ? 2 : 1);
-                                    if (score > bestLabelPartialScore) {
-                                        bestLabelPartialScore = score;
-                                        bestLabelPartial = curEl;
+                                bool aidMatch = aidFilter.Length == 0 || aid == aidFilter;
+                                if (aidMatch) {
+                                    bool exactMatch = (query.Length == 0 && aidFilter.Length > 0) || nm == query || (query.Length > 0 && aid == query);
+                                    bool partialMatch = query.Length > 0 && nm.Contains(query);
+                                    if (exactMatch) {
+                                        int score = (editableOnly && (ct == ControlType.Edit || ct == ControlType.Document)) ? 4
+                                            : (HasActionPattern(curEl) ? 3 : (IsInteractiveType(ct) ? 2 : 1));
+                                        if (score > bestLabelExactScore) {
+                                            bestLabelExactScore = score;
+                                            bestLabelExact = curEl;
+                                        }
+                                    } else if (partialMatch) {
+                                        int score = (editableOnly && (ct == ControlType.Edit || ct == ControlType.Document)) ? 4
+                                            : (HasActionPattern(curEl) ? 3 : (IsInteractiveType(ct) ? 2 : 1));
+                                        if (score > bestLabelPartialScore) {
+                                            bestLabelPartialScore = score;
+                                            bestLabelPartial = curEl;
+                                        }
                                     }
                                 }
                             }
 
-                            if (!byLabel && screenPoint.HasValue &&
+                            if (!byLabel && ctOk && screenPoint.HasValue &&
                                 screenPoint.Value.X >= r.Left && screenPoint.Value.X <= r.Right &&
                                 screenPoint.Value.Y >= r.Top && screenPoint.Value.Y <= r.Bottom &&
                                 (!editableOnly || isEditType)) {
@@ -385,7 +404,8 @@ namespace DeskPilot
             if (String.IsNullOrEmpty(keyName)) return false;
             return Commands.Keys.ContainsKey(keyName) &&
                 !keyName.StartsWith("ctrl+", StringComparison.Ordinal) &&
-                !keyName.StartsWith("shift+", StringComparison.Ordinal);
+                !keyName.StartsWith("shift+", StringComparison.Ordinal) &&
+                !keyName.StartsWith("alt+", StringComparison.Ordinal);
         }
 
         internal static BackgroundResult Execute(
@@ -394,12 +414,18 @@ namespace DeskPilot
             Step step,
             string controlLabel,
             CancellationToken token,
-            Action<System.Drawing.Point, bool> onVirtualCursor = null)
+            Action<System.Drawing.Point, bool> onVirtualCursor = null,
+            string automationId = null,
+            string controlType = null,
+            bool clearFirst = false,
+            bool submit = false,
+            string newlineMode = "enter",
+            bool fast = false)
         {
             token.ThrowIfCancellationRequested();
             IntPtr prevFg = Native.GetForegroundWindow();
             uint inputBefore = Native.Last;
-            var res = ExecuteCore(target, box, step, controlLabel, token, onVirtualCursor);
+            var res = ExecuteCore(target, box, step, controlLabel, token, onVirtualCursor, automationId, controlType, clearFirst, submit, newlineMode, fast);
             return GuardBackgroundFocus(prevFg, target.Handle, inputBefore, res);
         }
 
@@ -409,7 +435,13 @@ namespace DeskPilot
             Step step,
             string controlLabel,
             CancellationToken token,
-            Action<System.Drawing.Point, bool> onVirtualCursor)
+            Action<System.Drawing.Point, bool> onVirtualCursor,
+            string automationId,
+            string controlType,
+            bool clearFirst,
+            bool submit,
+            string newlineMode,
+            bool fast)
         {
             var fallbackPt = (step.x > 0 || step.y > 0) ? box.At(step.x, step.y) : box.At(500, 500);
 
@@ -422,9 +454,9 @@ namespace DeskPilot
             }
 
             if (step.kind == "click") {
-                var el = FindElementInTree(target.Handle, box, controlLabel, fallbackPt, false, token);
+                var el = FindElementInTree(target.Handle, box, controlLabel, fallbackPt, false, token, automationId, controlType);
                 var pt = CenterOf(el, fallbackPt);
-                AnimateVirtualGlide(box, pt, true, onVirtualCursor, token);
+                AnimateVirtualGlide(box, pt, true, onVirtualCursor, token, fast);
 
                 if (el != null) {
                     object pat;
@@ -461,11 +493,11 @@ namespace DeskPilot
             }
 
             if (step.kind == "doubleclick" || step.kind == "rightclick") {
-                var el = !String.IsNullOrWhiteSpace(controlLabel)
-                    ? FindElementInTree(target.Handle, box, controlLabel, fallbackPt, false, token)
+                var el = (!String.IsNullOrWhiteSpace(controlLabel) || !String.IsNullOrWhiteSpace(automationId))
+                    ? FindElementInTree(target.Handle, box, controlLabel, fallbackPt, false, token, automationId, controlType)
                     : null;
                 var pt = CenterOf(el, fallbackPt);
-                AnimateVirtualGlide(box, pt, true, onVirtualCursor, token);
+                AnimateVirtualGlide(box, pt, true, onVirtualCursor, token, fast);
 
                 IntPtr child = ResolveChildAt(target.Handle, pt);
                 var clientPt = pt;
@@ -489,9 +521,13 @@ namespace DeskPilot
 
             if (step.kind == "type") {
                 var el = FindElementInTree(target.Handle, box, controlLabel,
-                    (step.x > 0 || step.y > 0) ? (System.Drawing.Point?)fallbackPt : null, true, token);
+                    (step.x > 0 || step.y > 0) ? (System.Drawing.Point?)fallbackPt : null, true, token, automationId, controlType);
                 var pt = CenterOf(el, fallbackPt);
-                AnimateVirtualGlide(box, pt, true, onVirtualCursor, token);
+                AnimateVirtualGlide(box, pt, true, onVirtualCursor, token, fast);
+
+                string normText = (step.text ?? "").Replace("\r\n", "\n").Replace("\r", "\n");
+                string nlMode = (newlineMode ?? "enter").Trim().ToLowerInvariant();
+                if (nlMode == "space") normText = normText.Replace('\n', ' ');
 
                 if (el != null) {
                     if (el.Current.IsPassword) throw new InvalidOperationException(Ui.T("Password fields are blocked.", "禁止操作密码输入框。"));
@@ -499,7 +535,15 @@ namespace DeskPilot
                     if (el.TryGetCurrentPattern(ValuePattern.Pattern, out pat)) {
                         var vp = (ValuePattern)pat;
                         if (!vp.Current.IsReadOnly) {
-                            vp.SetValue(step.text);
+                            vp.SetValue(normText.Replace("\n", Environment.NewLine));
+                            if (submit) {
+                                IntPtr subHwnd = IntPtr.Zero;
+                                try { int nh = el.Current.NativeWindowHandle; if (nh != 0) subHwnd = new IntPtr(nh); } catch (Exception) { }
+                                if (subHwnd == IntPtr.Zero) subHwnd = FindEditableChildHwnd(target.Handle, pt);
+                                if (subHwnd == IntPtr.Zero) subHwnd = target.Handle;
+                                PostMessage(subHwnd, WM_KEYDOWN, new IntPtr(0x0D), new IntPtr(1));
+                                PostMessage(subHwnd, WM_KEYUP, new IntPtr(0x0D), new IntPtr(unchecked((int)0xC0000001)));
+                            }
                             return new BackgroundResult { Handled = true, Dispatch = "uia_value", TargetPoint = pt };
                         }
                     }
@@ -516,9 +560,25 @@ namespace DeskPilot
                 if (editHwnd == IntPtr.Zero || IsPasswordHwnd(editHwnd)) {
                     throw new InvalidOperationException(Ui.T("No writable non-password text field found in target window.", "目标窗口中未找到可写入的非密码文本框。"));
                 }
-                foreach (char ch in step.text) {
+                if (clearFirst) {
+                    PostMessage(editHwnd, EM_SETSEL, IntPtr.Zero, new IntPtr(-1));
+                    PostMessage(editHwnd, WM_CLEAR, IntPtr.Zero, IntPtr.Zero);
+                    Thread.Sleep(12);
+                }
+                foreach (char ch in normText) {
                     token.ThrowIfCancellationRequested();
-                    PostMessage(editHwnd, WM_CHAR, new IntPtr((int)ch), IntPtr.Zero);
+                    if (ch == '\n') {
+                        PostMessage(editHwnd, WM_KEYDOWN, new IntPtr(0x0D), new IntPtr(1));
+                        if (IsEditLikeHwnd(editHwnd)) PostMessage(editHwnd, WM_CHAR, new IntPtr(0x0D), new IntPtr(1));
+                        PostMessage(editHwnd, WM_KEYUP, new IntPtr(0x0D), new IntPtr(unchecked((int)0xC0000001)));
+                    } else {
+                        PostMessage(editHwnd, WM_CHAR, new IntPtr((int)ch), IntPtr.Zero);
+                    }
+                }
+                if (submit) {
+                    PostMessage(editHwnd, WM_KEYDOWN, new IntPtr(0x0D), new IntPtr(1));
+                    if (IsEditLikeHwnd(editHwnd)) PostMessage(editHwnd, WM_CHAR, new IntPtr(0x0D), new IntPtr(1));
+                    PostMessage(editHwnd, WM_KEYUP, new IntPtr(0x0D), new IntPtr(unchecked((int)0xC0000001)));
                 }
                 return new BackgroundResult { Handled = true, Dispatch = "win32_post_char", TargetPoint = pt };
             }
@@ -535,7 +595,7 @@ namespace DeskPilot
                 IntPtr child = FindEditableChildHwnd(target.Handle, fallbackPt);
                 if (child == IntPtr.Zero) child = target.Handle;
                 if (IsPasswordHwnd(child)) throw new InvalidOperationException(Ui.T("Password fields are blocked.", "禁止操作密码输入框。"));
-                AnimateVirtualGlide(box, fallbackPt, true, onVirtualCursor, token);
+                AnimateVirtualGlide(box, fallbackPt, true, onVirtualCursor, token, fast);
                 PostMessage(child, WM_KEYDOWN, new IntPtr(vk), new IntPtr(1));
                 if (vk == 0x0D && IsEditLikeHwnd(child)) {
                     PostMessage(child, WM_CHAR, new IntPtr(0x0D), new IntPtr(1));
@@ -547,7 +607,7 @@ namespace DeskPilot
 
             if (step.kind == "scroll") {
                 bool up = step.text == "up";
-                AnimateVirtualGlide(box, fallbackPt, true, onVirtualCursor, token);
+                AnimateVirtualGlide(box, fallbackPt, true, onVirtualCursor, token, fast);
                 var scrollEl = FindScrollableInTree(target.Handle, fallbackPt, token);
                 if (scrollEl != null) {
                     object pat;
@@ -571,20 +631,21 @@ namespace DeskPilot
         }
 
         /// Animates ONLY the click-through black AI virtual cursor overlay without moving the user's physical OS mouse.
-        static void AnimateVirtualGlide(Native.Box box, System.Drawing.Point endPt, bool clickFlash, Action<System.Drawing.Point, bool> onVirtualCursor, CancellationToken token)
+        static void AnimateVirtualGlide(Native.Box box, System.Drawing.Point endPt, bool clickFlash, Action<System.Drawing.Point, bool> onVirtualCursor, CancellationToken token, bool fast = false)
         {
             if (onVirtualCursor == null) return;
             var startPt = box.At(500, 260);
             if (Math.Abs(startPt.X - endPt.X) < 12 && Math.Abs(startPt.Y - endPt.Y) < 12) {
                 startPt = box.At(300, 300);
             }
-            const int steps = 5;
+            int steps = fast ? 3 : 5;
+            int stepDelay = fast ? 14 : 22;
             for (int i = 1; i <= steps; i++) {
                 token.ThrowIfCancellationRequested();
                 int x = startPt.X + (endPt.X - startPt.X) * i / steps;
                 int y = startPt.Y + (endPt.Y - startPt.Y) * i / steps;
                 onVirtualCursor(new System.Drawing.Point(x, y), false);
-                Thread.Sleep(22);
+                Thread.Sleep(stepDelay);
             }
             onVirtualCursor(endPt, clickFlash);
         }

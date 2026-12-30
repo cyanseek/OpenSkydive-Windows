@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -12,6 +13,23 @@ using System.Windows.Input;
 
 namespace DeskPilot
 {
+    internal sealed class OcrWordBox
+    {
+        internal string Text;
+        internal int Left, Top, Right, Bottom;
+        internal int X { get { return (Left + Right) / 2; } }
+        internal int Y { get { return (Top + Bottom) / 2; } }
+    }
+
+    internal sealed class OcrTextItem
+    {
+        internal string Text;
+        internal int Left, Top, Right, Bottom;
+        internal int X { get { return (Left + Right) / 2; } }
+        internal int Y { get { return (Top + Bottom) / 2; } }
+        internal OcrWordBox[] Words;
+    }
+
     // Late binding keeps the offline build usable on PCs without a Windows OCR language.
     internal static class LocalText
     {
@@ -80,7 +98,21 @@ namespace DeskPilot
             await task.ConfigureAwait(false);
             return task.GetType().GetProperty("Result").GetValue(task);
         }
-        internal static async Task<string[]> Lines(byte[] png,CancellationToken token)
+        static int ClampNorm(double v)
+        {
+            int n = (int)Math.Round(v);
+            return n < 0 ? 0 : (n > 1000 ? 1000 : n);
+        }
+        static double ReadRectNumber(Type rectType, object rectObj, string name)
+        {
+            var prop = rectType.GetProperty(name);
+            if (prop != null) return Convert.ToDouble(prop.GetValue(rectObj));
+            var field = rectType.GetField(name);
+            if (field != null) return Convert.ToDouble(field.GetValue(rectObj));
+            return 0.0;
+        }
+
+        internal static async Task<OcrTextItem[]> LinesWithBoxes(byte[] png, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
             var runtime=Assembly.Load("System.Runtime.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089");
@@ -106,6 +138,8 @@ namespace DeskPilot
                     .GetMethod("AsRandomAccessStream").Invoke(null,new object[]{bytes})) {
                 var decode=decoderType.GetMethods().Single(x=>x.Name=="CreateAsync" && x.GetParameters().Length==1);
                 var decoder=await Result(runtime,decode.Invoke(null,new object[]{stream}),decoderType);
+                double imgW = Math.Max(1.0, Convert.ToDouble(decoderType.GetProperty("PixelWidth").GetValue(decoder)));
+                double imgH = Math.Max(1.0, Convert.ToDouble(decoderType.GetProperty("PixelHeight").GetValue(decoder)));
                 var method=decoderType.GetMethods().Single(x=>x.Name=="GetSoftwareBitmapAsync" && x.GetParameters().Length==2);
                 var format=Enum.Parse(Win("Graphics.Imaging.BitmapPixelFormat"),"Bgra8");
                 var alpha=Enum.Parse(Win("Graphics.Imaging.BitmapAlphaMode"),"Ignore");
@@ -116,10 +150,121 @@ namespace DeskPilot
                     var result=await Result(runtime,task,resultType);
                     token.ThrowIfCancellationRequested();
                     var lines=(IEnumerable)resultType.GetProperty("Lines").GetValue(result);
-                    var text=Win("Media.Ocr.OcrLine").GetProperty("Text");
-                    return lines.Cast<object>().Select(x=>Clean((string)text.GetValue(x))).Where(x=>x.Length!=0).ToArray();
+                    var lineType=Win("Media.Ocr.OcrLine");
+                    var textProp=lineType.GetProperty("Text");
+                    var wordsProp=lineType.GetProperty("Words");
+                    var wordType=Win("Media.Ocr.OcrWord");
+                    var wordTextProp=wordType.GetProperty("Text");
+                    var wordRectProp=wordType.GetProperty("BoundingRect");
+                    var rectType=wordRectProp.PropertyType;
+
+                    var output=new List<OcrTextItem>();
+                    foreach (var lineObj in lines) {
+                        string lineText=Clean((string)textProp.GetValue(lineObj));
+                        if (lineText.Length==0) continue;
+                        var wordList=new List<OcrWordBox>();
+                        double minX=Double.MaxValue, minY=Double.MaxValue, maxX=0, maxY=0;
+                        var wordsEnum=wordsProp != null ? (IEnumerable)wordsProp.GetValue(lineObj) : null;
+                        if (wordsEnum != null) {
+                            foreach (var wObj in wordsEnum) {
+                                string wt=((string)wordTextProp.GetValue(wObj) ?? "").Trim();
+                                if (wt.Length==0) continue;
+                                var br=wordRectProp.GetValue(wObj);
+                                var bt=br != null ? br.GetType() : rectType;
+                                double wx=ReadRectNumber(bt, br, "X");
+                                double wy=ReadRectNumber(bt, br, "Y");
+                                double ww=ReadRectNumber(bt, br, "Width");
+                                double wh=ReadRectNumber(bt, br, "Height");
+                                if (wx<minX) minX=wx;
+                                if (wy<minY) minY=wy;
+                                if (wx+ww>maxX) maxX=wx+ww;
+                                if (wy+wh>maxY) maxY=wy+wh;
+                                wordList.Add(new OcrWordBox {
+                                    Text = wt,
+                                    Left = ClampNorm(1000.0 * wx / imgW),
+                                    Top = ClampNorm(1000.0 * wy / imgH),
+                                    Right = ClampNorm(1000.0 * (wx + ww) / imgW),
+                                    Bottom = ClampNorm(1000.0 * (wy + wh) / imgH)
+                                });
+                            }
+                        }
+                        if (minX==Double.MaxValue) { minX=0; minY=0; maxX=imgW; maxY=imgH; }
+                        output.Add(new OcrTextItem {
+                            Text = lineText,
+                            Left = ClampNorm(1000.0 * minX / imgW),
+                            Top = ClampNorm(1000.0 * minY / imgH),
+                            Right = ClampNorm(1000.0 * maxX / imgW),
+                            Bottom = ClampNorm(1000.0 * maxY / imgH),
+                            Words = wordList.ToArray()
+                        });
+                    }
+                    return output.ToArray();
                 }
             }
+        }
+
+        internal static async Task<string[]> Lines(byte[] png,CancellationToken token)
+        {
+            var items = await LinesWithBoxes(png, token).ConfigureAwait(false);
+            return items == null ? null : items.Select(x => x.Text).ToArray();
+        }
+
+        static string CompactForMatch(string s)
+        {
+            if (String.IsNullOrWhiteSpace(s)) return "";
+            return Regex.Replace(Clean(s), @"\s+", "").ToLowerInvariant();
+        }
+
+        /// Finds the tightest matching OCR item (word-span if inside a longer line, or full line)
+        /// matching query case-insensitively. Negative matchIndex selects from the end (-1 = last).
+        internal static OcrTextItem FindTextMatch(OcrTextItem[] items, string query, int matchIndex = 0)
+        {
+            if (items == null || items.Length == 0 || String.IsNullOrWhiteSpace(query)) return null;
+            string qRaw = Clean(query).ToLowerInvariant();
+            string qCompact = CompactForMatch(query);
+            var matches = new List<OcrTextItem>();
+
+            foreach (var item in items) {
+                if (item == null || String.IsNullOrEmpty(item.Text)) continue;
+                string tRaw = item.Text.ToLowerInvariant();
+                string tCompact = CompactForMatch(item.Text);
+                if (!tRaw.Contains(qRaw) && !tCompact.Contains(qCompact)) continue;
+
+                // Try narrowing down to exact contiguous words within this line so "Cancel   OK" clicks "OK"!
+                OcrTextItem tightened = null;
+                if (item.Words != null && item.Words.Length > 1) {
+                    int bestLen = Int32.MaxValue;
+                    for (int i = 0; i < item.Words.Length; i++) {
+                        string acc = "";
+                        int l = 1000, t = 1000, r = 0, b = 0;
+                        for (int j = i; j < item.Words.Length; j++) {
+                            var w = item.Words[j];
+                            acc += CompactForMatch(w.Text);
+                            if (w.Left < l) l = w.Left;
+                            if (w.Top < t) t = w.Top;
+                            if (w.Right > r) r = w.Right;
+                            if (w.Bottom > b) b = w.Bottom;
+                            if (acc.Contains(qCompact)) {
+                                if (acc.Length < bestLen) {
+                                    bestLen = acc.Length;
+                                    tightened = new OcrTextItem {
+                                        Text = Clean(String.Join(" ", item.Words.Skip(i).Take(j - i + 1).Select(x => x.Text).ToArray())),
+                                        Left = l, Top = t, Right = r, Bottom = b,
+                                        Words = item.Words.Skip(i).Take(j - i + 1).ToArray()
+                                    };
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+                matches.Add(tightened ?? item);
+            }
+            if (matches.Count == 0) return null;
+            int idx = matchIndex < 0 ? matches.Count + matchIndex : matchIndex;
+            if (idx < 0) idx = 0;
+            if (idx >= matches.Count) idx = matches.Count - 1;
+            return matches[idx];
         }
     }
 

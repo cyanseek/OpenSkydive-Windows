@@ -182,18 +182,18 @@ Click **Local** to configure a provider, or open **Settings → Vision settings*
 
 | Tool | Purpose | Safety boundary |
 | --- | --- | --- |
-| `skydive_status` | OS, work area, DPI, OCR languages, speech recognizers, default interaction mode, docked count, session/Esc×2 state, visual HUD & approval policy | Read-only |
+| `skydive_status` | OS, work area, `user_idle_ms`, `foreground_window` (titles of excluded apps redacted), OCR languages, speech recognizers, default mode, docked count, session/Esc×2 state, HUD & approval policy | Read-only |
 | `skydive_session` | Autonomous multi-turn session (`start`, `thinking`, `progress`, `status`, `end`, `resume`) supporting `mode`, `dock` + `ratio`, live progress (`step`/`total_steps`/`progress`/`stage`), `hud_opacity` (`0.15..1.0`), `window_opacity` (`0.25..1.0`), and a green `summary` completion toast on `end` | Arms global `Esc×2` kill-switch + idle auto-release |
 | `skydive_dock` | Non-activating split-screen AI lane docking (`dock`, `opacity`, `restore`, `restore_all`, `status`) across 8 zones (ratio `0.25..0.75`) plus optional semi-transparent ghost `window_opacity` (`0.25..1.0`) and `hud_opacity` (`0.15..1.0`) | Uses `SWP_NOACTIVATE`; skips per-pixel `UpdateLayeredWindow` surfaces safely (`window_opacity_applied: false`); restores bounds & 100% opacity |
-| `skydive_launch_app` | Launch or reuse a verified catalog app (`notepad`, `calc`, `mspaint`, `excel`, `powerpnt`, `winword`, `msedge`, `chrome`, `wechat`, `qq`, or `practice`) with optional `dock`, `ratio`, and `background: true` | Verified system/signed catalog binaries only; restores prior user focus when `background: true` |
+| `skydive_launch_app` | Launch or reuse a verified catalog app (`notepad`, `calc`, `mspaint`, `excel`, `powerpnt`, `winword`, `msedge`, `chrome`, `wechat`, `qq`, or `practice`) with optional `dock`, `ratio`, `window_opacity`, and `background: true` | Verified system/signed catalog binaries only; restores prior user focus when `background: true` |
 | `skydive_preflight_chat` | Zero-content QQ/WeChat multi-instance & hidden/cloaked check | Read-only, never reads titles/chats or shows HUD |
-| `skydive_list_windows` | Enumerate non-excluded top-level Windows frames and bounds | Excludes terminals and password tools |
+| `skydive_list_windows` | Enumerate non-excluded top-level frames AND visible `#32770` modal/file dialogs (`include_dialogs: true`, `owner_hwnd`, `is_dialog`, `is_foreground`) | Excludes terminals and password tools |
 | `skydive_list_apps` | List verified catalog, installed desktop and Store apps | Read-only |
-| `skydive_inspect_window` | Windows UI Automation (UIA) controls on `0..1000` grid | Read-only, skips password controls |
-| `skydive_read_text` | On-device Windows OCR with optional QQ/WeChat group filter | Local only, zero cloud upload |
-| `skydive_observe_window` | Scaled PNG window image (`<=1440px`) + optional UIA and OCR | Passive `PrintWindow`, works even when target is behind your active window |
-| `skydive_guide_overlay` | Click-through WPF ring, black AI pointer or note over target window | Visual guide only, no mouse/keyboard input |
-| `skydive_act` | `click`, `doubleclick`, `rightclick`, `drag`, `type` (with optional click-before-type), `key`, `scroll`, `wait`, `restore`, `office_chart` | Supports `mode` (`background`/`foreground`), `allow_foreground_fallback`, `verify_after`, `dry_run`; blocks clipboard paste (`ctrl+v`) & password fields; yields on physical input or global `Esc×2` |
+| `skydive_inspect_window` | Hard-bounded Windows UI Automation (UIA) controls on `0..1000` grid (`uia_timeout_ms` prevents Chromium/Electron COM stalls) | Read-only, skips password controls |
+| `skydive_read_text` | On-device Windows OCR returning `lines[]` AND `0..1000` bounding boxes (`items[]`), plus QQ/WeChat group filter | Local only, zero cloud upload |
+| `skydive_observe_window` | Scaled PNG window image (`<=1440px`) with optional `grid: true` (`0..1000` ruler overlay in memory), native-res `region` crop, bounded UIA, and OCR `ocr_items` | Passive `PrintWindow`, works even when target is behind your active window |
+| `skydive_guide_overlay` | Click-through WPF ring, black AI pointer or note located by UIA `control`/`automation_id`, on-device `ocr_text`, or `x`/`y` | Visual guide only, no mouse/keyboard input |
+| `skydive_act` | `click`, `doubleclick`, `rightclick`, `drag`, `type` (multiline up to 8192 chars, `clear_first`, `submit`, `newline_mode`, web/Electron editor support, click-before-type), `key` (incl. `ctrl+t`/`ctrl+r`/`ctrl+tab`/`alt+left`/`shift+enter`), `scroll`, `wait`, `wait_idle`, `restore`, `office_chart`, and `batch` (1–12 atomic sub-steps) | Supports `ocr_text`, `automation_id`/`control_type`, `mode`, `fast`, `min_idle_ms`, `verify_after` (`verify_controls`, `verify_ocr`, `verify_grid`, `verify_region`), `dry_run`; zero clipboard modification on `type`; blocks `ctrl+v` & password fields; yields on physical input or global `Esc×2` |
 
 ### Zero-mouse background mode and honest Win32 boundaries
 

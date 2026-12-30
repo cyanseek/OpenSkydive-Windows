@@ -54,10 +54,10 @@ namespace DeskPilot
                     Data = new { schema = "openskydive.check.v1", status = "candidate", code = 0, result = new { app = app, pid = pid, login = "unknown" } }
                 };
             }
-            public McpToolOutput ListWindows(string app, int pid, string query, bool includeMinimized)
+            public McpToolOutput ListWindows(string app, int pid, string query, bool includeMinimized, bool includeDialogs)
             {
                 return new McpToolOutput {
-                    Data = new { status = "ok", count = 1, windows = new[] { new { hwnd = "1024", pid = 42, app = app ?? "notepad", title = "Notes", include_minimized = includeMinimized, query = query } } }
+                    Data = new { status = "ok", count = 1, include_dialogs = includeDialogs, windows = new[] { new { hwnd = "1024", pid = 42, app = app ?? "notepad", title = "Notes", is_dialog = false, include_minimized = includeMinimized, query = query } } }
                 };
             }
             public McpToolOutput ListApps(string query)
@@ -66,34 +66,45 @@ namespace DeskPilot
                     Data = new { status = "ok", count = 1, apps = new[] { new { kind = "catalog", name = "Calculator", query = query } } }
                 };
             }
-            public McpToolOutput InspectWindow(long hwnd, string app, int pid, int maxControls)
+            public McpToolOutput InspectWindow(long hwnd, string app, int pid, int maxControls, int uiaTimeoutMs)
             {
                 return new McpToolOutput {
-                    Data = new { status = "ok", hwnd = hwnd, app = app, max_controls = maxControls, controls = new[] { new { name = "Dark mode", control_type = "Button", x = 211, y = 864 } } }
+                    Data = new { status = "ok", hwnd = hwnd, app = app, max_controls = maxControls, uia_timeout_ms = uiaTimeoutMs, controls = new[] { new { name = "Dark mode", control_type = "Button", x = 211, y = 864 } } }
                 };
             }
-            public McpToolOutput ReadText(long hwnd, string app, int pid, bool groupsOnly, string query)
+            public McpToolOutput ReadText(long hwnd, string app, int pid, bool groupsOnly, string query, bool includeBoxes)
             {
                 return new McpToolOutput {
-                    Data = new { status = "ok", on_device = true, groups_only = groupsOnly, query = query, lines = new[] { "Sample line" } }
+                    Data = new {
+                        status = "ok", on_device = true, groups_only = groupsOnly, query = query,
+                        lines = new[] { "Sample line" },
+                        items = includeBoxes ? new[] { new { text = "Sample line", x = 200, y = 120, left = 100, top = 100, right = 300, bottom = 140 } } : null
+                    }
                 };
             }
-            public McpToolOutput ObserveWindow(long hwnd, string app, int pid, bool includeControls, bool includeOcr)
+            public McpToolOutput ObserveWindow(long hwnd, string app, int pid, bool includeControls, bool includeOcr, bool grid, McpRegion region, int uiaTimeoutMs)
             {
                 return new McpToolOutput {
                     Image = new McpImagePayload { Png = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, MimeType = "image/png" },
-                    Data = new { status = "ok", hwnd = hwnd, include_controls = includeControls, include_ocr = includeOcr }
+                    Data = new { status = "ok", hwnd = hwnd, include_controls = includeControls, include_ocr = includeOcr, grid = grid, uia_timeout_ms = uiaTimeoutMs }
                 };
             }
             public McpToolOutput GuideOverlay(McpGuideRequest req)
             {
                 LastGuide = req;
-                return new McpToolOutput { Data = new { status = "shown", kind = req.Kind, x = req.X ?? 500, y = req.Y ?? 500, duration_ms = req.DurationMs } };
+                return new McpToolOutput { Data = new { status = "shown", kind = req.Kind, x = req.X ?? 500, y = req.Y ?? 500, ocr_text = req.OcrText, duration_ms = req.DurationMs } };
             }
             public McpToolOutput Act(McpActRequest req)
             {
                 LastAct = req;
-                return new McpToolOutput { Data = new { status = req.DryRun ? "dry_run" : "executed", action = req.Action, control = req.Control, x = req.X, y = req.Y } };
+                return new McpToolOutput {
+                    Data = new {
+                        status = req.DryRun ? "dry_run" : (req.Action == "wait_idle" ? "idle_ready" : "executed"),
+                        action = req.Action, control = req.Control, automation_id = req.AutomationId,
+                        ocr_text = req.OcrText, x = req.X, y = req.Y,
+                        batch_count = req.Steps != null ? req.Steps.Length : 0
+                    }
+                };
             }
         }
 
@@ -118,7 +129,7 @@ namespace DeskPilot
 
             // 1. Capabilities and --print-config for all 5 agent clients
             var caps = Parse(McpProtocol.CapabilitiesJson("ask", true, true, 0.55));
-            Assert((string)caps["schema"] == "openskydive.mcp.v1" && (string)caps["version"] == "0.12.0", "Capabilities schema and version");
+            Assert((string)caps["schema"] == "openskydive.mcp.v1" && (string)caps["version"] == "0.13.0", "Capabilities schema and version");
             Assert((string)caps["default_interaction_mode"] == "background", "Capabilities reflect --background default interaction mode");
             var hudCaps = (Dictionary<string, object>)caps["visual_hud"];
             Assert((bool)hudCaps["enabled"] && (bool)hudCaps["black_ai_cursor"] && (bool)hudCaps["window_status_frame"] &&
@@ -131,8 +142,13 @@ namespace DeskPilot
             Assert((bool)autoCaps["session_hud"] && (bool)autoCaps["global_double_esc_stop"] &&
                 (bool)autoCaps["verify_after"] && (bool)autoCaps["launch_verified_apps"] &&
                 (bool)autoCaps["zero_mouse_background"] && (bool)autoCaps["split_screen_docking"] &&
-                (bool)autoCaps["window_ghost_opacity"],
-                "Capabilities advertise autonomous LLM runtime + zero-mouse background + split-screen docking + ghost window opacity");
+                (bool)autoCaps["window_ghost_opacity"] && (bool)autoCaps["ocr_bounding_boxes"] &&
+                (bool)autoCaps["ocr_text_targeting"] && (bool)autoCaps["modal_dialog_discovery"] &&
+                (bool)autoCaps["batch_actions"] && (bool)autoCaps["screenshot_grid_overlay"] &&
+                (bool)autoCaps["screenshot_region_crop"] && (bool)autoCaps["multiline_type"] &&
+                (bool)autoCaps["web_editor_focus"] && (bool)autoCaps["bounded_uia_timeout"] &&
+                (bool)autoCaps["user_idle_guard"],
+                "Capabilities advertise v0.13.0 OCR boxes/targeting, modal dialogs, batch actions, grid/crop, multiline web type, bounded UIA, and idle guard");
             var capsNoHud = Parse(McpProtocol.CapabilitiesJson("ask", false));
             Assert(!(bool)((Dictionary<string, object>)capsNoHud["visual_hud"])["enabled"],
                 "Capabilities reflect --no-visual-hud override");
@@ -210,46 +226,79 @@ namespace DeskPilot
             var badPre = CallTool(backend, 12, "skydive_preflight_chat", new { app = "chrome" });
             Assert((bool)((Dictionary<string, object>)badPre["result"])["isError"], "skydive_preflight_chat rejects non-chat apps");
 
-            var wins = CallTool(backend, 13, "skydive_list_windows", new { app = "notepad", include_minimized = false });
-            Assert(!(bool)((Dictionary<string, object>)wins["result"])["isError"], "skydive_list_windows succeeds");
+            var wins = CallTool(backend, 13, "skydive_list_windows", new { app = "notepad", include_minimized = false, include_dialogs = true });
+            Assert(!(bool)((Dictionary<string, object>)wins["result"])["isError"], "skydive_list_windows with include_dialogs succeeds");
 
             var apps = CallTool(backend, 14, "skydive_list_apps", new { query = "calc" });
             Assert(!(bool)((Dictionary<string, object>)apps["result"])["isError"], "skydive_list_apps succeeds");
 
-            var insp = CallTool(backend, 15, "skydive_inspect_window", new { hwnd = "1024", max_controls = 50 });
-            Assert(!(bool)((Dictionary<string, object>)insp["result"])["isError"], "skydive_inspect_window succeeds");
+            var insp = CallTool(backend, 15, "skydive_inspect_window", new { hwnd = "1024", max_controls = 50, uia_timeout_ms = 1200 });
+            Assert(!(bool)((Dictionary<string, object>)insp["result"])["isError"], "skydive_inspect_window with uia_timeout_ms succeeds");
+            var badInspTimeout = CallTool(backend, 151, "skydive_inspect_window", new { hwnd = "1024", uia_timeout_ms = 50 });
+            Assert((bool)((Dictionary<string, object>)badInspTimeout["result"])["isError"], "skydive_inspect_window rejects out-of-range uia_timeout_ms");
             var badInsp = CallTool(backend, 16, "skydive_inspect_window", new { max_controls = 50 });
             Assert((bool)((Dictionary<string, object>)badInsp["result"])["isError"], "skydive_inspect_window requires hwnd or app");
 
-            var read = CallTool(backend, 17, "skydive_read_text", new { app = "qq", groups_only = true });
-            Assert(!(bool)((Dictionary<string, object>)read["result"])["isError"], "skydive_read_text succeeds");
+            var read = CallTool(backend, 17, "skydive_read_text", new { app = "qq", groups_only = true, include_boxes = true });
+            Assert(!(bool)((Dictionary<string, object>)read["result"])["isError"], "skydive_read_text with include_boxes succeeds");
 
-            var obs = CallTool(backend, 18, "skydive_observe_window", new { hwnd = "0x400", include_controls = true, include_ocr = true });
+            var obs = CallTool(backend, 18, "skydive_observe_window", new { hwnd = "0x400", include_controls = true, include_ocr = true, grid = true, region = new { left = 100, top = 100, right = 600, bottom = 500 }, uia_timeout_ms = 800 });
             var obsContent = (object[])((Dictionary<string, object>)obs["result"])["content"];
             Assert(obsContent.Length == 2 && (string)((Dictionary<string, object>)obsContent[0])["type"] == "image" &&
                 (string)((Dictionary<string, object>)obsContent[0])["mimeType"] == "image/png",
-                "skydive_observe_window returns MCP image block plus JSON metadata");
+                "skydive_observe_window with grid + region crop returns MCP image block plus JSON metadata");
+            var badRegion = CallTool(backend, 181, "skydive_observe_window", new { hwnd = "1024", region = new { left = 500, top = 100, right = 505, bottom = 500 } });
+            Assert((bool)((Dictionary<string, object>)badRegion["result"])["isError"], "skydive_observe_window rejects too-narrow region crop");
 
-            var guide = CallTool(backend, 19, "skydive_guide_overlay", new { hwnd = "1024", kind = "circle", control = "Dark mode", text = "Click here", duration_ms = 2000 });
-            Assert(!(bool)((Dictionary<string, object>)guide["result"])["isError"] && backend.LastGuide.DurationMs == 2000, "skydive_guide_overlay succeeds");
+            var guide = CallTool(backend, 19, "skydive_guide_overlay", new { hwnd = "1024", kind = "circle", ocr_text = "Submit", match_index = -1, text = "Click here", duration_ms = 2000 });
+            Assert(!(bool)((Dictionary<string, object>)guide["result"])["isError"] && backend.LastGuide.DurationMs == 2000 && backend.LastGuide.OcrText == "Submit" && backend.LastGuide.MatchIndex == -1, "skydive_guide_overlay supports ocr_text + match_index");
             var badGuide = CallTool(backend, 20, "skydive_guide_overlay", new { hwnd = "1024", kind = "point" });
-            Assert((bool)((Dictionary<string, object>)badGuide["result"])["isError"], "skydive_guide_overlay requires control or x/y");
+            Assert((bool)((Dictionary<string, object>)badGuide["result"])["isError"], "skydive_guide_overlay requires control, automation_id, ocr_text, or x/y");
 
-            var actDry = CallTool(backend, 21, "skydive_act", new { hwnd = "1024", action = "click", control = "Bar chart", mode = "background", verify_after = true, dry_run = true, step = 2, total_steps = 5, stage = "Switching to bar chart" });
-            Assert(!(bool)((Dictionary<string, object>)actDry["result"])["isError"] && backend.LastAct.DryRun && backend.LastAct.Mode == "background" && backend.LastAct.VerifyAfter && backend.LastAct.Control == "Bar chart" && backend.LastAct.Step == 2 && backend.LastAct.TotalSteps == 5 && backend.LastAct.Stage == "Switching to bar chart",
-                "skydive_act supports background mode + UIA control + verify_after + inline progress + dry_run");
+            var actDry = CallTool(backend, 21, "skydive_act", new { hwnd = "1024", action = "click", control = "Bar chart", mode = "background", verify_after = true, verify_controls = false, verify_ocr = true, verify_grid = true, fast = true, min_idle_ms = 1500, dry_run = true, step = 2, total_steps = 5, stage = "Switching to bar chart" });
+            Assert(!(bool)((Dictionary<string, object>)actDry["result"])["isError"] && backend.LastAct.DryRun && backend.LastAct.Mode == "background" && backend.LastAct.VerifyAfter && !backend.LastAct.VerifyControls && backend.LastAct.VerifyOcr && backend.LastAct.VerifyGrid && backend.LastAct.Fast && backend.LastAct.MinIdleMs == 1500 && backend.LastAct.Control == "Bar chart",
+                "skydive_act supports background + fast + min_idle_ms + verify_controls/verify_ocr/verify_grid + inline progress");
+            var actOcr = CallTool(backend, 210, "skydive_act", new { hwnd = "1024", action = "click", ocr_text = "First frame", match_index = 0, dry_run = true });
+            Assert(!(bool)((Dictionary<string, object>)actOcr["result"])["isError"] && backend.LastAct.OcrText == "First frame",
+                "skydive_act supports ocr_text targeting");
+            var actAid = CallTool(backend, 2101, "skydive_act", new { hwnd = "1024", action = "type", automation_id = "1148", control_type = "Edit", text = "Line 1\nLine 2", clear_first = true, submit = true, newline_mode = "shift_enter", dry_run = true });
+            Assert(!(bool)((Dictionary<string, object>)actAid["result"])["isError"] && backend.LastAct.AutomationId == "1148" && backend.LastAct.ControlType == "Edit" && backend.LastAct.ClearFirst && backend.LastAct.Submit && backend.LastAct.NewlineMode == "shift_enter" && backend.LastAct.Text == "Line 1\nLine 2",
+                "skydive_act supports automation_id, control_type, multiline type, clear_first, submit, and newline_mode");
             var actTypeClick = CallTool(backend, 211, "skydive_act", new { hwnd = "1024", action = "type", control = "Search", text = "hello", dry_run = true });
             Assert(!(bool)((Dictionary<string, object>)actTypeClick["result"])["isError"] && backend.LastAct.Control == "Search" && backend.LastAct.Text == "hello",
                 "skydive_act supports click-before-type");
             var actWait = CallTool(backend, 212, "skydive_act", new { hwnd = "1024", action = "wait", wait_ms = 250, dry_run = true });
             Assert(!(bool)((Dictionary<string, object>)actWait["result"])["isError"] && backend.LastAct.WaitMs == 250,
                 "skydive_act supports wait action");
-            var actKey = CallTool(backend, 213, "skydive_act", new { hwnd = "1024", action = "key", text = "ctrl+f", dry_run = true });
-            Assert(!(bool)((Dictionary<string, object>)actKey["result"])["isError"], "skydive_act supports expanded safe shortcuts (ctrl+f)");
-            var actShiftTab = CallTool(backend, 214, "skydive_act", new { hwnd = "1024", action = "key", text = "shift+tab", dry_run = true });
-            Assert(!(bool)((Dictionary<string, object>)actShiftTab["result"])["isError"], "skydive_act supports shift+tab shortcut");
+            var actWaitIdle = CallTool(backend, 2121, "skydive_act", new { action = "wait_idle", min_idle_ms = 2500, wait_ms = 12000, dry_run = true });
+            Assert(!(bool)((Dictionary<string, object>)actWaitIdle["result"])["isError"] && backend.LastAct.Action == "wait_idle" && backend.LastAct.MinIdleMs == 2500 && backend.LastAct.WaitMs == 12000,
+                "skydive_act supports wait_idle without requiring hwnd");
+            var actBatch = CallTool(backend, 2122, "skydive_act", new {
+                hwnd = "1024", action = "batch", fast = true, verify_after = true, verify_controls = false, dry_run = true,
+                steps = new object[] {
+                    new { action = "click", ocr_text = "Address" },
+                    new { action = "type", text = "https://example.com", clear_first = true, submit = true },
+                    new { action = "wait", wait_ms = 300 }
+                }
+            });
+            Assert(!(bool)((Dictionary<string, object>)actBatch["result"])["isError"] && backend.LastAct.Steps != null && backend.LastAct.Steps.Length == 3 && backend.LastAct.Steps[0].OcrText == "Address" && backend.LastAct.Steps[1].ClearFirst && backend.LastAct.Steps[1].Submit,
+                "skydive_act supports multi-step atomic batch execution");
+            var badBatchPaste = CallTool(backend, 2123, "skydive_act", new {
+                hwnd = "1024", action = "batch", dry_run = true,
+                steps = new object[] { new { action = "key", text = "Ctrl+V" } }
+            });
+            Assert((bool)((Dictionary<string, object>)badBatchPaste["result"])["isError"], "skydive_act batch keeps ctrl+v blocked");
+            var badBatchEmpty = CallTool(backend, 2124, "skydive_act", new { hwnd = "1024", action = "batch", steps = new object[0] });
+            Assert((bool)((Dictionary<string, object>)badBatchEmpty["result"])["isError"], "skydive_act batch rejects empty steps");
+
+            foreach (var k in new[] { "ctrl+f", "Ctrl+T", "ctrl+r", "ctrl+tab", "ctrl+shift+tab", "alt+left", "alt+right", "shift+enter", "shift+tab" }) {
+                var rKey = CallTool(backend, 213, "skydive_act", new { hwnd = "1024", action = "key", text = k, dry_run = true });
+                Assert(!(bool)((Dictionary<string, object>)rKey["result"])["isError"], "skydive_act supports safe navigation key " + k);
+            }
             var badPaste = CallTool(backend, 215, "skydive_act", new { hwnd = "1024", action = "key", text = "ctrl+v", dry_run = true });
             Assert((bool)((Dictionary<string, object>)badPaste["result"])["isError"], "skydive_act keeps clipboard paste (ctrl+v) blocked");
+            var badBidiType = CallTool(backend, 2151, "skydive_act", new { hwnd = "1024", action = "type", text = "hello\u202eworld", dry_run = true });
+            Assert((bool)((Dictionary<string, object>)badBidiType["result"])["isError"], "skydive_act multiline type still blocks bidi override chars");
             var actOffice = CallTool(backend, 22, "skydive_act", new { app = "excel", action = "office_chart", text = "Make it a column chart", dry_run = true });
             Assert(!(bool)((Dictionary<string, object>)actOffice["result"])["isError"], "skydive_act supports office_chart");
 

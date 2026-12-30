@@ -6,7 +6,7 @@
 [![MCP: Gemini · DSH · Codex · Claude](https://img.shields.io/badge/MCP-Gemini%20%C2%B7%20DSH%20%C2%B7%20Codex%20%C2%B7%20Claude-6E56CF)](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[Download Portable ZIP (v0.12.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Watch Gemini Demo (14s HD)](https://cyanseek.github.io/OpenSkydive-Windows/watch/gemini/) · [Zero-Mouse Background & Split-Screen](#stop-ai-from-fighting-you-for-your-mouse-and-screen) · [Connect Codex / Gemini / DSH / MCP](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents) · [Why OpenSkydive](#why-openskydive-for-windows) · [Quick start](#quick-start) · [Watch five demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [简体中文](README.zh-CN.md)
+**[Download Portable ZIP (v0.13.0 · 3.2 MB)](https://github.com/cyanseek/OpenSkydive-Windows/releases/latest/download/OpenSkydive-Windows.zip)** · [Watch Gemini Demo (14s HD)](https://cyanseek.github.io/OpenSkydive-Windows/watch/gemini/) · [Zero-Mouse Background & Split-Screen](#stop-ai-from-fighting-you-for-your-mouse-and-screen) · [Connect Codex / Gemini / DSH / MCP](#connect-gemini-deepseek-harness-dsh-and-other-mcp-agents) · [Why OpenSkydive](#why-openskydive-for-windows) · [Quick start](#quick-start) · [Watch five demos](https://cyanseek.github.io/OpenSkydive-Windows/?demo=cursor) · [简体中文](README.zh-CN.md)
 
 **Let Gemini (Antigravity / Gemini CLI), DeepSeek (DeepSeek Harness `dsh` / `deepseek-flash`), Codex, Claude Code — or your own voice — operate Windows safely with zero Python or Node.js runtime required.**
 
@@ -27,14 +27,14 @@ OpenSkydive for Windows is an independent, native `.NET Framework 4.8` open-sour
 
 ## Why OpenSkydive for Windows?
 
-| Dimension | OpenSkydive for Windows (v0.12.0) | Typical Python / Electron / macOS-first Skydive clones |
+| Dimension | OpenSkydive for Windows (v0.13.0) | Typical Python / Electron / macOS-first Skydive clones |
 | --- | --- | --- |
 | **Runtime & footprint** | **~3.2 MB portable ZIP**, built with Windows’ built-in `.NET 4.8` compiler (`csc.exe`). Zero Python, Node.js, or Electron runtime needed for `OpenSkydive.exe`, `OpenSkydive.Mcp.exe`, and `OpenSkydive.Check.exe`. | Often requires Python venvs, Electron/Chromium bundles, or macOS-only Swift builds. |
-| **Zero-mouse background & split-screen lane** | **No more fighting Codex/AI for your mouse or screen**: pass `--background` (or `mode="background"`) to drive target windows via UIA semantic patterns (`Invoke`/`Toggle`/`SelectionItem`/`ExpandCollapse`/`Value`/`Scroll`), Win32 `PostMessage`, and native Office COM — **never moving your physical mouse or stealing focus**, even behind your active window. Use `skydive_dock` (`right`, `bottom_right`, etc., default 40% slice) plus optional **ghost `window_opacity` (`0.25..1.0`)** to keep AI apps semi-transparent on one side of the screen and `restore_all` when done. | Most GUI agents hijack the physical OS mouse and foreground window on every click, forcing you to stop working while the agent runs. |
-| **Multi-agent & autonomous LLM runtime** | **Any agent can drive Windows autonomously**: 12-tool native MCP stdio server (`2024-11-05`–`2025-11-25`, NDJSON + `Content-Length`), Antigravity plugin, Gemini CLI extension, native DeepSeek Harness (`dsh`) Cordis plugin, plus Codex & Claude configs. Supports `skydive_dock`, `skydive_launch_app`, `skydive_session` (`progress` + `summary` completion toast), `click-before-type`, `wait`, single-turn `verify_after` screenshots, and `--approval auto --background --hud-opacity 0.65` alongside built-in **Gemini** & **DeepSeek** (`deepseek-flash`) Vision. | Often locked to one subscription, missing native Gemini CLI / Antigravity / DSH Cordis plugins, or lacking persistent session progress and single-turn verification. |
-| **Semantic & local-first grounding** | **Windows UI Automation (`0..1000` grid) + on-device Windows OCR** before sending pixels (`~126–195 ms` UIA snapshot measured locally). No screenshot upload in Local mode. | Vision-only screenshot loops cost more latency and tokens even for simple labeled buttons or text reads. |
+| **Zero-mouse background & split-screen lane** | **No more fighting Codex/AI for your mouse or screen**: pass `--background` (or `mode="background"`) to drive target windows via UIA semantic patterns, Win32 `PostMessage`, and native Office COM — **never moving your physical mouse or stealing focus**. Use `skydive_dock` (`right`, `bottom_right`, etc., default 40%) + **ghost `window_opacity` (`0.25..1.0`)**, or check `user_idle_ms` / `min_idle_ms` / `wait_idle` before foreground steps. | Most GUI agents hijack the physical OS mouse and foreground window on every click, forcing you to stop working while the agent runs. |
+| **Fast agent-first MCP runtime** | **12-tool native MCP stdio server** (`2024-11-05`–`2025-11-25`) for Antigravity, Gemini CLI, DeepSeek Harness (`dsh`), Codex & Claude: **`action="batch"` multi-step atomic execution** (up to 12 steps in one turn), **zero-clipboard multiline web/Electron typing** (up to 8192 chars, `shift_enter`, `clear_first`, `submit`), **automatic `#32770` Open/Save/Folder modal dialog discovery**, and **hard-bounded UIA timeouts** that never stall on Chromium/Electron trees. | Single-action turn loops burn 10–15 s per click, reject Chrome/React rich editors, miss `#32770` file dialogs, or hang on Electron UIA trees. |
+| **OCR bounding boxes, text clicking & grid screenshots** | **Windows UI Automation (`0..1000` grid + `automation_id` / smart Edit/Button disambiguation) + on-device Windows OCR returning exact `0..1000` bounding boxes (`items[]`)**: click, type, or guide directly by **`ocr_text`** (~220 ms, zero screenshot upload — ideal for Chrome/QQ/WeChat/Electron), or request **`grid: true` + native-res `region` crop** screenshots for first-try click precision. | Vision-only screenshot loops guess coordinates by eye and miss small buttons or context menus repeatedly. |
 | **Windows-native workflows** | **QQ / WeChat zero-content multi-instance & cross-desktop preflight** (no title/chat leak), minimized/tray window restore by exact PID, **native Excel & PowerPoint COM chart editing** (no macros or screenshots), and hover-pinned **“Click here”**. | Rarely handles WeChat/QQ tray recovery, cloaked virtual desktops, or native Office COM chart objects. |
-| **Flicker-free progress HUD & dual opacity** | **Smooth breathing jet-black AI virtual cursor** + **5-state frosted-glass window HUD** with **live progress bar (`3/5 · 60% · 00:08`)**, **adjustable `hud_opacity` (`0.15..1.0`)**, **hover auto-fade** when your mouse approaches the pill, and a **green completion toast** on `end`. Global **Esc×2 emergency kill-switch**, hard exclusion of terminals/password tools/clipboard paste (`ctrl+v`), and **zero focus-yank when you work concurrently**. | Background automation either runs silently with no progress visibility or flickers/hijacks focus while you type. |
+| **Flicker-free progress HUD & dual opacity** | **Smooth breathing jet-black AI virtual cursor** + **5-state frosted-glass window HUD** with **live progress bar (`3/5 · 60% · 00:08`)**, **adjustable `hud_opacity` (`0.15..1.0`)**, **hover auto-fade**, and a **green completion toast** on `end`. Global **Esc×2 emergency kill-switch**, hard exclusion of terminals/password tools/clipboard paste (`ctrl+v`), and **zero focus-yank when you work concurrently**. | Background automation either runs silently with no progress visibility or flickers/hijacks focus while you type. |
 
 ## Connect Gemini, DeepSeek Harness (DSH) and other MCP agents
 
@@ -50,9 +50,9 @@ OpenSkydive for Windows is an independent, native `.NET Framework 4.8` open-sour
 
 ### 2. Antigravity & Gemini CLI
 ```powershell
-# From the extracted ZIP folder (or after .\build.ps1):
-.\scripts\install-agent.ps1 -Target antigravity -Approval auto -Background -HudOpacity 0.65   # Installs plugin into ~/.gemini/config/plugins/openskydive-windows
-.\scripts\install-agent.ps1 -Target gemini -Approval auto -Background -HudOpacity 0.65        # Registers MCP server in ~/.gemini/settings.json
+# From the extracted ZIP folder (or after .\build.ps1); -CopyToLocal stages binaries into %LOCALAPPDATA%\OpenSkydive\bin\v0.13.0 so rebuilds never hit file locks:
+.\scripts\install-agent.ps1 -Target antigravity -Approval auto -Background -HudOpacity 0.65 -CopyToLocal
+.\scripts\install-agent.ps1 -Target gemini -Approval auto -Background -HudOpacity 0.65 -CopyToLocal
 # Add -DryRun to preview without modifying files. Repo root also ships gemini-extension.json.
 ```
 
@@ -68,6 +68,14 @@ dsh plugin --profile web add github:cyanseek/OpenSkydive-Windows#main
 ```
 
 [Full MCP tool table, background limits and safety boundaries](manual/windows.md#operate-from-gemini-deepseek-harness-dsh-codex-and-claude-mcp) · [Gemini CLI context guide](integrations/gemini-cli/GEMINI.md) · [Agent skill](skills/openskydive-windows/SKILL.md)
+
+### What’s new in v0.13.0 (built from real Chrome, QQ & desktop agent runs)
+
+- **On-device OCR bounding boxes & direct `ocr_text` clicking/typing:** `skydive_read_text` now returns exact `0..1000` bounding boxes (`items[]`), and `skydive_act` / `skydive_guide_overlay` accept `ocr_text` (+ `match_index`, word-level narrowing inside multi-word lines) so agents click visible text in Chrome, QQ, WeChat, and Electron in ~220 ms without guessing pixels.
+- **Multi-step atomic batch execution (`action="batch"`):** Run 1–12 steps (`click`, `type`, `key`, `scroll`, `wait`, `wait_idle`, `office_chart`) in ONE tool call with `fast: true`, live `1/N -> N/N` HUD progress, instant yield on user input or `Esc×2`, and a single optional `verify_after` snapshot.
+- **Zero-hang bounded UIA + coordinate-grid & cropped screenshots:** UIA collection runs under a hard wall-clock `uia_timeout_ms` cap (never stalling 60 s on Chromium/Electron COM trees), `verify_controls: false` delivers ~250 ms post-action screenshots, and `grid: true` + `region: {left, top, right, bottom}` produce native-resolution crops with an in-memory `0..1000` ruler overlay.
+- **Native `#32770` modal dialog discovery & smart control disambiguation:** `skydive_list_windows` automatically exposes owned Open/Save/Folder pickers (`is_dialog`, `owner_hwnd`, `is_foreground`), and `skydive_act` supports `automation_id` / `control_type` while preferring `Edit`/`ComboBox` for `type` and interactive controls for `click`.
+- **Zero-clipboard multiline web/Electron typing & user-idle politeness:** `type` now works in Chrome/React/Electron rich editors (strictly blocking password fields), supports up to 8192 characters with `\n` (`newline_mode="shift_enter"`, `clear_first`, `submit`) without touching your clipboard, adds safe browser navigation keys (`ctrl+t`, `ctrl+r`, `ctrl+tab`, `ctrl+shift+tab`, `alt+left`, `alt+right`, `shift+enter`), and exposes `user_idle_ms`, `foreground_window`, `min_idle_ms`, and `action="wait_idle"`.
 
 ### Stop AI from fighting you for your mouse and screen
 

@@ -14,7 +14,7 @@ rl.on('line', (line) => {
       result: {
         protocolVersion: msg.params?.protocolVersion || '2025-03-26',
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'openskydive-windows-mock', version: '0.12.0' },
+        serverInfo: { name: 'openskydive-windows-mock', version: '0.13.0' },
       },
     }) + '\n')
     return
@@ -81,7 +81,7 @@ rl.on('line', (line) => {
         id: msg.id,
         result: {
           isError: false,
-          content: [{ type: 'text', text: JSON.stringify({ status: args.dry_run ? 'dry_run' : 'executed', action: args.action, control: args.control }) }],
+          content: [{ type: 'text', text: JSON.stringify({ status: args.dry_run ? 'dry_run' : 'executed', action: args.action, control: args.control, ocr_text: args.ocr_text, batch_count: Array.isArray(args.steps) ? args.steps.length : 0 }) }],
         },
       }) + '\n')
       return

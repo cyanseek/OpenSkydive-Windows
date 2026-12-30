@@ -121,8 +121,57 @@ namespace DeskPilot
                 BackgroundInput.SupportsKeyInBackground("f5"),
                 "BackgroundInput allows single keys");
             Assert(!BackgroundInput.SupportsKeyInBackground("ctrl+s") && !BackgroundInput.SupportsKeyInBackground("shift+tab") &&
-                !BackgroundInput.SupportsKeyInBackground("ctrl+v"),
+                !BackgroundInput.SupportsKeyInBackground("alt+left") && !BackgroundInput.SupportsKeyInBackground("ctrl+shift+tab") &&
+                !BackgroundInput.SupportsKeyInBackground("shift+enter") && !BackgroundInput.SupportsKeyInBackground("ctrl+v"),
                 "BackgroundInput honestly requires foreground for modifiers and blocks clipboard paste");
+
+            // v0.13.0 Agent-first ergonomics checks: OCR tight word matching, modal dialog filter, web focus & control priority
+            var sampleOcr = new[] {
+                new OcrTextItem {
+                    Text = "取消 确认", Left = 600, Top = 900, Right = 900, Bottom = 960,
+                    Words = new[] {
+                        new OcrWordBox { Text = "取消", Left = 600, Top = 900, Right = 700, Bottom = 960 },
+                        new OcrWordBox { Text = "确认", Left = 800, Top = 900, Right = 900, Bottom = 960 }
+                    }
+                },
+                new OcrTextItem {
+                    Text = "确认 提交", Left = 200, Top = 950, Right = 400, Bottom = 990,
+                    Words = new[] {
+                        new OcrWordBox { Text = "确认", Left = 200, Top = 950, Right = 280, Bottom = 990 },
+                        new OcrWordBox { Text = "提交", Left = 310, Top = 950, Right = 400, Bottom = 990 }
+                    }
+                }
+            };
+            var okFirst = LocalText.FindTextMatch(sampleOcr, "确认", 0);
+            Assert(okFirst != null && okFirst.X == 850 && okFirst.Y == 930,
+                "OCR FindTextMatch narrows down to exact word bounding box inside multi-word line");
+            var okLast = LocalText.FindTextMatch(sampleOcr, "确认", -1);
+            Assert(okLast != null && okLast.X == 240 && okLast.Y == 970,
+                "OCR FindTextMatch supports negative matchIndex (-1 = last match)");
+
+            Assert(Target.ActionControlPriority(System.Windows.Automation.ControlType.Edit, "type") >
+                Target.ActionControlPriority(System.Windows.Automation.ControlType.Text, "type") &&
+                Target.ActionControlPriority(System.Windows.Automation.ControlType.Button, "click") >
+                Target.ActionControlPriority(System.Windows.Automation.ControlType.Text, "click"),
+                "UIA ActionControlPriority prefers Edit for type and Button for click over static Text labels");
+
+            Assert(Target.IsTypeableControl(System.Windows.Automation.ControlType.Edit, false, "Notepad", false) &&
+                !Target.IsTypeableControl(System.Windows.Automation.ControlType.Group, false, "Chrome_WidgetWin_1", false) &&
+                Target.IsTypeableControl(System.Windows.Automation.ControlType.Group, true, "Chrome_WidgetWin_1", false) &&
+                Target.IsTypeableControl(System.Windows.Automation.ControlType.ComboBox, false, "#32770", false),
+                "Target.IsTypeableControl preserves strict GUI focus while allowing Chrome/Electron web editors in MCP");
+
+            Assert(WindowIdentity.IsEligibleModalDialog(new IntPtr(1), "#32770", 0, 0, true, 800, 600) &&
+                !WindowIdentity.IsEligibleModalDialog(new IntPtr(1), "Tooltip", 0, 0x80, true, 300, 120) &&
+                !WindowIdentity.IsEligibleModalDialog(new IntPtr(1), "#32770", 0, 0, false, 800, 600),
+                "WindowIdentity recognizes visible #32770 modal file dialogs and excludes hidden or toolwindows");
+
+            Commands.ValidateMcpText("Line 1\nLine 2\tOK");
+            bool rejectedBidi = false;
+            try { Commands.ValidateMcpText("safe\u202eoverride"); } catch (InvalidOperationException) { rejectedBidi = true; }
+            Assert(rejectedBidi, "Commands.ValidateMcpText allows multiline text while rejecting bidi overrides");
+            uint idleSample = Native.IdleMs;
+            Assert(idleSample < 3600000000u, "Native.IdleMs reads user idle duration cleanly");
 
             // 3. Multi-DPI and negative multi-monitor coordinate transforms
             var negBox = new Native.Box { left = -1440, top = -288, right = -480, bottom = 576 };
